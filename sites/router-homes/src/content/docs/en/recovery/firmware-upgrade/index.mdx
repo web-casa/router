@@ -5,9 +5,9 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; same-version sysupgrade; config kept; packages 239→182; SQM/OpenClash lost; DNS/HTTP OK'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss verified same-version; DNS/HTTP/SSH OK'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt upgrade', 'sysupgrade keep config', 'openwrt packages gone after upgrade', 'openwrt firmware upgrade']
 symptoms: ['no internet after upgrade', 'packages missing after upgrade', 'DNS fails after upgrade', 'sysupgrade fails']
 sources:
@@ -53,6 +53,8 @@ sha256sum /tmp/pre-upgrade-$(date +%F).tar.gz
 ```
 
 Copy the config archive off-device; for a VM, also take a PVE snapshot/backup. Do not leave it only in `/tmp`.
+
+On 24.10, the pre-upgrade list command is `opkg list-installed`; 25.12 uses `apk`. This lab's cross-version run started on 24.10.4 with `opkg`, then upgraded to 25.12.6 with `apk`.
 
 </Step>
 
@@ -133,7 +135,7 @@ for p in sqm-scripts luci-app-sqm luci-app-openclash; do
 done
 ```
 
-This lab: 239 packages before, 182 after; `sqm-scripts`, `luci-app-sqm`, `luci-app-openclash` were all gone. Config may remain, but binaries must be reinstalled.
+Same-version lab: 239 packages before, 182 after; `sqm-scripts`, `luci-app-sqm`, `luci-app-openclash` were all gone. Cross-version lab: 191→182; plugin-by-plugin reinstall was not completed. Config may remain, but binaries must be reinstalled.
 
 Reinstall one at a time:
 
@@ -172,27 +174,37 @@ For each package check:
 
 This lab used snapshot `pre-019`; after recording results it was rolled back to the pre-upgrade state. The page records the actual upgrade run.
 
-## E2 lab run (2026-10-20)
+## E2 lab run (2026-10-26)
 
-- Environment: OpenWrt 25.12.6 x86 VM 200; same version before/after (reflash, not cross-version).
+### Same-version, VM 200
+
+- OpenWrt 25.12.6 x86 VM 200; same version before/after (reflash, not cross-version).
 - Before: 239 packages; `sqm-scripts`, `luci-app-sqm`, `luci-app-openclash` installed; LAN `.2`, DHCP ignore.
 - After `sysupgrade -v /tmp/openwrt.img`: device rebooted; LAN `.2` and DHCP ignore kept; HTTP 200, SSH and DNS worked.
-- Packages: 239 → 182; SQM/OpenClash were lost; config may remain but binaries must be reinstalled.
-- Not completed: cross-version upgrade, SQM/OpenClash reinstall verification, real Wi-Fi/PPPoE, power-loss recovery.
-- Recipe: `tests/recipes/firmware-upgrade-25.12.md`.
+- Packages: 239 → 182; SQM/OpenClash were lost.
+- Snapshot `pre-019` was rolled back after the test.
+
+### Cross-version, VM 202
+
+- Start: OpenWrt 24.10.4 x86 VM 202, `opkg`; marker hostname `pre019-marker`; LAN `192.168.1.2/24`; DHCP ignore; `sqm-scripts 1.6.0-r1` installed; 191 packages.
+- Target: `openwrt-25.12.6-x86-64-generic-ext4-combined.img`; SHA-256 matched official.
+- `sysupgrade -v` printed `Image metadata not present` but proceeded; SSH closed; VM rebooted.
+- After: 25.12.6 x86/64; hostname, LAN `.2`, DHCP ignore kept; HTTP 200, SSH and `nslookup` worked; `apk` package count 182.
+- Package reinstall was not completed; the temporary VM was destroyed after recording, not rolled back from a snapshot.
+- Not tested: SQM/OpenClash reinstall verification, real Wi-Fi/PPPoE, power-loss recovery.
 
 ## Sources and review
 
-- This is E2 partial: same-version sysupgrade config retention, management/DNS and package loss were tested; cross-version and plugin rebuild were not completed.
-- Do not infer cross-release behavior from same-version results; read release notes, back up and test in a VM.
+- This is E2 partial: same-version and 24.10→25.12.6 cross-version sysupgrade both booted with config retained; management/DNS worked; package loss was observed; plugin rebuild was not completed.
+- Cross-version tested here was 24.10.4 → 25.12.6 on x86; other releases/targets still need their own test.
 - No independent reviewer; conclusions are limited to this VM environment.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200; same-version sysupgrade; config kept; packages 239→182; SQM/OpenClash lost; DNS/HTTP OK"
+  environment="OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss verified same-version; DNS/HTTP/SSH OK"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial: after same-version sysupgrade, LAN/DHCP config was kept and HTTP/SSH/DNS worked; packages dropped 239→182 and SQM/OpenClash disappeared; no cross-version upgrade; SQM reinstall not completed; snapshot rolled back"
-  date="2026-10-20"
+  result="E2 partial: same-version and 24.10.4→25.12.6 both booted; hostname/LAN/DHCP kept; HTTP/SSH/DNS passed; same-version packages 239→182 with SQM/OpenClash lost; cross-version packages 191→182; plugin rebuild not completed"
+  date="2026-10-26"
 />
 
 <PageSources />

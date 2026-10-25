@@ -5,9 +5,9 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; 同一バージョンのsysupgrade; 設定は維持; パッケージ239→182; SQM/OpenClashは消失; DNS/HTTPは正常'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失は同一バージョンで確認；DNS/HTTP/SSH正常'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt アップグレード', 'openwrt ファームウェア 更新', 'sysupgrade 設定 維持', 'openwrt アップグレード パッケージ 消えた', 'openwrt ファームウェア アップグレード']
 symptoms: ['アップグレード後にインターネットに接続できない', 'アップグレード後にパッケージが消えた', 'アップグレード後にDNSが失敗する', 'sysupgradeが失敗する']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/installation/attended.sysupgrade
   - label: OpenWrt パッケージマネージャー
     url: https://openwrt.org/docs/guide-user/additional-software/apk
-sourceHash: '012dc7ede32ddb47'
+sourceHash: '23b2681b876fc56d'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -173,27 +173,38 @@ apk add sqm-scripts luci-app-sqm
 
 このテストではスナップショット `pre-019` を使い、結果を記録した後にアップグレード前の状態へロールバックしました。このページは実際のアップグレード実行を記録したものです。
 
-## E2テスト結果 (2026-10-20)
+## E2テスト結果（2026-10-26）
 
-- 環境: OpenWrt 25.12.6 x86 VM 200。前後で同一バージョン（再書き込みであり、バージョンをまたぐものではない）
-- 前: パッケージ239個。`sqm-scripts`、`luci-app-sqm`、`luci-app-openclash` がインストール済み。LAN `.2`、DHCPはignore
-- `sysupgrade -v /tmp/openwrt.img` の後: デバイスが再起動。LAN `.2` とDHCP ignoreは維持。HTTP 200、SSH、DNSが動作
-- パッケージ: 239 → 182。SQM/OpenClashは消失。設定は残っていても、バイナリは再インストールが必要
-- 未完了: バージョンをまたぐアップグレード、SQM/OpenClashの再インストール確認、実際のWi-Fi/PPPoE、電源断からの復旧
-- レシピ: `tests/recipes/firmware-upgrade-25.12.md`
+### 同一バージョン、VM 200
+
+- OpenWrt 25.12.6 x86 VM 200。前後とも同じバージョン（再書き込みであり、バージョン間アップグレードではない）。
+- 前：239パッケージ。`sqm-scripts`、`luci-app-sqm`、`luci-app-openclash` をインストール済み。LAN `.2`、DHCP ignore。
+- `sysupgrade -v` 後に再起動。LAN `.2`、DHCP ignoreを維持。HTTP 200、SSH、DNS正常。
+- パッケージは239→182。SQM/OpenClashは消失。テスト後にスナップショット `pre-019` をロールバック。
+
+### バージョン間、VM 202
+
+- 開始：OpenWrt 24.10.4 x86 VM 202、`opkg`。hostname `pre019-marker`、LAN `192.168.1.2/24`、DHCP ignore、`sqm-scripts 1.6.0-r1`、191パッケージ。
+- 対象：`openwrt-25.12.6-x86-64-generic-ext4-combined.img`。SHA-256は公式と一致。
+- `sysupgrade -v` は `Image metadata not present` を表示したが続行。SSHが切断され、VMが再起動。
+- 後：25.12.6 x86/64。hostname、LAN `.2`、DHCP ignoreを維持。HTTP 200、SSH、`nslookup` 正常。`apk` のパッケージ数は182。
+- プラグイン再インストールは未完了。記録後に一時VMを破棄し、スナップショット復元はなし。
+- 未テスト：SQM/OpenClash再インストール、実機Wi-Fi/PPPoE、停電復旧。
+
+- レシピ：`tests/recipes/firmware-upgrade-25.12.md`。
 
 ## 出典とレビュー
 
-- 本ページはE2の一部です。同一バージョンのsysupgradeによる設定の維持、管理アクセス/DNS、パッケージの消失をテストしました。バージョンをまたぐアップグレードとプラグインの再構築は完了していません。
+- 本ページはE2の一部です。同一バージョンと24.10→25.12.6の両方が起動し設定を維持しました。管理/DNSは動作し、パッケージ消失を確認しました。プラグイン再構築は未完了です。
 - 同一バージョンの結果から、リリースをまたぐ場合の動作を推測しないでください。リリースノートを読み、バックアップを取り、VMでテストしてください。
 - 独立したレビュアーはいません。結論はこのVM環境に限られます。
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200; 同一バージョンのsysupgrade; 設定は維持; パッケージ239→182; SQM/OpenClashは消失; DNS/HTTPは正常"
+  environment="OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失は同一バージョンで確認；DNS/HTTP/SSH正常"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial: 同一バージョンのsysupgrade後、LAN/DHCP設定は維持され、HTTP/SSH/DNSが動作。パッケージは239→182に減少し、SQM/OpenClashは消失。バージョンをまたぐアップグレードは未実施。SQMの再インストールは未完了。スナップショットをロールバック済み"
-  date="2026-10-20"
+  result="E2 partial: 同一バージョンと24.10.4→25.12.6の両方が起動。hostname/LAN/DHCPを維持し、HTTP/SSH/DNS成功。同一バージョンは239→182でSQM/OpenClash消失、バージョン間は191→182。プラグイン再インストールは未完了"
+  date="2026-10-26"
 />
 
 <PageSources />
