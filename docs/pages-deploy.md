@@ -5,10 +5,10 @@
 - 状态：`live`（自定义域名已绑定；`pages.dev` / `www` 主机归一化待做）
 - Cloudflare Pages 项目：`router-homes`
 - 账号：项目所属的 Cloudflare 账号
-- 当前生产部署：`66697474-8a45-465f-ac33-5f07674924ce`（source `b31af4f`；robots 更新）
-- 上一个生产部署：`3f8c2247-d501-48c4-9659-1948d803f581`（source `628321d`，7 语言 260 页），可回滚
+- 当前生产部署：`93051e0d-ca3a-43e4-8f08-4ce2f69467fb`（source `d94085b`；robots 更新）
+- 上一个生产部署：`66697474-8a45-465f-ac33-5f07674924ce`（source `b31af4f`，robots 首次上线），可回滚
 - 生产别名：https://router-homes.pages.dev/
-- 部署别名：https://66697474.router-homes.pages.dev/（Cloudflare 会给该别名加 `x-robots-tag: noindex`）
+- 部署别名：https://93051e0d.router-homes.pages.dev/（Cloudflare 会给该别名加 `x-robots-tag: noindex`）
 - 自定义域名：
   - `router.homes`（apex，active，id `5a5a15ac-a6e0-48ae-a2e7-24d0f3fd20c3`）
   - `www.router.homes`（active，id `ae364a3f-8b6f-4605-b6db-81d6d1525c7e`）
