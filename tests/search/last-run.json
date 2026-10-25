@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-25T17:46:08.381Z",
-  "base": "http://127.0.0.1:38187",
+  "generatedAt": "2026-10-25T17:59:07.124Z",
+  "base": "http://127.0.0.1:46377",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -76,13 +76,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/network/lan-address/",
-            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
+            "url": "/zh/network/bypass-gateway/",
+            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
             "excerpt": ""
           },
           {
-            "url": "/zh/network/bypass-gateway/",
-            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
+            "url": "/zh/network/lan-address/",
+            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
             "excerpt": ""
           }
         ]
@@ -941,11 +941,6 @@
             "excerpt": ""
           },
           {
-            "url": "/en/troubleshooting/plugin-install/",
-            "title": "Package will not install: download, architecture, dependencies, LuCI and postinst",
-            "excerpt": ""
-          },
-          {
             "url": "/en/recovery/firmware-upgrade/",
             "title": "Firmware upgrade: keep config, rebuild packages, verify DNS/management",
             "excerpt": ""
@@ -953,6 +948,11 @@
           {
             "url": "/en/",
             "title": "OpenWrt, without losing your network",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/troubleshooting/plugin-install/",
+            "title": "Package will not install: download, architecture, dependencies, LuCI and postinst",
             "excerpt": ""
           }
         ]
@@ -2696,13 +2696,13 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/installation/proxmox/",
-            "title": "Installer OpenWrt sur un hôte Proxmox VE à une seule carte réseau",
+            "url": "/fr/software/openclash/",
+            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
             "excerpt": ""
           },
           {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
+            "url": "/fr/installation/proxmox/",
+            "title": "Installer OpenWrt sur un hôte Proxmox VE à une seule carte réseau",
             "excerpt": ""
           }
         ]
@@ -2971,13 +2971,13 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/troubleshooting/plugin-install/",
-            "title": "Le paquet ne s'installe pas : téléchargement, architecture, dépendances, LuCI et postinst",
+            "url": "/fr/network/dns/",
+            "title": "Configurer le DNS et vérifier le routeur, le client et le navigateur",
             "excerpt": ""
           },
           {
-            "url": "/fr/network/dns/",
-            "title": "Configurer le DNS et vérifier le routeur, le client et le navigateur",
+            "url": "/fr/troubleshooting/plugin-install/",
+            "title": "Le paquet ne s'installe pas : téléchargement, architecture, dépendances, LuCI et postinst",
             "excerpt": ""
           },
           {

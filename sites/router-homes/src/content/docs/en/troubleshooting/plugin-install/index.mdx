@@ -5,9 +5,9 @@ pageType: troubleshoot
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 rejected on x86_64 (also conflicted with dnsmasq-full); postinst untested'
 testRecipe: 'tests/recipes/plugin-install-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt package will not install', 'apk install failed', 'luci app not showing', 'apk dependency conflict']
 symptoms: ['apk add fails', 'no LuCI menu', 'dependency not satisfied', 'postinst error']
 sources:
@@ -89,7 +89,7 @@ apk info -a <package> | grep -E "arch|depends|provides" | head
 - kernel modules (kmod) must match the kernel version/ABI;
 - script-only packages may be `any`/`noarch` and cannot prove architecture rejection.
 
-> This lab downloaded an aarch64 `sqm-scripts`, but it is `sqm-scripts-any` (no architecture-specific binary), and local `--allow-untrusted` still replaced it. That **does not prove architecture checks passed**. A real rejection test needs an ELF-bearing package; this page does not mark it verified.
+> This lab downloaded the aarch64 `dnsmasq 2.93-r1` package on x86_64 and ran `apk add --allow-untrusted`. It was rejected as uninstallable; the error listed `arch: aarch64_cortex-a53`. The same run also hit a `dnsmasq-full` conflict, so this is evidence of architecture rejection, but not a clean isolated test. Postinst failure remains untested.
 
 </Step>
 
@@ -183,27 +183,27 @@ If the package breaks management, stop the service/restore config backups first;
 | postinst error | script/permissions/dependency/config | `logread`, `/etc/uci-defaults` |
 | No internet after install | service changed DNS/firewall/interface | stop service, restore backups |
 
-## E2 lab run (2026-10-20)
+## E2 lab run (2026-10-26)
 
 - Environment: OpenWrt 25.12.6 x86 VM 200; x86_64; apk; TUNA mirror for speed (the page does not require it).
 - `sqm-scripts 1.7.2-r1`: installed; no LuCI menu/controller.
 - `luci-app-sqm`: installed; `/usr/share/luci/menu.d/luci-app-sqm.json` appeared; `/www/luci-static/resources/view/network/sqm.js` exists.
 - `apk del luci-app-sqm`: menu file disappeared; reinstall restored it.
-- aarch64 `sqm-scripts`: package is `sqm-scripts-any` (noarch); local `--allow-untrusted` accepted it; **not an architecture-rejection test**.
-- Not reproduced destructively: postinst failure, kmod ABI mismatch, real architecture-specific rejection.
+- Wrong architecture: aarch64 `dnsmasq 2.93-r1` on x86_64 was rejected (`uninstallable`, `arch: aarch64_cortex-a53`); it also conflicted with `dnsmasq-full`, so not a clean isolated arch test.
+- Not reproduced destructively: postinst failure, kmod ABI mismatch, clean architecture-only rejection with an otherwise compatible package.
 
 ## E2 status and sources
 
-- This is E2 partial: install/dependency/LuCI menu/remove-reinstall were tested; architecture rejection/postinst failure were not fully reproduced.
+- This is E2 partial: install/dependency/LuCI menu/remove-reinstall and a wrong-arch rejection were tested; postinst failure and a clean isolated arch test were not.
 - Recipe: `tests/recipes/plugin-install-25.12.md`.
 - Do not turn this into “every package installs”; verify release/target/arch per package.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm"
+  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 rejected on x86_64 (also conflicted with dnsmasq-full); postinst untested"
   recipe="tests/recipes/plugin-install-25.12.md"
-  result="E2 partial: sqm-scripts installed but no LuCI menu; luci-app-sqm added /usr/share/luci/menu.d/luci-app-sqm.json; remove removed the menu and reinstall restored it; architecture/postinst failures were not destructively reproduced"
-  date="2026-10-20"
+  result="E2 partial: sqm-scripts installed without LuCI menu; luci-app-sqm added the menu; remove/reinstall worked; aarch64 dnsmasq was rejected on x86_64 with arch aarch64_cortex-a53 (also a dnsmasq-full conflict); postinst not tested"
+  date="2026-10-26"
 />
 
 <PageSources />

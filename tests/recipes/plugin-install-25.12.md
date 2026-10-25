@@ -2,7 +2,7 @@
 
 ## Status
 
-E2 partial, run 2026-10-20. Install/dependency/LuCI menu/remove-reinstall verified; architecture rejection and postinst failure were not reproduced.
+E2 partial, run 2026-10-20 and 2026-10-26. Install/dependency/LuCI menu/remove-reinstall and wrong-arch rejection verified; postinst failure not reproduced.
 
 ## Environment
 
@@ -48,14 +48,22 @@ E2 partial, run 2026-10-20. Install/dependency/LuCI menu/remove-reinstall verifi
 - A real wrong-arch test uses an arch-specific package and fails safely.
 - Recovery does not require reflashing firmware.
 
-## Run log 2026-10-20
+## Run log
+
+### 2026-10-20
 
 - `apk update` OK; 11220 packages.
 - `sqm-scripts` installed; `luci-app-sqm` not installed; no LuCI menu.
 - `luci-app-sqm` installed; `/usr/share/luci/menu.d/luci-app-sqm.json` and `/www/luci-static/resources/view/network/sqm.js` present.
 - `apk del luci-app-sqm`: menu file removed; reinstall restored.
 - aarch64 `sqm-scripts` is `sqm-scripts-any` (noarch); local `--allow-untrusted` accepted it, so it is **not** a wrong-arch rejection test.
-- Not tested: postinst failure, kmod ABI mismatch, architecture-specific package rejection.
+- Not tested: postinst failure, kmod ABI mismatch, clean architecture-specific rejection.
+
+### 2026-10-26 wrong-arch
+
+- Downloaded aarch64 `dnsmasq 2.93-r1` and ran `apk add --allow-untrusted` on x86_64.
+- Rejected: `uninstallable`, `arch: aarch64_cortex-a53`; also `dnsmasq-full` conflict, so not a clean isolated test.
+- Postinst failure still not tested.
 
 ## Safety
 

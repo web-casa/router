@@ -5,9 +5,9 @@ pageType: troubleshoot
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86-VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm'
+testEnvironment: 'OpenWrt 25.12.6 x86-VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 auf x86_64 abgelehnt (auch Konflikt mit dnsmasq-full); postinst ungetestet'
 testRecipe: 'tests/recipes/plugin-install-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt paket lässt sich nicht installieren', 'apk install fehlgeschlagen', 'luci app wird nicht angezeigt', 'apk dependency conflict', 'openwrt package will not install']
 symptoms: ['apk add schlägt fehl', 'kein LuCI-Menü', 'Abhängigkeit nicht erfüllt', 'postinst-Fehler']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/luci/luci.essentials
   - label: OpenWrt-Paketformat
     url: https://openwrt.org/docs/guide-user/additional-software/package-format
-sourceHash: '03807ef4db3c6db5'
+sourceHash: 'bae46cdc11d1405f'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -90,7 +90,7 @@ apk info -a <package> | grep -E "arch|depends|provides" | head
 - Kernelmodule (kmod) müssen zu Kernelversion/ABI passen;
 - reine Skriptpakete können `any`/`noarch` sein und beweisen keine Architekturablehnung.
 
-> In diesem Labor wurde ein aarch64-`sqm-scripts` heruntergeladen, das aber `sqm-scripts-any` ist (keine architekturspezifische Binärdatei), und ein lokales `--allow-untrusted` ersetzte es trotzdem. Das **beweist nicht, dass die Architekturprüfung bestanden wurde**. Ein echter Ablehnungstest braucht ein Paket mit ELF-Dateien; diese Seite markiert ihn nicht als verifiziert.
+> Dieses Labor lud aarch64 `dnsmasq 2.93-r1` herunter und führte `apk add --allow-untrusted` auf x86_64 aus. Es wurde als nicht installierbar abgelehnt; der Fehler nannte `arch: aarch64_cortex-a53`. Zusätzlich gab es einen `dnsmasq-full`-Konflikt, also ein Architektur-Ablehnungsnachweis, aber kein sauberer isolierter Test. Postinst-Fehler bleibt ungetestet.
 
 </Step>
 
@@ -184,27 +184,29 @@ Wenn das Paket die Verwaltung beeinträchtigt, stoppen Sie zuerst den Dienst bzw
 | postinst-Fehler | Skript/Berechtigungen/Abhängigkeit/Konfiguration | `logread`, `/etc/uci-defaults` |
 | Nach der Installation kein Internet | Dienst hat DNS/Firewall/Schnittstelle geändert | Dienst stoppen, Backups wiederherstellen |
 
-## E2-Laborlauf (2026-10-20)
+## E2-Laborlauf (2026-10-26)
 
-- Umgebung: OpenWrt 25.12.6 x86-VM 200; x86_64; apk; TUNA-Mirror aus Geschwindigkeitsgründen (die Seite setzt ihn nicht voraus).
+- Umgebung: OpenWrt 25.12.6 x86-VM 200; x86_64; apk; TUNA-Spiegel nur zur Geschwindigkeit.
 - `sqm-scripts 1.7.2-r1`: installiert; kein LuCI-Menü/Controller.
-- `luci-app-sqm`: installiert; `/usr/share/luci/menu.d/luci-app-sqm.json` erschien; `/www/luci-static/resources/view/network/sqm.js` existiert.
+- `luci-app-sqm`: installiert; `/usr/share/luci/menu.d/luci-app-sqm.json` erschien; `/www/luci-static/resources/view/network/sqm.js` vorhanden.
 - `apk del luci-app-sqm`: Menüdatei verschwand; Neuinstallation stellte sie wieder her.
-- aarch64-`sqm-scripts`: Das Paket ist `sqm-scripts-any` (noarch); lokales `--allow-untrusted` akzeptierte es; **kein Test der Architekturablehnung**.
-- Nicht destruktiv reproduziert: postinst-Fehler, kmod-ABI-Abweichung, echte architekturspezifische Ablehnung.
+- Falsche Architektur: aarch64 `dnsmasq 2.93-r1` auf x86_64 abgelehnt (`uninstallable`, `arch: aarch64_cortex-a53`); zusätzlich `dnsmasq-full`-Konflikt, kein sauberer isolierter Test.
+- Nicht destruktiv reproduziert: postinst-Fehler, kmod-ABI, konfliktfreie Architekturablehnung.
+
+- Recipe: `tests/recipes/plugin-install-25.12.md`.
 
 ## E2-Status und Quellen
 
-- Dies ist E2 teilweise: Installation/Abhängigkeiten/LuCI-Menü/Entfernen und Neuinstallation wurden getestet; Architekturablehnung und postinst-Fehler wurden nicht vollständig reproduziert.
+- Dies ist E2 teilweise: Installation/Abhängigkeiten/LuCI-Menü/Entfernen-Neuinstallieren und falsche Architektur wurden getestet; postinst-Fehler und ein sauberer isolierter Architekturtest nicht.
 - Rezept: `tests/recipes/plugin-install-25.12.md`.
 - Machen Sie daraus nicht „jedes Paket lässt sich installieren“; prüfen Sie Release/Target/Architektur pro Paket.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86-VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm"
+  environment="OpenWrt 25.12.6 x86-VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 auf x86_64 abgelehnt (auch Konflikt mit dnsmasq-full); postinst ungetestet"
   recipe="tests/recipes/plugin-install-25.12.md"
-  result="E2 teilweise: sqm-scripts installiert, aber kein LuCI-Menü; luci-app-sqm fügte /usr/share/luci/menu.d/luci-app-sqm.json hinzu; Entfernen löschte das Menü und Neuinstallation stellte es wieder her; Architektur-/postinst-Fehler wurden nicht destruktiv reproduziert"
-  date="2026-10-20"
+  result="E2 teilweise: sqm-scripts ohne LuCI-Menü installiert; luci-app-sqm fügte das Menü hinzu; Entfernen/Neuinstallation funktionierte; aarch64 dnsmasq auf x86_64 mit arch aarch64_cortex-a53 abgelehnt (auch dnsmasq-full-Konflikt); postinst ungetestet"
+  date="2026-10-26"
 />
 
 <PageSources />
