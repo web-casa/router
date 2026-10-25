@@ -31,7 +31,7 @@
 
 ### 2026-10-26 自定义域名
 
-Wrangler OAuth 部署 `66697474`；Cloudflare Pages 自定义域名和 DNS 已生效。
+Wrangler OAuth 部署 `93051e0d`；Cloudflare Pages 自定义域名和 DNS 已生效。
 
 ```bash
 curl -sSI https://router.homes/
