@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-25T16:17:50.393Z",
-  "base": "http://127.0.0.1:40035",
+  "generatedAt": "2026-10-25T16:47:31.163Z",
+  "base": "http://127.0.0.1:33977",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -1376,13 +1376,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh-hant/getting-started/x86-image/",
-            "title": "選擇 x86 映像檔：combined、ext4、squashfs、EFI/BIOS",
+            "url": "/zh-hant/recovery/backup-restore/",
+            "title": "備份與還原：分別驗證設定、套件與管理功能",
             "excerpt": ""
           },
           {
-            "url": "/zh-hant/recovery/backup-restore/",
-            "title": "備份與還原：分別驗證設定、套件與管理功能",
+            "url": "/zh-hant/getting-started/x86-image/",
+            "title": "選擇 x86 映像檔：combined、ext4、squashfs、EFI/BIOS",
             "excerpt": ""
           }
         ]
