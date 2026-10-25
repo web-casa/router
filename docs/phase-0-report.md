@@ -1,5 +1,7 @@
 # Phase 0 验收报告（2026-10-20）
 
+> **历史报告**：本文的“9 页 / 4 对 / 2 语言”只描述 Phase 0 竖切。当前站点已发布 7 种语言、37 页/语言、260 个构建页面，自定义域名 `router.homes` 已 active；当前部署与域名状态以 [`pages-deploy.md`](pages-deploy.md) 为准。下文“尚未完成”中关于 Pages/域名的行已更新，其余计数保留为历史记录。
+
 ## 范围
 
 - pnpm workspace + `fleet.config.json` + `@fleet/docs-kit` 配置工厂。
