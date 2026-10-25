@@ -5,9 +5,9 @@ pageType: install
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) imported into PVE VM 200; 13.0MB gz/120.5MB img; UEFI/squashfs/USB untested'
+testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE VM 200 and generic-squashfs-combined-efi (OVMF/UEFI) in VM 201; both booted; physical USB/Secure Boot/24.10 untested'
 testRecipe: 'tests/recipes/x86-image-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt x86 image', 'openwrt combined', 'openwrt ext4 squashfs', 'openwrt efi bios']
 symptoms: ['cannot choose x86 image', 'PVE import will not boot', 'UEFI boot fails', 'wrote the wrong disk']
 sources:
@@ -31,8 +31,8 @@ import PageSources from '@components/PageSources.astro';
 ## One-line choice
 
 - **PVE default SeaBIOS**: prefer `generic-ext4-combined.img.gz` (tested here);
-- **UEFI/OVMF**: choose a combined image with `-efi`;
-- **factory-reset/read-only root + overlay**: choose squashfs combined;
+- **UEFI/OVMF**: choose a combined image with `-efi` (tested here with squashfs);
+- **factory-reset/read-only root + overlay**: choose squashfs combined (tested here with UEFI);
 - **existing bootloader/partitions, replace rootfs only**: use a rootfs image;
 - **container/chroot**: `rootfs.tar.gz`, not a disk image.
 
@@ -66,7 +66,7 @@ Three words matter:
 
 - **ext4 combined**: writable root; common for VMs/soft routers; behaves like a normal Linux install.
 - **squashfs combined**: read-only root, config in overlay; better factory reset/anti-mistake; different space/maintenance.
-- Both can boot in PVE; this lab only tested ext4. Do not skip backups because “squashfs is safer”.
+- Both can boot in PVE; this lab tested ext4 (BIOS) and squashfs (OVMF/UEFI). Do not skip backups because “squashfs is safer”.
 
 ## BIOS vs UEFI
 
@@ -75,7 +75,7 @@ Three words matter:
 - Physical: check `UEFI/Legacy` in firmware and match;
 - Wrong choice: no boot entry, GRUB does not start, falls to PXE/BIOS.
 
-This lab: PVE VM 200, SeaBIOS + `generic-ext4-combined`; booted successfully.
+This lab: VM 200 SeaBIOS + `generic-ext4-combined`; VM 201 OVMF + `generic-squashfs-combined-efi`. Both booted.
 
 ## Download and verify
 
@@ -118,6 +118,8 @@ qm start 200
 ```
 
 If PVE uses UEFI/OVMF, use the `-efi` image and an EFI disk; do not force a BIOS image onto UEFI.
+
+An EFI disk is separate from the imported OpenWrt disk. In this lab, `qm importdisk` created `vm-201-disk-1` while `efidisk0` used `vm-201-disk-0`; attaching disk-0 to `scsi0` booted the wrong disk. Check `qm config` after import.
 
 </Step>
 
@@ -173,26 +175,28 @@ sync
 
 rootfs has no bootloader/partition table; use an existing bootloader or the appropriate container/virtualization path.
 
-## E2 lab run (2026-10-20)
+## E2 lab run (2026-10-26)
 
-- Environment: PVE 9.2.2; OpenWrt 25.12.6 x86/64; `generic-ext4-combined.img.gz`; SeaBIOS.
-- Download: `.img.gz` 13.0MB; `.img` 120.5MB; SHA-256 matched official `sha256sums`.
-- PVE: `qm importdisk` → `scsi0` → `boot order=scsi0`; VM booted 25.12.6.
-- Not tested: `-efi`/OVMF, squashfs, physical USB, Secure Boot, 24.10 image differences.
+- Environment: PVE 9.2.2; OpenWrt 25.12.6 x86/64.
+- BIOS/ext4: `generic-ext4-combined.img.gz`; SeaBIOS; VM 200 booted; SHA-256 matched.
+- UEFI/squashfs: `generic-squashfs-combined-efi.img.gz`; q35 + OVMF + EFI disk; VM 201 booted; `.img.gz` 12,498,825 bytes / `.img` 126,123,520 bytes; SHA-256 matched.
+- UEFI proof: `/sys/firmware/efi` present, 64-bit firmware; `rootfs_type=squashfs`; `/dev/root on /rom type squashfs`; overlayfs on `/`.
+- Access: LuCI HTTP 200, SSH works; `ubus call system board` reports 25.12.6 x86/64.
+- Not tested: physical USB, Secure Boot, physical UEFI firmware, 24.10 image differences.
 - Recipe: `tests/recipes/x86-image-25.12.md`.
 
 ## Sources and review
 
-- This is E2 partial: BIOS/ext4 combined + PVE import were tested; UEFI/squashfs/physical write were not.
+- This is E2 partial: BIOS/ext4 and UEFI/squashfs in PVE were tested; physical USB/Secure Boot/24.10 were not.
 - Image names/availability change per release; use the download page.
 - No independent reviewer; conclusions are limited to this PVE/VM environment.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) imported into PVE VM 200; 13.0MB gz/120.5MB img; UEFI/squashfs/USB untested"
+  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE VM 200 and generic-squashfs-combined-efi (OVMF/UEFI) in VM 201; both booted; physical USB/Secure Boot/24.10 untested"
   recipe="tests/recipes/x86-image-25.12.md"
-  result="E2 partial: generic-ext4-combined (BIOS) SHA-256 passed, qm importdisk + scsi0 booted 25.12.6; EFI/squashfs/physical USB untested"
-  date="2026-10-20"
+  result="E2 partial: BIOS/ext4 and UEFI/squashfs both booted 25.12.6; UEFI /sys/firmware/efi present, rootfs_type=squashfs, LuCI 200 and SSH passed; physical USB/Secure Boot/24.10 untested"
+  date="2026-10-26"
 />
 
 <PageSources />

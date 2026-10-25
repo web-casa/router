@@ -5,9 +5,9 @@ pageType: install
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）匯入 PVE VM 200；13.0MB gz/120.5MB img；UEFI/squashfs/USB 未測試'
+testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）在 PVE VM 200，generic-squashfs-combined-efi（OVMF/UEFI）在 VM 201；兩者均啟動；實體 USB/Secure Boot/24.10 未測'
 testRecipe: 'tests/recipes/x86-image-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt x86 映像檔', 'openwrt combined', 'openwrt ext4 squashfs', 'openwrt efi bios']
 symptoms: ['無法選擇 x86 映像檔', 'PVE 匯入後無法開機', 'UEFI 開機失敗', '寫錯磁碟']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://pve.proxmox.com/pve-docs/qm.1.html
   - label: OpenWrt 下載 x86/64
     url: https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/
-sourceHash: '129e616812c48fb6'
+sourceHash: '9783652c351a8eeb'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -32,8 +32,8 @@ import PageSources from '@components/PageSources.astro';
 ## 一句話選擇
 
 - **PVE 預設 SeaBIOS**：優先選 `generic-ext4-combined.img.gz`（本頁已測試）；
-- **UEFI/OVMF**：選擇帶有 `-efi` 的 combined 映像檔；
-- **可恢復原廠/唯讀 root + overlay**：選擇 squashfs combined；
+- **UEFI/OVMF**：選擇帶有 `-efi` 的 combined 映像檔（本次以 squashfs 實測）；
+- **可恢復原廠/唯讀 root + overlay**：選擇 squashfs combined（本次以 UEFI 實測）；
 - **已有 bootloader/分割區，只替換 rootfs**：使用 rootfs 映像檔；
 - **容器/chroot**：使用 `rootfs.tar.gz`，而不是磁碟映像檔。
 
@@ -67,7 +67,7 @@ openwrt-25.12.6-x86-64-rootfs.tar.gz
 
 - **ext4 combined**：root 可寫入；常用於 VM/軟路由；行為與一般 Linux 安裝類似。
 - **squashfs combined**：root 唯讀，設定放在 overlay；較利於恢復原廠/防止誤操作；空間/維護方式不同。
-- 兩者在 PVE 都能開機；本次實驗只測試了 ext4。不要因為「squashfs 比較安全」就省略備份。
+- 兩者在 PVE 都能開機；本次實測 ext4（BIOS）與 squashfs（OVMF/UEFI）。不要因為「squashfs 比較安全」就省略備份。
 
 ## BIOS 與 UEFI
 
@@ -76,7 +76,7 @@ openwrt-25.12.6-x86-64-rootfs.tar.gz
 - 實體機器：檢查韌體中的 `UEFI/Legacy` 並使其一致；
 - 選錯的後果：沒有開機項目、GRUB 無法啟動、掉到 PXE/BIOS。
 
-本次實驗：PVE VM 200，SeaBIOS + `generic-ext4-combined`；成功開機。
+本次實驗：VM 200 SeaBIOS + `generic-ext4-combined`；VM 201 OVMF + `generic-squashfs-combined-efi`；兩者均成功開機。
 
 ## 下載與驗證
 
@@ -119,6 +119,8 @@ qm start 200
 ```
 
 若 PVE 使用 UEFI/OVMF，請使用 `-efi` 映像檔與 EFI 磁碟；不要把 BIOS 映像檔硬套到 UEFI 上。
+
+EFI 磁碟與匯入的 OpenWrt 磁碟是兩塊。本次 `qm importdisk` 生成 `vm-201-disk-1`，而 `efidisk0` 是 `vm-201-disk-0`；把 disk-0 接到 `scsi0` 會啟動錯盤。匯入後核對 `qm config`。
 
 </Step>
 
@@ -174,26 +176,28 @@ sync
 
 rootfs 沒有 bootloader/分割表；請使用既有的 bootloader，或採用適當的容器/虛擬化方式。
 
-## E2 實驗室實測（2026-10-20）
+## E2 實驗室實測（2026-10-26）
 
-- 環境：PVE 9.2.2；OpenWrt 25.12.6 x86/64；`generic-ext4-combined.img.gz`；SeaBIOS。
-- 下載：`.img.gz` 13.0MB；`.img` 120.5MB；SHA-256 與官方 `sha256sums` 相符。
-- PVE：`qm importdisk` → `scsi0` → `boot order=scsi0`；VM 成功開機 25.12.6。
-- 未測試：`-efi`/OVMF、squashfs、實體 USB、Secure Boot、24.10 映像檔的差異。
-- Recipe：`tests/recipes/x86-image-25.12.md`。
+- 環境：PVE 9.2.2；OpenWrt 25.12.6 x86/64。
+- BIOS/ext4：`generic-ext4-combined.img.gz`；SeaBIOS；VM 200 啟動成功；SHA-256 相符。
+- UEFI/squashfs：`generic-squashfs-combined-efi.img.gz`；q35 + OVMF + EFI 磁碟；VM 201 啟動成功；`.img.gz` 12,498,825 位元組 / `.img` 126,123,520 位元組；SHA-256 相符。
+- UEFI 證據：`/sys/firmware/efi` 存在、64 位元韌體；`rootfs_type=squashfs`；`/dev/root on /rom type squashfs`；`/` 為 overlayfs。
+- 存取：LuCI HTTP 200、SSH 可登入；`ubus call system board` 回報 25.12.6 x86/64。
+- 未測：實體 USB、Secure Boot、實體 UEFI 韌體、24.10 映像差異。
+- 配方：`tests/recipes/x86-image-25.12.md`。
 
 ## 來源與審閱
 
-- 這是 E2 partial：已測試 BIOS/ext4 combined + PVE 匯入；UEFI/squashfs/實體寫入未測試。
+- 這是 E2 partial：BIOS/ext4 與 UEFI/squashfs 均已在 PVE 實測；實體 USB/Secure Boot/24.10 未測。
 - 映像檔名稱/可用性會隨版本變動；請以下載頁面為準。
 - 沒有獨立審閱者；結論僅限於此 PVE/VM 環境。
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）匯入 PVE VM 200；13.0MB gz/120.5MB img；UEFI/squashfs/USB 未測試"
+  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）在 PVE VM 200，generic-squashfs-combined-efi（OVMF/UEFI）在 VM 201；兩者均啟動；實體 USB/Secure Boot/24.10 未測"
   recipe="tests/recipes/x86-image-25.12.md"
-  result="E2 partial：generic-ext4-combined（BIOS）SHA-256 通過，qm importdisk + scsi0 成功開機 25.12.6；EFI/squashfs/實體 USB 未測試"
-  date="2026-10-20"
+  result="E2 partial：BIOS/ext4 與 UEFI/squashfs 均啟動 25.12.6；UEFI 下 /sys/firmware/efi 存在，rootfs_type=squashfs，LuCI 200、SSH 通過；實體 USB/Secure Boot/24.10 未測"
+  date="2026-10-26"
 />
 
 <PageSources />

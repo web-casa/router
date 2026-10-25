@@ -5,9 +5,9 @@ pageType: install
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）导入 PVE VM 200；13.0MB gz/120.5MB img；未测 UEFI/squashfs/USB'
+testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）在 PVE VM 200，generic-squashfs-combined-efi（OVMF/UEFI）在 VM 201；两者均启动；物理 USB/安全启动/24.10 未测'
 testRecipe: 'tests/recipes/x86-image-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt x86 镜像', 'openwrt combined', 'openwrt ext4 squashfs', 'openwrt efi bios']
 symptoms: ['x86 镜像不会选', 'PVE 导入后不启动', 'UEFI 启动失败', '写盘写错']
 sources:
@@ -31,8 +31,8 @@ import PageSources from '@components/PageSources.astro';
 ## 一句话选择
 
 - **PVE 默认 SeaBIOS**：优先 `generic-ext4-combined.img.gz`（本次实测）；
-- **UEFI/OVMF**：选带 `-efi` 的 combined 镜像；
-- **想恢复出厂/只读根 + overlay**：选 squashfs combined；
+- **UEFI/OVMF**：选带 `-efi` 的 combined 镜像（本次用 squashfs 实测）；
+- **想恢复出厂/只读根 + overlay**：选 squashfs combined（本次用 UEFI 实测）；
 - **已经有引导/分区，只想换 rootfs**：才考虑 rootfs 镜像；
 - **容器/chroot**：`rootfs.tar.gz`，不要当磁盘镜像写。
 
@@ -66,7 +66,7 @@ openwrt-25.12.6-x86-64-rootfs.tar.gz
 
 - **ext4 combined**：根分区可直接写；VM/软路由常用；升级/恢复和普通 Linux 接近。
 - **squashfs combined**：根只读，配置在 overlay；恢复出厂/抗误改更好；空间和维护方式不同。
-- 两者都能在 PVE 启动；这次只实测 ext4。不要因为“squashfs 更安全”就忽略备份和恢复流程。
+- 两者都能在 PVE 启动；这次实测了 ext4（BIOS）和 squashfs（OVMF/UEFI）。不要因为“squashfs 更安全”就忽略备份和恢复流程。
 
 ## BIOS vs UEFI
 
@@ -75,7 +75,7 @@ openwrt-25.12.6-x86-64-rootfs.tar.gz
 - 物理机：进 BIOS 看 `UEFI/Legacy`，按启动模式选；
 - 选错常见现象：开机无启动项、GRUB 不进、直接掉到 PXE/BIOS。
 
-本次：PVE VM 200，SeaBIOS + `generic-ext4-combined`，启动成功。
+本次：VM 200 SeaBIOS + `generic-ext4-combined`；VM 201 OVMF + `generic-squashfs-combined-efi`；两者均启动成功。
 
 ## 下载与校验
 
@@ -118,6 +118,8 @@ qm start 200
 ```
 
 如果 PVE 是 UEFI/OVMF，换 `-efi` 镜像并加 EFI 盘；不要拿 BIOS 镜像硬套 UEFI。
+
+EFI 盘和导入的 OpenWrt 盘是两块盘。本次 `qm importdisk` 生成 `vm-201-disk-1`，而 `efidisk0` 是 `vm-201-disk-0`；把 disk-0 接到 `scsi0` 会启动错盘。导入后核对 `qm config`。
 
 </Step>
 
@@ -173,26 +175,28 @@ sync
 
 rootfs 只含文件系统；需要已有 bootloader/分区，或按你的虚拟化/容器方式使用。
 
-## E2 实测记录（2026-10-20）
+## E2 实测记录（2026-10-26）
 
-- 环境：PVE 9.2.2；OpenWrt 25.12.6 x86/64；`generic-ext4-combined.img.gz`；SeaBIOS。
-- 下载：`.img.gz` 13.0MB；解压 `.img` 120.5MB；SHA-256 与官方 `sha256sums` 一致。
-- PVE：`qm importdisk` → `scsi0` → `boot order=scsi0`；VM 启动成功，版本 25.12.6。
-- 未测：`-efi`/OVMF、squashfs、物理 USB、安全启动、24.10 镜像差异。
+- 环境：PVE 9.2.2；OpenWrt 25.12.6 x86/64。
+- BIOS/ext4：`generic-ext4-combined.img.gz`；SeaBIOS；VM 200 启动成功；SHA-256 匹配。
+- UEFI/squashfs：`generic-squashfs-combined-efi.img.gz`；q35 + OVMF + EFI 盘；VM 201 启动成功；`.img.gz` 12,498,825 字节 / `.img` 126,123,520 字节；SHA-256 匹配。
+- UEFI 证据：`/sys/firmware/efi` 存在，64 位固件；`rootfs_type=squashfs`；`/dev/root on /rom type squashfs`；`/` 为 overlayfs。
+- 访问：LuCI HTTP 200，SSH 可登录；`ubus call system board` 报告 25.12.6 x86/64。
+- 未测：物理 USB、安全启动、物理机 UEFI 固件、24.10 镜像差异。
 - 配方：`tests/recipes/x86-image-25.12.md`。
 
 ## 来源与复核
 
-- 本页是 E2 partial：BIOS/ext4 combined + PVE 导入已实测；UEFI/squashfs/物理写盘未测。
+- 本页是 E2 partial：BIOS/ext4 和 UEFI/squashfs 均已在 PVE 实测；物理 USB/安全启动/24.10 未测。
 - 镜像文件名和可用类型随 release 变化；下载页为准。
 - 没有第二评审人；结论只限本次 PVE/VM 环境。
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）导入 PVE VM 200；13.0MB gz/120.5MB img；未测 UEFI/squashfs/USB"
+  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined（BIOS/SeaBIOS）在 PVE VM 200，generic-squashfs-combined-efi（OVMF/UEFI）在 VM 201；两者均启动；物理 USB/安全启动/24.10 未测"
   recipe="tests/recipes/x86-image-25.12.md"
-  result="E2 partial：generic-ext4-combined（BIOS）SHA-256 通过，qm importdisk + scsi0 启动成功，版本 25.12.6；未测 EFI/squashfs/物理 USB"
-  date="2026-10-20"
+  result="E2 partial：BIOS/ext4 与 UEFI/squashfs 均启动 25.12.6；UEFI 下 /sys/firmware/efi 存在，rootfs_type=squashfs，LuCI 200、SSH 通过；物理 USB/安全启动/24.10 未测"
+  date="2026-10-26"
 />
 
 <PageSources />

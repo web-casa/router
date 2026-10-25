@@ -5,9 +5,9 @@ pageType: install
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE-VM 200 importiert; 13,0 MB gz/120,5 MB img; UEFI/squashfs/USB nicht getestet'
+testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE-VM 200 und generic-squashfs-combined-efi (OVMF/UEFI) in VM 201; beide booteten; physischer USB/Secure Boot/24.10 nicht getestet'
 testRecipe: 'tests/recipes/x86-image-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt x86 image', 'openwrt combined', 'openwrt ext4 squashfs', 'openwrt efi bios', 'x86 image auswählen', 'pve import bootet nicht']
 symptoms: ['x86-Image nicht auswählbar', 'PVE-Import bootet nicht', 'UEFI-Start schlägt fehl', 'falschen Datenträger beschrieben']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://pve.proxmox.com/pve-docs/qm.1.html
   - label: OpenWrt-Downloads x86/64
     url: https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/
-sourceHash: '129e616812c48fb6'
+sourceHash: '9783652c351a8eeb'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -32,8 +32,8 @@ import PageSources from '@components/PageSources.astro';
 ## Die Auswahl in einer Zeile
 
 - **PVE-Standard SeaBIOS**: bevorzugen Sie `generic-ext4-combined.img.gz` (hier getestet);
-- **UEFI/OVMF**: wählen Sie ein combined-Image mit `-efi`;
-- **Zurücksetzen auf Werkseinstellungen/schreibgeschütztes Root + Overlay**: wählen Sie squashfs combined;
+- **UEFI/OVMF**: wählen Sie ein combined-Image mit `-efi` (hier mit squashfs getestet);
+- **Zurücksetzen auf Werkseinstellungen/schreibgeschütztes Root + Overlay**: wählen Sie squashfs combined (hier mit UEFI getestet);
 - **vorhandener Bootloader bzw. vorhandene Partitionen, nur das Rootfs ersetzen**: verwenden Sie ein rootfs-Image;
 - **Container/chroot**: `rootfs.tar.gz`, kein Festplatten-Image.
 
@@ -67,7 +67,7 @@ Drei Begriffe sind entscheidend:
 
 - **ext4 combined**: beschreibbares Root; üblich bei VMs/Soft-Routern; verhält sich wie eine normale Linux-Installation.
 - **squashfs combined**: schreibgeschütztes Root, Konfiguration im Overlay; besser für das Zurücksetzen auf Werkseinstellungen und gegen Fehlbedienung; anderer Speicherbedarf und Wartungsaufwand.
-- Beide können in PVE booten; dieser Laborlauf hat nur ext4 getestet. Verzichten Sie nicht auf Sicherungen, weil „squashfs sicherer ist“.
+- Beide können in PVE booten; dieser Laborlauf testete ext4 (BIOS) und squashfs (OVMF/UEFI). Verzichten Sie nicht auf Sicherungen, weil „squashfs sicherer ist“.
 
 ## BIOS gegenüber UEFI
 
@@ -76,7 +76,7 @@ Drei Begriffe sind entscheidend:
 - Physisch: prüfen Sie `UEFI/Legacy` in der Firmware und passen Sie das Image an;
 - Falsche Wahl: kein Boot-Eintrag, GRUB startet nicht, Fallback auf PXE/BIOS.
 
-Dieser Laborlauf: PVE-VM 200, SeaBIOS + `generic-ext4-combined`; Start erfolgreich.
+Dieser Laborlauf: VM 200 SeaBIOS + `generic-ext4-combined`; VM 201 OVMF + `generic-squashfs-combined-efi`; beide starteten.
 
 ## Herunterladen und verifizieren
 
@@ -119,6 +119,8 @@ qm start 200
 ```
 
 Verwendet PVE UEFI/OVMF, nutzen Sie das `-efi`-Image und einen EFI-Datenträger; erzwingen Sie kein BIOS-Image unter UEFI.
+
+Der EFI-Datenträger ist getrennt vom importierten OpenWrt-Datenträger. In diesem Labor erzeugte `qm importdisk` `vm-201-disk-1`, während `efidisk0` `vm-201-disk-0` nutzte; disk-0 an `scsi0` startet den falschen Datenträger. Prüfen Sie `qm config` nach dem Import.
 
 </Step>
 
@@ -174,26 +176,28 @@ sync
 
 rootfs enthält keinen Bootloader und keine Partitionstabelle; verwenden Sie einen vorhandenen Bootloader oder den passenden Container-/Virtualisierungsweg.
 
-## E2-Laborlauf (2026-10-20)
+## E2-Laborlauf (2026-10-26)
 
-- Umgebung: PVE 9.2.2; OpenWrt 25.12.6 x86/64; `generic-ext4-combined.img.gz`; SeaBIOS.
-- Download: `.img.gz` 13,0 MB; `.img` 120,5 MB; SHA-256 stimmte mit den offiziellen `sha256sums` überein.
-- PVE: `qm importdisk` → `scsi0` → `boot order=scsi0`; die VM startete 25.12.6.
-- Nicht getestet: `-efi`/OVMF, squashfs, physischer USB-Stick, Secure Boot, Unterschiede bei Images für 24.10.
+- Umgebung: PVE 9.2.2; OpenWrt 25.12.6 x86/64.
+- BIOS/ext4: `generic-ext4-combined.img.gz`; SeaBIOS; VM 200 bootete; SHA-256 stimmte.
+- UEFI/squashfs: `generic-squashfs-combined-efi.img.gz`; q35 + OVMF + EFI-Datenträger; VM 201 bootete; `.img.gz` 12.498.825 Bytes / `.img` 126.123.520 Bytes; SHA-256 stimmte.
+- UEFI-Nachweis: `/sys/firmware/efi` vorhanden, 64-Bit-Firmware; `rootfs_type=squashfs`; `/dev/root on /rom type squashfs`; `/` ist overlayfs.
+- Zugriff: LuCI HTTP 200, SSH funktioniert; `ubus call system board` meldet 25.12.6 x86/64.
+- Nicht getestet: physischer USB, Secure Boot, physische UEFI-Firmware, Unterschiede bei 24.10.
 - Recipe: `tests/recipes/x86-image-25.12.md`.
 
 ## Quellen und Prüfung
 
-- Dies ist E2 (teilweise): BIOS/ext4 combined + PVE-Import wurden getestet; UEFI/squashfs/physisches Schreiben nicht.
+- Dies ist E2 (teilweise): BIOS/ext4 und UEFI/squashfs wurden in PVE getestet; physischer USB/Secure Boot/24.10 nicht.
 - Image-Namen und Verfügbarkeit ändern sich je Release; verwenden Sie die Download-Seite.
 - Keine unabhängige Prüfung; die Schlussfolgerungen gelten nur für diese PVE-/VM-Umgebung.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE-VM 200 importiert; 13,0 MB gz/120,5 MB img; UEFI/squashfs/USB nicht getestet"
+  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) in PVE-VM 200 und generic-squashfs-combined-efi (OVMF/UEFI) in VM 201; beide booteten; physischer USB/Secure Boot/24.10 nicht getestet"
   recipe="tests/recipes/x86-image-25.12.md"
-  result="E2 teilweise: generic-ext4-combined (BIOS) bestand SHA-256, qm importdisk + scsi0 startete 25.12.6; EFI/squashfs/physischer USB nicht getestet"
-  date="2026-10-20"
+  result="E2 teilweise: BIOS/ext4 und UEFI/squashfs starteten 25.12.6; unter UEFI /sys/firmware/efi vorhanden, rootfs_type=squashfs, LuCI 200 und SSH erfolgreich; physischer USB/Secure Boot/24.10 nicht getestet"
+  date="2026-10-26"
 />
 
 <PageSources />

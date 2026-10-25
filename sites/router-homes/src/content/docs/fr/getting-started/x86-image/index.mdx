@@ -5,9 +5,9 @@ pageType: install
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) importée dans la VM PVE 200 ; 13,0 Mo en gz / 120,5 Mo en img ; UEFI, squashfs et USB non testés'
+testEnvironment: 'OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) dans la VM PVE 200 et generic-squashfs-combined-efi (OVMF/UEFI) dans la VM 201 ; les deux ont démarré ; USB physique, Secure Boot et 24.10 non testés'
 testRecipe: 'tests/recipes/x86-image-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt x86 image', 'openwrt combined', 'openwrt ext4 squashfs', 'openwrt efi bios', 'image openwrt x86', 'choisir image openwrt x86']
 symptoms: ['impossible de choisir une image x86', 'l''import PVE ne démarre pas', 'échec du démarrage UEFI', 'mauvais disque écrasé']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://pve.proxmox.com/pve-docs/qm.1.html
   - label: Téléchargements OpenWrt x86/64
     url: https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/
-sourceHash: '129e616812c48fb6'
+sourceHash: '9783652c351a8eeb'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -32,8 +32,8 @@ import PageSources from '@components/PageSources.astro';
 ## Le choix en une ligne
 
 - **SeaBIOS, par défaut sous PVE** : préférez `generic-ext4-combined.img.gz` (testé ici) ;
-- **UEFI/OVMF** : choisissez une image combined avec `-efi` ;
-- **réinitialisation d'usine, racine en lecture seule + overlay** : choisissez squashfs combined ;
+- **UEFI/OVMF** : choisissez une image combined avec `-efi` ; (testé ici avec squashfs)
+- **réinitialisation d'usine, racine en lecture seule + overlay** : choisissez squashfs combined ; (testé ici avec UEFI)
 - **bootloader et partitions existants, remplacement du rootfs seul** : utilisez une image rootfs ;
 - **conteneur/chroot** : `rootfs.tar.gz`, pas une image de disque.
 
@@ -67,7 +67,7 @@ Trois mots comptent :
 
 - **ext4 combined** : racine inscriptible ; courante pour les VM et routeurs logiciels ; se comporte comme une installation Linux classique.
 - **squashfs combined** : racine en lecture seule, configuration dans l'overlay ; meilleure réinitialisation d'usine et protection contre les erreurs ; espace et maintenance différents.
-- Les deux peuvent démarrer sous PVE ; cet essai n'a testé que ext4. Ne sautez pas les sauvegardes sous prétexte que « squashfs est plus sûr ».
+- Les deux peuvent démarrer sous PVE ; cet essai a testé ext4 (BIOS) et squashfs (OVMF/UEFI). Ne sautez pas les sauvegardes sous prétexte que « squashfs est plus sûr ».
 
 ## BIOS ou UEFI
 
@@ -76,7 +76,7 @@ Trois mots comptent :
 - Machine physique : vérifiez `UEFI/Legacy` dans le micrologiciel et faites correspondre ;
 - Mauvais choix : aucune entrée de démarrage, GRUB ne se lance pas, retour au PXE/BIOS.
 
-Cet essai : VM PVE 200, SeaBIOS + `generic-ext4-combined` ; démarrage réussi.
+Cet essai : VM 200 SeaBIOS + `generic-ext4-combined` ; VM 201 OVMF + `generic-squashfs-combined-efi` ; les deux ont démarré.
 
 ## Télécharger et vérifier
 
@@ -118,7 +118,9 @@ qm set 200 --boot order=scsi0
 qm start 200
 ```
 
-Si PVE utilise UEFI/OVMF, prenez l'image `-efi` et un disque EFI ; ne forcez pas une image BIOS sur de l'UEFI.
+Si PVE utilise UEFI/OVMF, prenez l'image `-efi` et un disque EFI ; ne forcez pas une image BIOS sur de l'UEFI.
+
+Le disque EFI est distinct du disque OpenWrt importé. Dans cet essai, `qm importdisk` a créé `vm-201-disk-1` tandis que `efidisk0` utilisait `vm-201-disk-0` ; attacher disk-0 à `scsi0` démarre le mauvais disque. Vérifiez `qm config` après l'import.
 
 </Step>
 
@@ -174,26 +176,28 @@ sync
 
 Le rootfs n'a ni bootloader ni table de partitions ; utilisez un bootloader existant ou la voie de conteneur ou de virtualisation appropriée.
 
-## Essai de laboratoire E2 (2026-10-20)
+## Essai de laboratoire E2 (2026-10-26)
 
-- Environnement : PVE 9.2.2 ; OpenWrt 25.12.6 x86/64 ; `generic-ext4-combined.img.gz` ; SeaBIOS.
-- Téléchargement : `.img.gz` de 13,0 Mo ; `.img` de 120,5 Mo ; le SHA-256 correspondait au `sha256sums` officiel.
-- PVE : `qm importdisk` → `scsi0` → `boot order=scsi0` ; la VM a démarré la version 25.12.6.
-- Non testé : `-efi`/OVMF, squashfs, USB physique, Secure Boot, différences avec l'image 24.10.
-- Recette : `tests/recipes/x86-image-25.12.md`.
+- Environnement : PVE 9.2.2 ; OpenWrt 25.12.6 x86/64.
+- BIOS/ext4 : `generic-ext4-combined.img.gz` ; SeaBIOS ; VM 200 a démarré ; SHA-256 validé.
+- UEFI/squashfs : `generic-squashfs-combined-efi.img.gz` ; q35 + OVMF + disque EFI ; VM 201 a démarré ; `.img.gz` 12 498 825 octets / `.img` 126 123 520 octets ; SHA-256 validé.
+- Preuve UEFI : `/sys/firmware/efi` présent, firmware 64 bits ; `rootfs_type=squashfs` ; `/dev/root on /rom type squashfs` ; `/` est overlayfs.
+- Accès : LuCI HTTP 200, SSH fonctionne ; `ubus call system board` indique 25.12.6 x86/64.
+- Non testé : USB physique, Secure Boot, firmware UEFI physique, différences avec l'image 24.10.
+- Recette : `tests/recipes/x86-image-25.12.md`.
 
 ## Sources et relecture
 
-- Il s'agit d'un E2 partiel : BIOS/ext4 combined et l'import PVE ont été testés ; UEFI, squashfs et l'écriture physique ne l'ont pas été.
+- Il s'agit d'un E2 partiel : BIOS/ext4 et UEFI/squashfs ont été testés dans PVE ; USB physique, Secure Boot et 24.10 ne l'ont pas été.
 - Les noms et la disponibilité des images changent selon la version ; utilisez la page de téléchargement.
 - Aucun relecteur indépendant ; les conclusions se limitent à cet environnement PVE/VM.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) importée dans la VM PVE 200 ; 13,0 Mo en gz / 120,5 Mo en img ; UEFI, squashfs et USB non testés"
+  environment="OpenWrt 25.12.6 x86/64 generic-ext4-combined (BIOS/SeaBIOS) dans la VM PVE 200 et generic-squashfs-combined-efi (OVMF/UEFI) dans la VM 201 ; les deux ont démarré ; USB physique, Secure Boot et 24.10 non testés"
   recipe="tests/recipes/x86-image-25.12.md"
-  result="E2 partiel : generic-ext4-combined (BIOS) SHA-256 validé, qm importdisk + scsi0 a démarré la version 25.12.6 ; EFI, squashfs et USB physique non testés"
-  date="2026-10-20"
+  result="E2 partiel : BIOS/ext4 et UEFI/squashfs ont démarré 25.12.6 ; sous UEFI /sys/firmware/efi présent, rootfs_type=squashfs, LuCI 200 et SSH validés ; USB physique, Secure Boot et 24.10 non testés"
+  date="2026-10-26"
 />
 
 <PageSources />
