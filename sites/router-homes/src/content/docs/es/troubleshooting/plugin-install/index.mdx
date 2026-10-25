@@ -5,7 +5,7 @@ pageType: troubleshoot
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; dnsmasq 2.93-r1 aarch64 rechazado en x86_64 (también conflicto con dnsmasq-full); postinst sin probar'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; wget-ssl aarch64 rechazado (arquitectura limpia); kmod-usb-serial 25.12.0 rechazado por ABI del kernel; fallo postinst-pkg inyectado observado'
 testRecipe: 'tests/recipes/plugin-install-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt el paquete no se instala', 'apk install falla', 'luci app no aparece', 'conflicto de dependencias apk', 'openwrt package will not install']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/luci/luci.essentials
   - label: Formato de paquetes de OpenWrt
     url: https://openwrt.org/docs/guide-user/additional-software/package-format
-sourceHash: 'bae46cdc11d1405f'
+sourceHash: 'e9d48fa3535c7e33'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -90,7 +90,7 @@ apk info -a <package> | grep -E "arch|depends|provides" | head
 - los módulos del kernel (kmod) deben coincidir con la versión y la ABI del kernel;
 - los paquetes solo de scripts pueden ser `any`/`noarch` y no pueden demostrar el rechazo por arquitectura.
 
-> Este laboratorio descargó `dnsmasq 2.93-r1` aarch64 y ejecutó `apk add --allow-untrusted` en x86_64. Fue rechazado como no instalable y el error indicó `arch: aarch64_cortex-a53`. También chocó con un conflicto de `dnsmasq-full`, así que es evidencia de rechazo por arquitectura, pero no una prueba aislada limpia. El fallo de postinst sigue sin probar.
+> Este laboratorio usó `wget-ssl 1.25.0-r3` aarch64 en x86_64: rechazado como no instalable con `arch: aarch64_cortex-a53`, sin conflicto. `kmod-usb-serial 6.12.71-r1` de 25.12.0 fue rechazado en 25.12.6 porque `kernel-6.12.112...` rompe la dependencia antigua `kernel=6.12.71...`. Un fallo controlado de `postinst-pkg` produjo `ERROR: ...post-upgrade: exited with error 1`; es una prueba de ruta de fallo, no un bug de un paquete upstream.
 
 </Step>
 
@@ -186,26 +186,28 @@ Si el paquete rompe la administración, detén primero el servicio o restaura la
 
 ## Ejecución de laboratorio E2 (2026-10-26)
 
-- Entorno: OpenWrt 25.12.6 x86 VM 200; x86_64; apk; espejo TUNA solo por velocidad.
+- Entorno: OpenWrt 25.12.6 x86 VM 200; x86_64; kernel 6.12.112; apk.
 - `sqm-scripts 1.7.2-r1`: instalado; sin menú/controlador LuCI.
 - `luci-app-sqm`: instalado; apareció `/usr/share/luci/menu.d/luci-app-sqm.json`; existe `/www/luci-static/resources/view/network/sqm.js`.
 - `apk del luci-app-sqm`: desapareció el menú; la reinstalación lo restauró.
-- Arquitectura incorrecta: `dnsmasq 2.93-r1` aarch64 fue rechazado en x86_64 (`uninstallable`, `arch: aarch64_cortex-a53`); también conflicto con `dnsmasq-full`, no es una prueba aislada limpia.
-- No reproducido de forma destructiva: fallo de postinst, ABI de kmod, rechazo de arquitectura sin conflictos.
+- Arquitectura incorrecta limpia: `wget-ssl 1.25.0-r3` aarch64 rechazado en x86_64 (`uninstallable`, `arch: aarch64_cortex-a53`); sin conflicto.
+- kmod ABI: `kmod-usb-serial 6.12.71-r1` de 25.12.0 rechazado en 6.12.112; `kernel-6.12.112...` rompe la dependencia `kernel=6.12.71...`.
+- Fallo postinst: tras crear temporalmente `/usr/lib/opkg/info/sqm-scripts.postinst-pkg` (exit 1) y reinstalar, apk informó `ERROR: lib/apk/exec/sqm-scripts-1.7.2-r1.post-upgrade: exited with error 1`; archivo inyectado eliminado y paquete restaurado.
+- No reproducido: bug real de postinst upstream, fallo limpio de post-install (no post-upgrade), ABI kmod en todas las combinaciones.
 
 - Receta: `tests/recipes/plugin-install-25.12.md`.
 
 ## Estado E2 y fuentes
 
-- Esto es E2 parcial: instalación/dependencias/menú LuCI/eliminación y reinstalación y rechazo por arquitectura incorrecta fueron probados; el fallo de postinst y una prueba de arquitectura aislada no.
+- Esto es E2 parcial: instalación/dependencias/menú LuCI/reinstalación, rechazo limpio de arquitectura, rechazo kmod ABI y fallo postinst controlado fueron probados; un bug real de postinst upstream no.
 - Receta: `tests/recipes/plugin-install-25.12.md`.
 - No lo conviertas en «todos los paquetes se instalan»; verifica versión, target y arquitectura para cada paquete.
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; dnsmasq 2.93-r1 aarch64 rechazado en x86_64 (también conflicto con dnsmasq-full); postinst sin probar"
+  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; wget-ssl aarch64 rechazado (arquitectura limpia); kmod-usb-serial 25.12.0 rechazado por ABI del kernel; fallo postinst-pkg inyectado observado"
   recipe="tests/recipes/plugin-install-25.12.md"
-  result="E2 parcial: sqm-scripts se instaló sin menú LuCI; luci-app-sqm añadió el menú; eliminación/reinstalación funcionó; dnsmasq aarch64 fue rechazado en x86_64 con arch aarch64_cortex-a53 (también conflicto con dnsmasq-full); postinst sin probar"
+  result="E2 parcial: sqm-scripts/menú LuCI probados; wget-ssl aarch64 rechazado limpiamente; kmod de 25.12.0 rechazado por ABI de 25.12.6; postinst-pkg inyectado produjo error 1; bug postinst upstream no probado"
   date="2026-10-26"
 />
 

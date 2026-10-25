@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-25T17:59:07.124Z",
-  "base": "http://127.0.0.1:46377",
+  "generatedAt": "2026-10-25T18:21:45.680Z",
+  "base": "http://127.0.0.1:43827",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -727,8 +727,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/network/ap-mode/",
-            "title": "Wired/wireless AP under an existing router: DHCP off, new LAN IP, LAN port",
+            "url": "/en/software/openclash/",
+            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
             "excerpt": ""
           }
         ]
@@ -951,8 +951,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/troubleshooting/plugin-install/",
-            "title": "Package will not install: download, architecture, dependencies, LuCI and postinst",
+            "url": "/en/software/apk-vs-opkg/",
+            "title": "25.12 apk vs 24.10 opkg: commands, package format and migration boundaries",
             "excerpt": ""
           }
         ]
@@ -2696,13 +2696,13 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
+            "url": "/fr/installation/proxmox/",
+            "title": "Installer OpenWrt sur un hôte Proxmox VE à une seule carte réseau",
             "excerpt": ""
           },
           {
-            "url": "/fr/installation/proxmox/",
-            "title": "Installer OpenWrt sur un hôte Proxmox VE à une seule carte réseau",
+            "url": "/fr/software/openclash/",
+            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
             "excerpt": ""
           }
         ]

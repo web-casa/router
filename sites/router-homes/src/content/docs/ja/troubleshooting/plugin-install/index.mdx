@@ -5,7 +5,7 @@ pageType: troubleshoot
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 はx86_64で拒否（dnsmasq-fullとの競合もあり）; postinst未テスト'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 wget-ssl は拒否（クリーンなアーキテクチャ）; 25.12.0 kmod-usb-serial はカーネルABIで拒否; 注入したpostinst-pkg失敗を確認'
 testRecipe: 'tests/recipes/plugin-install-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt パッケージ インストール できない', 'apk install 失敗', 'luci app 表示されない', 'luci メニュー 出ない', 'apk 依存関係 エラー', 'openwrt プラグイン インストール']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/luci/luci.essentials
   - label: OpenWrt パッケージ形式
     url: https://openwrt.org/docs/guide-user/additional-software/package-format
-sourceHash: 'bae46cdc11d1405f'
+sourceHash: 'e9d48fa3535c7e33'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -90,7 +90,7 @@ apk info -a <package> | grep -E "arch|depends|provides" | head
 - カーネルモジュール（kmod）はカーネルのバージョン/ABIと一致する必要があります
 - スクリプトのみのパッケージは `any`/`noarch` の場合があり、アーキテクチャによる拒否の証明にはなりません
 
-> このテストではaarch64の `dnsmasq 2.93-r1` をx86_64で `apk add --allow-untrusted` しました。インストール不可として拒否され、エラーに `arch: aarch64_cortex-a53` が表示されました。同時に `dnsmasq-full` との競合もあり、アーキテクチャ拒否の証拠ではありますが、きれいな単独テストではありません。postinst失敗は未テストです。
+> このテストではaarch64の `wget-ssl 1.25.0-r3` をx86_64で使用：`uninstallable`、`arch: aarch64_cortex-a53` として拒否され、競合はありませんでした。25.12.0の `kmod-usb-serial 6.12.71-r1` は25.12.6で `kernel-6.12.112...` が古い `kernel=6.12.71...` 依存を壊すため拒否されました。制御された `postinst-pkg` 失敗では `ERROR: ...post-upgrade: exited with error 1` が発生；これは失敗経路のテストであり、上流パッケージのバグではありません。
 
 </Step>
 
@@ -186,26 +186,28 @@ reboot
 
 ## E2テスト結果（2026-10-26）
 
-- 環境：OpenWrt 25.12.6 x86 VM 200、x86_64、apk。TUNAミラーは速度目的のみ。
+- 環境：OpenWrt 25.12.6 x86 VM 200、x86_64、カーネル6.12.112、apk。
 - `sqm-scripts 1.7.2-r1`：インストール成功。LuCIメニュー/コントローラーなし。
 - `luci-app-sqm`：インストール後 `/usr/share/luci/menu.d/luci-app-sqm.json` が出現。`/www/luci-static/resources/view/network/sqm.js` も存在。
 - `apk del luci-app-sqm`：メニューが消え、再インストールで復元。
-- 誤アーキテクチャ：aarch64 `dnsmasq 2.93-r1` はx86_64で拒否（`uninstallable`、`arch: aarch64_cortex-a53`）。`dnsmasq-full` との競合もあり、きれいな単独テストではない。
-- 破壊的再現なし：postinst失敗、kmod ABI不一致、競合なしの誤アーキテクチャパッケージ。
+- クリーンな誤アーキテクチャ：aarch64 `wget-ssl 1.25.0-r3` はx86_64で拒否（`uninstallable`、`arch: aarch64_cortex-a53`）。競合なし。
+- kmod ABI：25.12.0の `kmod-usb-serial 6.12.71-r1` は6.12.112で拒否。`kernel-6.12.112...` が古い `kernel=6.12.71...` 依存を壊す。
+- postinst失敗：一時的に `/usr/lib/opkg/info/sqm-scripts.postinst-pkg`（exit 1）を作成して再インストールすると、apkは `ERROR: lib/apk/exec/sqm-scripts-1.7.2-r1.post-upgrade: exited with error 1` を報告。注入ファイルを削除し、パッケージを復元。
+- 未再現：実際の上流postinstバグ、クリーンなpost-install（post-upgradeではない）失敗、すべてのカーネルでのkmod ABI。
 
 - レシピ：`tests/recipes/plugin-install-25.12.md`。
 
 ## E2の状況と出典
 
-- 本ページはE2の一部です。インストール/依存関係/LuCIメニュー/削除・再インストールと誤アーキテクチャ拒否をテストしました。postinst失敗ときれいな単独アーキテクチャテストは未完了です。
+- 本ページはE2の一部です。インストール/依存関係/LuCIメニュー/再インストール、クリーンな誤アーキテクチャ拒否、kmod ABI拒否、制御されたpostinst失敗をテストしました。実際の上流postinstバグは未テストです。
 - レシピ: `tests/recipes/plugin-install-25.12.md`
 - 「すべてのパッケージがインストールできる」という意味にはしないでください。パッケージごとにリリース/ターゲット/アーキテクチャを確認してください。
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 dnsmasq 2.93-r1 はx86_64で拒否（dnsmasq-fullとの競合もあり）; postinst未テスト"
+  environment="OpenWrt 25.12.6 x86 VM 200; apk; sqm-scripts 1.7.2 / luci-app-sqm; aarch64 wget-ssl は拒否（クリーンなアーキテクチャ）; 25.12.0 kmod-usb-serial はカーネルABIで拒否; 注入したpostinst-pkg失敗を確認"
   recipe="tests/recipes/plugin-install-25.12.md"
-  result="E2 partial: sqm-scriptsはLuCIメニューなしでインストール、luci-app-sqmでメニュー追加、削除/再インストール成功。aarch64 dnsmasqはx86_64でarch aarch64_cortex-a53として拒否（dnsmasq-full競合もあり）。postinst未テスト"
+  result="E2 partial: sqm-scripts/LuCIメニューをテスト。aarch64 wget-sslはクリーンに拒否。25.12.0 kmodは25.12.6カーネルABIで拒否。注入postinst-pkgはerror 1。実際の上流postinstバグは未テスト"
   date="2026-10-26"
 />
 

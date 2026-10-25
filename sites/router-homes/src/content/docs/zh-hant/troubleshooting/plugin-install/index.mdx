@@ -5,7 +5,7 @@ pageType: troubleshoot
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200；apk；sqm-scripts 1.7.2 / luci-app-sqm；aarch64 dnsmasq 2.93-r1 在 x86_64 被拒絕（同時與 dnsmasq-full 衝突）；postinst 未測'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200；apk；sqm-scripts 1.7.2 / luci-app-sqm；aarch64 wget-ssl 被拒絕（無衝突）；25.12.0 kmod-usb-serial 被核心 ABI 拒絕；注入 postinst-pkg 失敗已觀察'
 testRecipe: 'tests/recipes/plugin-install-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt 套件裝不起來', 'apk 安裝失敗', 'luci app 沒有顯示', 'apk 相依性衝突']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/luci/luci.essentials
   - label: OpenWrt 套件格式
     url: https://openwrt.org/docs/guide-user/additional-software/package-format
-sourceHash: 'bae46cdc11d1405f'
+sourceHash: 'e9d48fa3535c7e33'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -90,7 +90,7 @@ apk info -a <package> | grep -E "arch|depends|provides" | head
 - 核心模組（kmod）必須與核心版本／ABI 相符；
 - 純腳本套件可能是 `any`／`noarch`，無法用來證明架構會被拒絕。
 
-> 本實驗下載 aarch64 的 `dnsmasq 2.93-r1`，在 x86_64 上執行 `apk add --allow-untrusted`；結果被拒絕，錯誤列出 `arch: aarch64_cortex-a53`。同一次安裝也撞上 `dnsmasq-full` 衝突，所以這是架構拒絕證據，但不是乾淨的隔離測試。postinst 失敗仍未測。
+> 本實驗用 aarch64 `wget-ssl 1.25.0-r3` 在 x86_64 上測試：被拒絕為 `uninstallable`，錯誤列出 `arch: aarch64_cortex-a53`，沒有套件衝突。25.12.0 的 `kmod-usb-serial 6.12.71-r1` 在 25.12.6 上被 `kernel-6.12.112...` 依賴拒絕。受控注入 `postinst-pkg` 後重裝，apk 報 `ERROR: ...post-upgrade: exited with error 1`；這是失敗路徑測試，不是上游套件 bug。
 
 </Step>
 
@@ -186,26 +186,28 @@ reboot
 
 ## E2 實驗記錄（2026-10-26）
 
-- 環境：OpenWrt 25.12.6 x86 VM 200；x86_64；apk；TUNA 鏡像僅用於速度。
+- 環境：OpenWrt 25.12.6 x86 VM 200；x86_64；核心 6.12.112；apk。
 - `sqm-scripts 1.7.2-r1`：安裝成功；沒有 LuCI 選單／控制器。
 - `luci-app-sqm`：安裝後出現 `/usr/share/luci/menu.d/luci-app-sqm.json`；`/www/luci-static/resources/view/network/sqm.js` 存在。
 - `apk del luci-app-sqm`：選單檔消失；重裝恢復。
-- 錯誤架構：aarch64 `dnsmasq 2.93-r1` 在 x86_64 被拒絕（`uninstallable`，`arch: aarch64_cortex-a53`）；同時與 `dnsmasq-full` 衝突，不是乾淨的隔離測試。
-- 未做破壞性重現：postinst 失敗、kmod ABI 不符、無衝突的錯誤架構套件。
+- 無衝突錯誤架構：aarch64 `wget-ssl 1.25.0-r3` 在 x86_64 被拒絕（`uninstallable`，`arch: aarch64_cortex-a53`），沒有套件衝突。
+- kmod ABI：25.12.0 `kmod-usb-serial 6.12.71-r1` 在 6.12.112 被拒絕；`kernel-6.12.112...` breaks 舊 `kernel=6.12.71...` 依賴。
+- postinst 失敗：臨時建立 `/usr/lib/opkg/info/sqm-scripts.postinst-pkg`（exit 1）後重裝，apk 報 `ERROR: lib/apk/exec/sqm-scripts-1.7.2-r1.post-upgrade: exited with error 1`；注入檔已刪除，套件已恢復。
+- 未重現：真實上游套件 postinst bug、乾淨的 post-install（非 post-upgrade）失敗、所有核心組合的 kmod ABI。
 
 - 配方：`tests/recipes/plugin-install-25.12.md`。
 
 ## E2 狀態與來源
 
-- 本頁為 E2 部分驗證：安裝／相依性／LuCI 選單／移除重裝與錯誤架構拒絕已實測；postinst 失敗與乾淨的隔離架構測試未完成。
+- 本頁為 E2 部分驗證：安裝／相依性／LuCI 選單／移除重裝、無衝突錯誤架構、kmod ABI 拒絕與受控 postinst 失敗已實測；真實上游 postinst bug 未測。
 - 重現配方：`tests/recipes/plugin-install-25.12.md`。
 - 不要把本頁解讀為「所有套件都能安裝」；請針對每個套件核對 release／target／arch。
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200；apk；sqm-scripts 1.7.2 / luci-app-sqm；aarch64 dnsmasq 2.93-r1 在 x86_64 被拒絕（同時與 dnsmasq-full 衝突）；postinst 未測"
+  environment="OpenWrt 25.12.6 x86 VM 200；apk；sqm-scripts 1.7.2 / luci-app-sqm；aarch64 wget-ssl 被拒絕（無衝突）；25.12.0 kmod-usb-serial 被核心 ABI 拒絕；注入 postinst-pkg 失敗已觀察"
   recipe="tests/recipes/plugin-install-25.12.md"
-  result="E2 部分驗證：sqm-scripts 安裝但沒有 LuCI 選單；luci-app-sqm 新增選單；移除／重裝恢復；aarch64 dnsmasq 在 x86_64 被拒絕並列出 arch aarch64_cortex-a53（同時有 dnsmasq-full 衝突）；postinst 未測"
+  result="E2 部分驗證：sqm-scripts/LuCI 選單已測；aarch64 wget-ssl 乾淨拒絕；25.12.0 kmod 被 25.12.6 核心 ABI 拒絕；注入 postinst-pkg 回傳 error 1；真實上游 postinst bug 未測"
   date="2026-10-26"
 />
 

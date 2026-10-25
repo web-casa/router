@@ -2,7 +2,7 @@
 
 ## Status
 
-E2 partial, run 2026-10-20 and 2026-10-26. Install/dependency/LuCI menu/remove-reinstall and wrong-arch rejection verified; postinst failure not reproduced.
+E2 partial, run 2026-10-20 and 2026-10-26. Install/dependency/LuCI menu/remove-reinstall, clean wrong-arch, kmod ABI and a controlled postinst failure verified; a real upstream postinst bug not reproduced.
 
 ## Environment
 
@@ -59,11 +59,12 @@ E2 partial, run 2026-10-20 and 2026-10-26. Install/dependency/LuCI menu/remove-r
 - aarch64 `sqm-scripts` is `sqm-scripts-any` (noarch); local `--allow-untrusted` accepted it, so it is **not** a wrong-arch rejection test.
 - Not tested: postinst failure, kmod ABI mismatch, clean architecture-specific rejection.
 
-### 2026-10-26 wrong-arch
+### 2026-10-26 negative cases
 
-- Downloaded aarch64 `dnsmasq 2.93-r1` and ran `apk add --allow-untrusted` on x86_64.
-- Rejected: `uninstallable`, `arch: aarch64_cortex-a53`; also `dnsmasq-full` conflict, so not a clean isolated test.
-- Postinst failure still not tested.
+- Clean wrong-arch: aarch64 `wget-ssl 1.25.0-r3` on x86_64 rejected (`uninstallable`, `arch: aarch64_cortex-a53`); no conflict.
+- kmod ABI: 25.12.0 `kmod-usb-serial 6.12.71-r1` on 25.12.6 kernel 6.12.112 rejected; `kernel-6.12.112...` breaks the older `kernel=6.12.71...` dependency.
+- Postinst: removed/reinstalled `sqm-scripts` with a temporary `/usr/lib/opkg/info/sqm-scripts.postinst-pkg` that exits 1; apk reported `ERROR: lib/apk/exec/sqm-scripts-1.7.2-r1.post-upgrade: exited with error 1`; injected file removed and package restored.
+- Not reproduced: real upstream postinst bug, clean post-install (not post-upgrade) failure, kmod ABI across all kernels.
 
 ## Safety
 
