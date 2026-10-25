@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://router.homes/sitemap-index.xml
