@@ -5,9 +5,9 @@ pageType: app
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'PVE netnsクライアント; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; ハンドシェイク/ping/HTTPは成功; Windows/スマートフォン/DNS/全トラフィックのトンネルは未テスト'
+testEnvironment: 'PVE netnsクライアント; wg0 10.10.0.2/24 → 192.168.1.2:51820; トンネルのみと全トラフィック0.0.0.0/0をテスト; ハンドシェイク/ping/HTTP/DNS/インターネット成功; Windows/スマートフォン/公開Endpoint/ローミングは未テスト'
 testRecipe: 'tests/recipes/wireguard-client-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['wireguard クライアント', 'openwrt wireguard クライアント 設定', 'wireguard allowedips 設定', 'wireguard 接続できない', 'wireguard ハンドシェイク 失敗']
 symptoms: ['wireguardクライアントでハンドシェイクが成立しない', 'トンネル経由のpingが失敗する', 'AllowedIPsの設定方法', 'wireguardでDNSが動作しない']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://www.wireguard.com/quickstart/#configure-the-peer
   - label: OpenWrt ファイアウォール
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
-sourceHash: 'd749ad7be74e1585'
+sourceHash: '2943a693111fa536'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -93,6 +93,15 @@ ip link set wg0 up
 
 `AllowedIPs` にEndpointのIPが含まれる場合（例: `0.0.0.0/0`）、`wg-quick` はEndpoint用の例外ルートを追加します。手動設定ではEndpointをトンネルの外に保つ必要があります。そうしないと、ハンドシェイクが `wg0` の中でループします。
 
+このラボでテストした全トラフィックのトンネル：
+
+```sh
+wg set wg0 peer <server-public-key> endpoint 192.168.1.2:51820 allowed-ips 0.0.0.0/0 persistent-keepalive 5
+ip route add default dev wg0
+```
+
+デフォルトルートを追加する前に、`192.168.1.2/32` を物理veth側に残し、Endpointがトンネルに入らないようにします。
+
 ## 確認
 
 ```sh
@@ -114,7 +123,7 @@ curl -sSI --max-time 5 http://10.10.0.1/ | head -3
 
 - `DNS = 10.10.0.1` はクライアントの参照先をトンネルアドレスに向けるだけです。サーバー側で実際にDNSを待ち受け/転送している必要があります
 - `AllowedIPs=0.0.0.0/0` の場合、DNSリークやキルスイッチは別のレイヤーの問題です
-- このテストではDNSをトンネルに移していません。`nslookup` の結果は、DNSがトンネル経由であることの証明にはなりません
+- このテストではDNSをトンネルに移しました：`nslookup openwrt.org 10.10.0.1` はWireGuardサーバー経由で解決しました。スマートフォンのDNS挙動は未テストです。
 
 ## Windows / スマートフォン
 
@@ -163,16 +172,16 @@ curl -sSI --max-time 5 http://10.10.0.1/ | head -3
 
 ## 出典とレビュー
 
-- 本ページはE2の一部です。Linux netnsクライアントとLAN側のトンネルをテストしました。モバイル/DNS/全トラフィックのトンネル/パブリックWANはテストしていません。
+- 本ページはE2の一部です。Linux netnsクライアント、トンネルのみ、全トラフィック/DNSをテストしました。モバイル/公開Endpoint/ローミングは未テストです。
 - 秘密鍵はクライアントに置き、サーバーには公開鍵だけを渡します。
 - 独立したレビュアーはいません。結論はこのVM/netns環境に限られます。
 
 <TestRecord
   status="partial"
-  environment="PVE netnsクライアント; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; ハンドシェイク/ping/HTTPは成功; Windows/スマートフォン/DNS/全トラフィックのトンネルは未テスト"
+  environment="PVE netnsクライアント; wg0 10.10.0.2/24 → 192.168.1.2:51820; トンネルのみと全トラフィック0.0.0.0/0をテスト; ハンドシェイク/ping/HTTP/DNS/インターネット成功; Windows/スマートフォン/公開Endpoint/ローミングは未テスト"
   recipe="tests/recipes/wireguard-client-25.12.md"
-  result="E2 partial: クライアント10.10.0.2/24がサーバー10.10.0.1/24とハンドシェイクに成功。トンネル経由のpingは4/4、HTTP 200。Windows/スマートフォン、トンネル経由のDNS、全トラフィックのルーティング、実際のローミングは未テスト"
-  date="2026-10-20"
+  result="E2 partial: トンネルのみと全トラフィック0.0.0.0/0の両方でハンドシェイク成功。デフォルトルート、ping 1.1.1.1、DNS 10.10.0.1、HTTPS 200を確認。Windows/スマートフォン/公開Endpoint/ローミングは未テスト"
+  date="2026-10-26"
 />
 
 <PageSources />

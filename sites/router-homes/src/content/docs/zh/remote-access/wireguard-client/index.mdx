@@ -5,9 +5,9 @@ pageType: app
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'PVE netns 客户端；wg0 10.10.0.2/24 → 192.168.1.2:51820；allowed-ips 10.10.0.0/24；握手/ping/HTTP 成功；未测 Windows/手机/DNS/全局'
+testEnvironment: 'PVE netns 客户端；wg0 10.10.0.2/24 → 192.168.1.2:51820；仅隧道与全局 0.0.0.0/0 均测；握手/ping/HTTP/DNS/公网通过；Windows/手机/公网 Endpoint/漫游未测'
 testRecipe: 'tests/recipes/wireguard-client-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['wireguard 客户端', 'openwrt wireguard client', 'wireguard allowedips', 'wireguard 连不上']
 symptoms: ['wireguard 客户端不握手', '隧道 ping 不通', 'allowedips 怎么填', 'wireguard DNS 不生效']
 sources:
@@ -92,6 +92,15 @@ ip link set wg0 up
 
 注意：如果 `AllowedIPs` 包含 Endpoint 的 IP（例如 `0.0.0.0/0`），`wg-quick` 会为 Endpoint 加一条例外路由；手动配置时要自己保证 Endpoint 不走隧道，否则握手包会绕回 `wg0`。
 
+本实验的全局隧道：
+
+```sh
+wg set wg0 peer <server-public-key> endpoint 192.168.1.2:51820 allowed-ips 0.0.0.0/0 persistent-keepalive 5
+ip route add default dev wg0
+```
+
+加默认路由前，先把 `192.168.1.2/32` 留在物理 veth 上，避免 Endpoint 自己绕进隧道。
+
 ## 验证
 
 ```sh
@@ -100,20 +109,24 @@ ip addr show wg0
 ip route
 ping -c 3 10.10.0.1
 curl -sSI --max-time 5 http://10.10.0.1/ | head -3
+# 全局隧道
+ping -c 2 1.1.1.1
+nslookup openwrt.org 10.10.0.1
+curl -sSI --max-time 10 https://openwrt.org/ | head -3
 ```
 
-本实验：
+本实验（仅隧道 + 全局）：
 
 - handshake 3 秒前；
 - `transfer 124 B received, 180 B sent`；
-- ping 隧道 4/4；
-- HTTP 200（服务端 LuCI）。
+- ping 隧道 4/4；HTTP 200（服务端 LuCI）；
+- 全局：默认路由走 wg0，`ping 1.1.1.1` 2/2，DNS 走 `10.10.0.1`，`https://openwrt.org` 200。
 
 ## DNS
 
 - `DNS = 10.10.0.1` 只是让客户端把 DNS 指向隧道内地址；服务端必须真的监听/转发 DNS；
 - 全局 `AllowedIPs=0.0.0.0/0` 时，DNS 泄漏/kill switch 是另一层；
-- 本实验没有把 DNS 切进隧道，`nslookup` 结果不能证明 DNS through tunnel。
+- 本实验把 DNS 切进隧道：`nslookup openwrt.org 10.10.0.1` 由 WireGuard 服务端解析；手机端 DNS 行为仍未测。
 
 ## Windows / 手机
 
@@ -152,26 +165,26 @@ curl -sSI --max-time 5 http://10.10.0.1/ | head -3
 - 全局路由/DNS 泄漏；
 - 先分别测 IP、域名、DNS 服务器，再改配置。
 
-## E2 实测记录（2026-10-20）
+## E2 实测记录（2026-10-26）
 
-- 环境：PVE netns 客户端 `192.168.1.251/24`；`wg0 10.10.0.2/24`；Endpoint `192.168.1.2:51820`；AllowedIPs `10.10.0.0/24`。
-- 服务端 `wg0 10.10.0.1/24`；客户端 handshake 成功；transfer 1.47 KiB/1.90 KiB（服务端视角）。
-- 客户端 ping `10.10.0.1` 4/4；HTTP 200。
-- 未测：Windows/手机、DNS through tunnel、全局 `0.0.0.0/0`、真实公网 Endpoint、漫游/断线恢复。
+- 环境：PVE netns 客户端 `192.168.1.251/24`；`wg0 10.10.0.2/24`；Endpoint `192.168.1.2:51820`。
+- 仅隧道：AllowedIPs `10.10.0.0/24`；握手成功；ping 4/4；HTTP 200。
+- 全局：AllowedIPs `0.0.0.0/0`；默认路由走 `wg0`；Endpoint `/32` 留在 veth；握手成功；`ping 1.1.1.1` 2/2；`nslookup openwrt.org 10.10.0.1` 解析成功；`https://openwrt.org` 200。
+- 未测：Windows/手机、公网 Endpoint、真实漫游/断线恢复、kill switch。
 - 配方：`tests/recipes/wireguard-client-25.12.md`。
 
 ## 来源与复核
 
-- 本页是 E2 partial：Linux netns 客户端与 LAN 侧隧道已实测；移动端/DNS/全局/公网未测。
+- 本页是 E2 partial：Linux netns 客户端、仅隧道和全局/DNS 已实测；移动端/公网 Endpoint/漫游未测。
 - 私钥只留客户端；服务端只拿公钥。
 - 没有第二评审人；结论只限本次 VM/netns 环境。
 
 <TestRecord
   status="partial"
-  environment="PVE netns 客户端；wg0 10.10.0.2/24 → 192.168.1.2:51820；allowed-ips 10.10.0.0/24；握手/ping/HTTP 成功；未测 Windows/手机/DNS/全局"
+  environment="PVE netns 客户端；wg0 10.10.0.2/24 → 192.168.1.2:51820；仅隧道与全局 0.0.0.0/0 均测；握手/ping/HTTP/DNS/公网通过；Windows/手机/公网 Endpoint/漫游未测"
   recipe="tests/recipes/wireguard-client-25.12.md"
-  result="E2 partial：客户端 10.10.0.2/24 与服务端 10.10.0.1/24 握手成功；ping 隧道 4/4；HTTP 200；未测 Windows/手机、DNS through tunnel、全局路由和真实漫游"
-  date="2026-10-20"
+  result="E2 partial：仅隧道与全局 0.0.0.0/0 均握手成功；全局默认路由、ping 1.1.1.1、DNS 10.10.0.1、HTTPS 200 通过；Windows/手机/公网 Endpoint/漫游未测"
+  date="2026-10-26"
 />
 
 <PageSources />

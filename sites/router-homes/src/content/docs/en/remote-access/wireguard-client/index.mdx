@@ -5,9 +5,9 @@ pageType: app
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'PVE netns client; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; handshake/ping/HTTP passed; Windows/phone/DNS/full tunnel untested'
+testEnvironment: 'PVE netns client; wg0 10.10.0.2/24 → 192.168.1.2:51820; tunnel-only and full-tunnel 0.0.0.0/0; handshake/ping/HTTP/DNS/internet passed; Windows/phone/public endpoint/roaming untested'
 testRecipe: 'tests/recipes/wireguard-client-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['wireguard client', 'openwrt wireguard client', 'wireguard allowedips', 'wireguard cannot connect']
 symptoms: ['wireguard client no handshake', 'tunnel ping fails', 'how to set allowedips', 'wireguard DNS not working']
 sources:
@@ -92,6 +92,15 @@ Client `192.168.1.251/24` reached the lab LAN via veth; `wg0` carried only `10.1
 
 If `AllowedIPs` includes the Endpoint IP (e.g. `0.0.0.0/0`), `wg-quick` adds an exception route for the Endpoint; with manual config you must keep the Endpoint out of the tunnel or the handshake loops into `wg0`.
 
+Full tunnel tested in this lab:
+
+```sh
+wg set wg0 peer <server-public-key> endpoint 192.168.1.2:51820 allowed-ips 0.0.0.0/0 persistent-keepalive 5
+ip route add default dev wg0
+```
+
+Before adding the default route, keep `192.168.1.2/32` on the physical veth so the WireGuard endpoint does not loop.
+
 ## Verify
 
 ```sh
@@ -100,20 +109,24 @@ ip addr show wg0
 ip route
 ping -c 3 10.10.0.1
 curl -sSI --max-time 5 http://10.10.0.1/ | head -3
+# full tunnel
+ping -c 2 1.1.1.1
+nslookup openwrt.org 10.10.0.1
+curl -sSI --max-time 10 https://openwrt.org/ | head -3
 ```
 
-This lab:
+This lab (tunnel-only and full tunnel):
 
 - handshake 3 seconds ago;
 - `transfer 124 B received, 180 B sent`;
-- tunnel ping 4/4;
-- HTTP 200 (server LuCI).
+- tunnel ping 4/4; HTTP 200 (server LuCI);
+- full tunnel: default route via wg0, `ping 1.1.1.1` 2/2, DNS via `10.10.0.1`, `https://openwrt.org` 200.
 
 ## DNS
 
 - `DNS = 10.10.0.1` only points the client at the tunnel address; the server must actually listen/forward DNS;
 - with `AllowedIPs=0.0.0.0/0`, DNS leaks/kill switch are another layer;
-- this lab did not move DNS into the tunnel; `nslookup` results do not prove DNS through tunnel.
+- this lab did move DNS into the tunnel: `nslookup openwrt.org 10.10.0.1` resolved via the WireGuard server; mobile DNS behavior is still untested.
 
 ## Windows / phone
 
@@ -152,26 +165,26 @@ This lab:
 - full-tunnel route/DNS leak;
 - test IP, name and DNS server separately before changing config.
 
-## E2 lab run (2026-10-20)
+## E2 lab run (2026-10-26)
 
-- Environment: PVE netns client `192.168.1.251/24`; `wg0 10.10.0.2/24`; endpoint `192.168.1.2:51820`; AllowedIPs `10.10.0.0/24`.
-- Server `wg0 10.10.0.1/24`; client handshake succeeded; transfer 1.47 KiB/1.90 KiB (server view).
-- Client pinged `10.10.0.1` 4/4; HTTP 200.
-- Not tested: Windows/phone, DNS through tunnel, full `0.0.0.0/0`, real public endpoint, roaming/reconnect.
+- Environment: PVE netns client `192.168.1.251/24`; `wg0 10.10.0.2/24`; endpoint `192.168.1.2:51820`.
+- Tunnel-only: AllowedIPs `10.10.0.0/24`; handshake; ping 4/4; HTTP 200.
+- Full tunnel: AllowedIPs `0.0.0.0/0`; default route via `wg0`; endpoint `/32` stayed on the veth; handshake; `ping 1.1.1.1` 2/2; `nslookup openwrt.org 10.10.0.1` resolved; `https://openwrt.org` 200.
+- Not tested: Windows/phone, public endpoint, real roaming/reconnect, kill switch.
 - Recipe: `tests/recipes/wireguard-client-25.12.md`.
 
 ## Sources and review
 
-- This is E2 partial: Linux netns client and LAN-side tunnel were tested; mobile/DNS/full-tunnel/public WAN were not.
+- This is E2 partial: Linux netns client, tunnel-only and full tunnel/DNS were tested; mobile/public endpoint/roaming were not.
 - Private key stays on the client; the server only gets the public key.
 - No independent reviewer; conclusions are limited to this VM/netns environment.
 
 <TestRecord
   status="partial"
-  environment="PVE netns client; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; handshake/ping/HTTP passed; Windows/phone/DNS/full tunnel untested"
+  environment="PVE netns client; wg0 10.10.0.2/24 → 192.168.1.2:51820; tunnel-only and full-tunnel 0.0.0.0/0; handshake/ping/HTTP/DNS/internet passed; Windows/phone/public endpoint/roaming untested"
   recipe="tests/recipes/wireguard-client-25.12.md"
-  result="E2 partial: client 10.10.0.2/24 handshook with server 10.10.0.1/24; tunnel ping 4/4; HTTP 200; Windows/phone, DNS through tunnel, full-tunnel routing and real roaming untested"
-  date="2026-10-20"
+  result="E2 partial: tunnel-only and full-tunnel 0.0.0.0/0 both handshook; full tunnel default route, ping 1.1.1.1, DNS via 10.10.0.1 and HTTPS 200 passed; Windows/phone/public endpoint/roaming untested"
+  date="2026-10-26"
 />
 
 <PageSources />

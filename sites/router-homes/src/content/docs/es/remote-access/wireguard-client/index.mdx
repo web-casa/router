@@ -5,9 +5,9 @@ pageType: app
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'Cliente netns en PVE; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; handshake, ping y HTTP correctos; Windows, móvil, DNS y túnel completo sin probar'
+testEnvironment: 'Cliente netns en PVE; wg0 10.10.0.2/24 → 192.168.1.2:51820; solo túnel y túnel completo 0.0.0.0/0 probados; handshake/ping/HTTP/DNS/internet correctos; Windows/móvil/endpoint público/roaming sin probar'
 testRecipe: 'tests/recipes/wireguard-client-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['cliente wireguard', 'openwrt cliente wireguard', 'wireguard allowedips', 'wireguard no conecta', 'wireguard client', 'openwrt wireguard client']
 symptoms: ['el cliente wireguard no hace handshake', 'el ping por el túnel falla', 'cómo configurar allowedips', 'el DNS de wireguard no funciona']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://www.wireguard.com/quickstart/#configure-the-peer
   - label: Cortafuegos de OpenWrt
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
-sourceHash: 'd749ad7be74e1585'
+sourceHash: '2943a693111fa536'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -93,6 +93,15 @@ El cliente `192.168.1.251/24` llegó a la LAN del laboratorio mediante veth; `wg
 
 Si `AllowedIPs` incluye la IP del Endpoint (por ejemplo `0.0.0.0/0`), `wg-quick` añade una ruta de excepción para el Endpoint; con configuración manual debes mantener el Endpoint fuera del túnel o el handshake entrará en bucle en `wg0`.
 
+Túnel completo probado en este laboratorio:
+
+```sh
+wg set wg0 peer <server-public-key> endpoint 192.168.1.2:51820 allowed-ips 0.0.0.0/0 persistent-keepalive 5
+ip route add default dev wg0
+```
+
+Antes de añadir la ruta por defecto, mantén `192.168.1.2/32` en el veth físico para que el Endpoint no entre en el túnel.
+
 ## Verifica
 
 ```sh
@@ -114,7 +123,7 @@ Este laboratorio:
 
 - `DNS = 10.10.0.1` solo apunta al cliente a la dirección del túnel; el servidor debe escuchar y reenviar DNS de verdad;
 - con `AllowedIPs=0.0.0.0/0`, las fugas de DNS y el kill switch son otra capa;
-- este laboratorio no movió el DNS al túnel; los resultados de `nslookup` no demuestran DNS a través del túnel.
+- este laboratorio sí movió el DNS al túnel: `nslookup openwrt.org 10.10.0.1` resolvió mediante el servidor WireGuard; el comportamiento DNS en móvil sigue sin probar.
 
 ## Windows / móvil
 
@@ -153,26 +162,26 @@ Este laboratorio:
 - ruta de túnel completo o fuga de DNS;
 - prueba por separado la IP, el nombre y el servidor DNS antes de cambiar la configuración.
 
-## Ejecución de laboratorio E2 (2026-10-20)
+## Ejecución de laboratorio E2 (2026-10-26)
 
-- Entorno: cliente netns en PVE `192.168.1.251/24`; `wg0 10.10.0.2/24`; endpoint `192.168.1.2:51820`; AllowedIPs `10.10.0.0/24`.
-- Servidor `wg0 10.10.0.1/24`; el handshake del cliente tuvo éxito; transferencia 1,47 KiB/1,90 KiB (vista del servidor).
-- El cliente hizo ping a `10.10.0.1` 4/4; HTTP 200.
-- No probado: Windows, móvil, DNS a través del túnel, `0.0.0.0/0` completo, endpoint público real, roaming o reconexión.
+- Entorno: cliente netns PVE `192.168.1.251/24`; `wg0 10.10.0.2/24`; endpoint `192.168.1.2:51820`.
+- Solo túnel: AllowedIPs `10.10.0.0/24`; handshake; ping 4/4; HTTP 200.
+- Túnel completo: AllowedIPs `0.0.0.0/0`; ruta por defecto por `wg0`; Endpoint `/32` en el veth; handshake; `ping 1.1.1.1` 2/2; `nslookup openwrt.org 10.10.0.1` resolvió; `https://openwrt.org` 200.
+- Sin probar: Windows/móvil, endpoint público, roaming/reconexión real, kill switch.
 - Receta: `tests/recipes/wireguard-client-25.12.md`.
 
 ## Fuentes y revisión
 
-- Esto es E2 parcial: se probaron un cliente netns de Linux y el túnel por el lado de la LAN; no móviles, DNS, túnel completo ni WAN pública.
+- Esto es E2 parcial: se probaron un cliente netns Linux, solo túnel y túnel completo/DNS; móviles, endpoint público y roaming no.
 - La clave privada se queda en el cliente; el servidor solo recibe la clave pública.
 - Sin revisor independiente; las conclusiones se limitan a este entorno de VM/netns.
 
 <TestRecord
   status="partial"
-  environment="Cliente netns en PVE; wg0 10.10.0.2/24 → 192.168.1.2:51820; allowed-ips 10.10.0.0/24; handshake, ping y HTTP correctos; Windows, móvil, DNS y túnel completo sin probar"
+  environment="Cliente netns en PVE; wg0 10.10.0.2/24 → 192.168.1.2:51820; solo túnel y túnel completo 0.0.0.0/0 probados; handshake/ping/HTTP/DNS/internet correctos; Windows/móvil/endpoint público/roaming sin probar"
   recipe="tests/recipes/wireguard-client-25.12.md"
-  result="E2 parcial: el cliente 10.10.0.2/24 hizo handshake con el servidor 10.10.0.1/24; ping por el túnel 4/4; HTTP 200; Windows, móvil, DNS a través del túnel, enrutamiento de túnel completo y roaming real sin probar"
-  date="2026-10-20"
+  result="E2 parcial: solo túnel y túnel completo 0.0.0.0/0 hicieron handshake; ruta por defecto, ping 1.1.1.1, DNS 10.10.0.1 y HTTPS 200 correctos; Windows/móvil/endpoint público/roaming sin probar"
+  date="2026-10-26"
 />
 
 <PageSources />
