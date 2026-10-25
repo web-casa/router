@@ -14,7 +14,7 @@
       "minPages": 4,
       "approvalMode": "solo",
       "theme": "router",
-      "deploy": { "enabled": true, "project": "router-homes", "domainStatus": "live" }
+      "deploy": { "enabled": true, "project": "router-homes", "domainStatus": "redirected-hosts" }
     }
   ]
 }

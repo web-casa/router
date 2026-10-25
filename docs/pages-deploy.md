@@ -2,13 +2,13 @@
 
 ## 当前状态
 
-- 状态：`live`（自定义域名已绑定；`pages.dev` / `www` 主机归一化待做）
+- 状态：`redirected-hosts`（apex 为唯一 canonical；`www`、`pages.dev`、hash 部署别名 301 到 apex）
 - Cloudflare Pages 项目：`router-homes`
 - 账号：项目所属的 Cloudflare 账号
-- 当前生产部署：`93051e0d-ca3a-43e4-8f08-4ce2f69467fb`（source `d94085b`；robots 更新）
-- 上一个生产部署：`66697474-8a45-465f-ac33-5f07674924ce`（source `b31af4f`，robots 首次上线），可回滚
+- 当前生产部署：`b15452fb-40c6-458c-8ed2-b024efb235c9`（source `e7d8f1a`；Pages worker 主机归一化）
+- 上一个生产部署：`a6693c55-f366-44ec-aa63-6659cc6a0313`（source `b838f51`，worker 首次上线），可回滚
 - 生产别名：https://router-homes.pages.dev/
-- 部署别名：https://93051e0d.router-homes.pages.dev/（Cloudflare 会给该别名加 `x-robots-tag: noindex`）
+- 部署别名：https://b15452fb.router-homes.pages.dev/（worker 会 301 到 apex；Cloudflare 对部署别名仍有 noindex）
 - 自定义域名：
   - `router.homes`（apex，active，id `5a5a15ac-a6e0-48ae-a2e7-24d0f3fd20c3`）
   - `www.router.homes`（active，id `ae364a3f-8b6f-4605-b6db-81d6d1525c7e`）
@@ -16,7 +16,7 @@
 - 生产内容：`sites/router-homes/dist`，260 个页面（7 语言）+ 404；`/` 301 `/en/`；`/zh-hans/*` 301 `/zh/*`
 - 生产响应：apex `/en/` 200，无 `x-robots-tag: noindex`；canonical 指向 `https://router.homes/...`
 - robots：`public/robots.txt`，允许抓取并声明 `https://router.homes/sitemap-index.xml`
-- 未完成：`www.router.homes` 和 `router-homes.pages.dev` 仍是 200/相对 301，尚未 301 到 apex
+- 主机归一化：`www.router.homes`、`router-homes.pages.dev`、hash 部署别名均 301 到 apex；`preview.router-homes.pages.dev` 保持 preview/noindex
 
 ## 历史 placeholder
 
@@ -31,7 +31,7 @@
 
 ### 2026-10-26 自定义域名
 
-Wrangler OAuth 部署 `93051e0d`；Cloudflare Pages 自定义域名和 DNS 已生效。
+Wrangler OAuth 部署 `b15452fb`；Cloudflare Pages 自定义域名、DNS 和主机归一化 worker 已生效。
 
 ```bash
 curl -sSI https://router.homes/
@@ -52,24 +52,28 @@ curl -sS  https://router.homes/sitemap-index.xml
 - `robots.txt`：允许抓取，Sitemap 指向 `https://router.homes/sitemap-index.xml`
 - `sitemap-index.xml`：200，覆盖 7 语言
 - TLS：apex 正常；HTTP → HTTPS 301
-- 生产 alias：无 `x-robots-tag: noindex`
-- 部署 hash alias：Cloudflare 自动 noindex（预期）
+- apex `/en/`：无 `x-robots-tag: noindex`
+- `router-homes.pages.dev` / `www` / hash 部署别名：301 到 apex
+- preview alias：200 + `x-robots-tag: noindex`（预期）
 
-### 主机归一化（待做）
+### 主机归一化（已完成）
 
-当前：
+由于当前 Wrangler OAuth token 没有 Bulk Redirects/Rulesets 写权限，改用 Pages advanced mode 的 `sites/router-homes/public/_worker.js`。该 worker 只处理主机名和 `/zh-hans` 别名，其他请求交给 `env.ASSETS.fetch`。已验证：
 
-- `https://www.router.homes/`：301 → `/en/`，不是 apex
-- `https://router-homes.pages.dev/`：301 → `/en/`，仍是重复主机
+- `https://www.router.homes/zh/network/dns/?x=1` → 301 `https://router.homes/zh/network/dns/?x=1`
+- `https://router-homes.pages.dev/` → 301 `https://router.homes/en/`
+- hash 部署别名 → 301 apex
+- `preview.router-homes.pages.dev` → 200 + `x-robots-tag: noindex`（不重定向）
+- apex `/` → 301 `/en/`；`/zh-hans/*` → 301 `/zh/*`；静态资源 200；404 正常
 
-Cloudflare 推荐用 **Bulk Redirects**，需要 dashboard 或具备 Bulk Redirects/Rulesets 写权限的 token；当前 Wrangler OAuth token 没有该权限。目标条目：
+目标条目（保留为 dashboard 备选方案）：
 
 | Source | Target | Status | Options |
 |---|---|---|---|
 | `www.router.homes` | `https://router.homes` | 301 | preserve query string, subpath matching, preserve path suffix |
 | `router-homes.pages.dev` | `https://router.homes` | 301 | preserve query string, subpath matching, preserve path suffix |
 
-完成前不要把 pages.dev 当作最终 SEO 主机；canonical 已指向 apex。
+canonical 已指向 apex；`pages.dev` / `www` 已归一化。
 
 ## GitHub Actions
 
