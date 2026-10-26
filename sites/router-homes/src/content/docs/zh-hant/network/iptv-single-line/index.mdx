@@ -1,0 +1,206 @@
+---
+title: IPTV 單線復用：VLAN、IGMP 代理與機上盒直通
+description: 在一條光貓網線上同時承載上網與 IPTV，選擇把 IPTV VLAN 橋接到機上盒連接埠，或用 IGMP 代理路由到 LAN。包含失敗分支與回復路徑。
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: '基於 OpenWrt DSA/IGMP 代理官方文件與論壇需求整理；沒有真實 IPTV 線路、機上盒或群播業務'
+testRecipe: 'tests/recipes/iptv-single-line.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt iptv', 'iptv 單線復用', 'openwrt igmpproxy', 'iptv vlan', '機上盒 單線復用']
+symptoms: ['IPTV 只有舊路由能用', '光貓橋接後 IPTV 沒了', '機上盒拿到位址但沒畫面', 'IGMP 代理不工作', '上網和 IPTV 一條線']
+sources:
+  - label: OpenWrt 網路設定
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt DSA 入門
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt IGMP 代理
+    url: https://openwrt.org/docs/guide-user/network/igmp_proxy
+  - label: OpenWrt 防火牆
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e86b32cb697b70d0'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="光貓 + OpenWrt + IPTV 機上盒（未實測）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="基於 OpenWrt DSA/IGMP 代理官方文件與論壇需求整理；沒有真實 IPTV 線路、機上盒或群播業務"
+  recipe="tests/recipes/iptv-single-line.md"
+  result="E1：IPTV VLAN 直通、IGMP 代理、防火牆、失敗與回復路徑已整理；沒有真實 IPTV 結論"
+  date="2026-10-26"
+/>
+
+> **狀態**：E1 文件頁。VLAN ID、機上盒 DHCP 選項與 IGMP 行為都依賴電信商/機上盒。只使用你自己的合法 IPTV 業務；來源清單、解密與繞過電信商限制不在本頁範圍。
+
+## 「單線復用」有兩種做法
+
+| 方式 | OpenWrt 做什麼 | 機上盒位置 | 複雜度 | 適用 |
+|---|---|---|---|---|
+| IPTV VLAN 直通 | 把 IPTV VLAN 橋接到專用連接埠，untagged | 接在該埠 | 低 | 機上盒自己做 DHCP/IGMP；優先嘗試 |
+| IGMP 代理 | 把 IPTV VLAN 路由到 LAN，並代理群播 | 任意 LAN 埠/Wi-Fi | 較高 | 沒有專用機上盒埠，必須共用 LAN |
+
+不要盲目混用。直通是第二層橋接；IGMP 代理是第三層路由加群播。「IPTV 能用」在兩種模式裡含義不同。
+
+## 拓撲
+
+```text
+光貓（橋接）
+  │ 一條網線，帶 VLAN 標籤
+  ├── VLAN 41 → PPPoE → 上網
+  └── VLAN 45 → IPTV
+        ├── 直通：br-wan.45 → iptv 埠（untagged）→ 機上盒
+        └── IGMP 代理：br-wan.45 → igmpproxy → LAN → 機上盒
+```
+
+VLAN ID 只是範例。真實上網/IPTV VLAN 從電信商、光貓或舊路由器裡找，不要照抄 41/45。
+
+## 改之前
+
+<Step where="router-shell" title="記錄可用的 IPTV 路徑與回復" expected="能恢復舊路由器/光貓，並且還有控制台可用。">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall
+ip -d link show
+bridge vlan show 2>/dev/null
+```
+
+- 記錄舊路由器的 IPTV VLAN、機上盒埠、DHCP option 60/61（如果有），以及機上盒是否自己做 PPPoE/DHCP；
+- 備份 OpenWrt；光貓允許時也備份；
+- 新路徑可用前，保留舊路由器/機上盒路徑；
+- 一次只改一層：光貓橋接 → VLAN → 直通或 IGMP。
+
+</Step>
+
+## 方式 A：IPTV VLAN 直通
+
+機上盒能自己做 DHCP/IGMP 時，這是最簡單、最穩的方案。
+
+```sh
+# DSA 範例：上網和 IPTV 在 WAN 上 tagged，IPTV 在專用埠 untagged
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+uci add_list network.brwan.ports='iptv'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+uci add_list network.@bridge-vlan[-1].ports='iptv:u'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` = WAN tagged；`iptv:u` = 機上盒埠 untagged；
+- 不要把 IPTV 埠放進 LAN bridge；
+- 純直通不需要給 IPTV 配 IP 或 firewall zone；
+- 機上盒必須在該埠自己發 DHCP/IGMP；
+- 機上盒需要 tagged VLAN 時改成 `iptv:t`，並在機上盒裡設定。
+
+驗證：
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 方式 B：IGMP 代理
+
+只有機上盒必須接一般 LAN 時才用。
+
+```sh
+apk add igmpproxy
+uci set network.iptv=interface
+uci set network.iptv.proto='dhcp'
+uci set network.iptv.device='br-wan.45'
+uci commit network
+/etc/init.d/network reload
+
+uci set igmpproxy.@igmpproxy[0]=igmpproxy
+uci set igmpproxy.@igmpproxy[0].quickleave='1'
+uci set igmpproxy.@phyint[0]=phyint
+uci set igmpproxy.@phyint[0].network='iptv'
+uci set igmpproxy.@phyint[0].direction='upstream'
+uci add_list igmpproxy.@phyint[0].altnet='0.0.0.0/0'
+uci set igmpproxy.@phyint[1]=phyint
+uci set igmpproxy.@phyint[1].network='lan'
+uci set igmpproxy.@phyint[1].direction='downstream'
+uci commit igmpproxy
+/etc/init.d/igmpproxy enable
+/etc/init.d/igmpproxy restart
+```
+
+然後：
+
+- 把 `iptv` 放進允許 IGMP 和 IPTV UDP 的 firewall zone；
+- 只放行 `iptv` → `lan` 的群播轉發，不要開放整個 WAN→LAN；
+- 確認 LAN 的 IGMP querier/snooping 策略適合你的交換器/AP；
+- 用 `logread -f` 看 IGMP join 和 `igmpproxy` 報錯；
+- 機上盒需要 DHCP option 60/61 時，設定對應的 DHCP client/relay；
+- 群播不要做 NAT；NAT 是單播用的。
+
+## 驗證
+
+<Step where="router-shell" title="檢查 VLAN、機上盒位址、IGMP 成員與畫面" expected="知道失敗在 VLAN、DHCP、IGMP 還是防火牆。">
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+ip addr show br-wan.45
+logread -f
+cat /proc/net/igmp
+```
+
+在機上盒/用戶端上：
+
+- 是否拿到預期 IPTV 網段的位址？
+- 是否加入群播組？
+- 是否換台後才出畫面？
+- 直連光貓/舊路由器時是否正常？
+
+</Step>
+
+## 失敗對照
+
+| 現象 | 先查 | 常見原因 |
+|---|---|---|
+| 光貓橋接後 IPTV 沒了 | IPTV VLAN ID、tag/untag、光貓橋接 | VLAN 錯；IPTV 埠還在 LAN bridge；光貓沒 trunk |
+| 機上盒拿到位址但沒畫面 | IGMP join、群播路由、防火牆 | IGMP 代理沒跑；群播被擋；upstream 錯 |
+| IPTV 能用、上網不行 | 上網 VLAN/PPPoE、預設路由 | IPTV VLAN 混進 WAN；PPPoE 綁錯裝置 |
+| 畫面卡頓/花屏 | IGMP snooping/querier、頻寬、Wi-Fi | 群播泛洪；Wi-Fi 弱；機上盒走 Wi-Fi |
+| 只有舊路由器能用 | 舊路由 IPTV VLAN/埠 | 新 VLAN 或機上盒 DHCP 選項不同 |
+| 重開機後時好時壞 | 服務順序、DHCP 租約、IGMP 快取 | igmpproxy 沒 enable；機上盒租約時序 |
+
+## 回復
+
+1. 機上盒先接回舊路由器/光貓路徑；
+2. 恢復 OpenWrt 備份，或撤銷 IPTV VLAN 改動；
+3. 直通失敗時，先試專用 untagged 埠，再加 IGMP 代理；
+4. IGMP 代理失敗時回退直通；不要兩種疊加；
+5. 保留控制台；錯誤的 bridge/VLAN 會同時切斷上網和 IPTV。
+
+## E1 狀態
+
+- 沒有真實 IPTV 線路、機上盒或群播業務實測。
+- VLAN ID、DHCP 選項、IGMP 行為與防火牆需求因電信商/機上盒而異。
+- 直通和 IGMP 代理是兩種模式；沒有可重現實驗或真實線路前，不標 E2。
+- 沒有獨立審閱；不對特定電信商做保證。
+- 合法/ToS：只使用自己的業務；不提供來源清單、解密或繞過限制。
+
+<PageSources />

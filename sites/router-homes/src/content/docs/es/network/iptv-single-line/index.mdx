@@ -1,0 +1,205 @@
+---
+title: "IPTV en una sola línea: VLAN, proxy IGMP y paso directo al decodificador"
+description: Lleva internet e IPTV por un solo cable de ONT y elige entre puentear la VLAN IPTV a un puerto del decodificador o enrutarla con un proxy IGMP. Incluye fallos y vuelta atrás.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Documentación oficial de DSA/proxy IGMP de OpenWrt e investigación del foro; sin línea IPTV, decodificador ni multicast reales'
+testRecipe: 'tests/recipes/iptv-single-line.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt iptv', 'iptv línea única', 'openwrt igmpproxy', 'iptv vlan', 'decodificador iptv']
+symptoms: ['IPTV solo funciona en el router viejo', 'sin IPTV tras puentear la ONT', 'el decodificador tiene IP pero no vídeo', 'el proxy IGMP no funciona', 'internet e IPTV en un cable']
+sources:
+  - label: Configuración de red de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: Tutorial DSA de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: Proxy IGMP de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/igmp_proxy
+  - label: Firewall de OpenWrt
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e86b32cb697b70d0'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + OpenWrt + decodificador IPTV (sin probar)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Documentación oficial de DSA/proxy IGMP de OpenWrt e investigación del foro; sin línea IPTV, decodificador ni multicast reales"
+  recipe="tests/recipes/iptv-single-line.md"
+  result="E1: paso directo de VLAN IPTV, proxy IGMP, firewall, fallos y vuelta atrás documentados; sin conclusión real de IPTV"
+  date="2026-10-26"
+/>
+
+> **Estado**: documentación E1. VLAN ID, opciones DHCP del decodificador e IGMP dependen del operador/equipo. Usa solo tu servicio IPTV legítimo; listas de fuentes, descifrado y elusión de restricciones quedan fuera.
+
+## Dos formas de reutilizar una línea
+
+| Modo | Qué hace OpenWrt | Dónde va el decodificador | Complejidad | Cuándo |
+|---|---|---|---|---|
+| Paso directo de VLAN IPTV | Puentea la VLAN IPTV a un puerto dedicado, sin etiqueta | Conectado a ese puerto | Baja | El decodificador hace su DHCP/IGMP; primera opción |
+| Proxy IGMP | Enruta la VLAN IPTV a LAN y proxya multicast | Cualquier puerto LAN/Wi-Fi | Alta | No hay puerto dedicado y debe compartir LAN |
+
+No los mezcles a ciegas. El paso directo es L2; el proxy IGMP es L3 más multicast. “IPTV funciona” significa cosas distintas.
+
+## Topología
+
+```text
+ONT (puente)
+  │ un cable, VLAN etiquetadas
+  ├── VLAN 41 → PPPoE → internet
+  └── VLAN 45 → IPTV
+        ├── paso directo: br-wan.45 → puerto iptv (sin etiqueta) → decodificador
+        └── proxy IGMP: br-wan.45 → igmpproxy → LAN → decodificador
+```
+
+Las VLAN son ejemplos. Los ID reales salen del operador, la ONT o el router viejo. No copies 41/45.
+
+## Antes de cambiar
+
+<Step where="router-shell" title="Registra la ruta IPTV que funciona y una vuelta atrás" expected="Puedes restaurar el router/ONT viejo y aún tienes consola.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall
+ip -d link show
+bridge vlan show 2>/dev/null
+```
+
+- Anota VLAN IPTV, puerto del decodificador, DHCP option 60/61 y si el decodificador hace PPPoE/DHCP.
+- Guarda la configuración de OpenWrt y, si se puede, la de la ONT.
+- Conserva la ruta vieja hasta que la nueva funcione.
+- Cambia una capa por vez: puente ONT → VLAN → paso directo o IGMP.
+
+</Step>
+
+## Modo A: paso directo de VLAN IPTV
+
+Es la opción más simple y robusta si el decodificador hace su propio DHCP/IGMP.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+uci add_list network.brwan.ports='iptv'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+uci add_list network.@bridge-vlan[-1].ports='iptv:u'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` = etiquetado en WAN; `iptv:u` = sin etiqueta en el puerto del decodificador;
+- no pongas el puerto IPTV en el bridge LAN;
+- el paso directo puro no necesita IP ni zona de firewall para IPTV;
+- el decodificador debe enviar su DHCP/IGMP en ese puerto;
+- si necesita VLAN etiquetada, usa `iptv:t` y configúralo en el decodificador.
+
+Verifica:
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## Modo B: proxy IGMP
+
+Úsalo solo si el decodificador debe estar en la LAN normal.
+
+```sh
+apk add igmpproxy
+uci set network.iptv=interface
+uci set network.iptv.proto='dhcp'
+uci set network.iptv.device='br-wan.45'
+uci commit network
+/etc/init.d/network reload
+
+uci set igmpproxy.@igmpproxy[0]=igmpproxy
+uci set igmpproxy.@igmpproxy[0].quickleave='1'
+uci set igmpproxy.@phyint[0]=phyint
+uci set igmpproxy.@phyint[0].network='iptv'
+uci set igmpproxy.@phyint[0].direction='upstream'
+uci add_list igmpproxy.@phyint[0].altnet='0.0.0.0/0'
+uci set igmpproxy.@phyint[1]=phyint
+uci set igmpproxy.@phyint[1].network='lan'
+uci set igmpproxy.@phyint[1].direction='downstream'
+uci commit igmpproxy
+/etc/init.d/igmpproxy enable
+/etc/init.d/igmpproxy restart
+```
+
+Luego:
+
+- pon `iptv` en una zona de firewall que permita IGMP y UDP de IPTV;
+- permite solo el reenvío multicast `iptv` → `lan`, no todo WAN→LAN;
+- revisa IGMP querier/snooping en switches/AP;
+- usa `logread -f` para joins y errores de `igmpproxy`;
+- configura DHCP option 60/61 si el decodificador lo exige;
+- no hagas NAT de multicast; NAT es para unicast.
+
+## Verificación
+
+<Step where="router-shell" title="Comprueba VLAN, dirección del decodificador, IGMP y vídeo" expected="Sabes si falla VLAN, DHCP, IGMP o firewall.">
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+ip addr show br-wan.45
+logread -f
+cat /proc/net/igmp
+```
+
+En el decodificador/cliente:
+
+- ¿recibe una IP del rango IPTV esperado?
+- ¿se une al grupo multicast?
+- ¿el vídeo aparece solo al cambiar de canal?
+- ¿funciona conectado directo a la ONT/router viejo?
+
+</Step>
+
+## Matriz de fallos
+
+| Síntoma | Revisar primero | Causa común |
+|---|---|---|
+| Sin IPTV tras puente ONT | VLAN IPTV, tag/untag, puente ONT | VLAN incorrecta; puerto IPTV aún en LAN; ONT sin trunk |
+| Decodificador con IP, sin vídeo | join IGMP, ruta multicast, firewall | proxy IGMP parado; multicast bloqueado; upstream mal |
+| IPTV sí, internet no | VLAN internet/PPPoE, ruta por defecto | VLAN IPTV mezclada con WAN; PPPoE en dispositivo equivocado |
+| Cortes/imagen congelada | IGMP snooping/querier, ancho de banda, Wi-Fi | multicast inundando; Wi-Fi débil; decodificador por Wi-Fi |
+| Solo funciona el router viejo | VLAN/puerto del router viejo | VLAN nueva u opción DHCP distinta |
+| Funciona tras reiniciar a veces | orden de servicios, lease, caché IGMP | igmpproxy sin enable; tiempos del decodificador |
+
+## Recuperación
+
+1. Reconecta el decodificador al router/ONT viejo.
+2. Restaura la copia de OpenWrt o elimina los cambios de VLAN IPTV.
+3. Si falla el paso directo, prueba un puerto dedicado sin etiqueta antes del proxy IGMP.
+4. Si falla IGMP, vuelve al paso directo; no apiles ambos.
+5. Conserva consola; un bridge/VLAN malo corta internet e IPTV.
+
+## Estado E1
+
+- No se probaron línea IPTV, decodificador ni multicast reales.
+- VLAN, DHCP, IGMP y firewall varían por operador/equipo.
+- Paso directo y proxy IGMP son modos distintos; no marcar E2 sin prueba reproducible.
+- Sin revisor independiente; sin garantía para un operador concreto.
+- Legal/ToS: solo tu servicio; sin listas de fuentes, descifrado ni elusión.
+
+<PageSources />

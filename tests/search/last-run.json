@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-26T03:18:52.445Z",
-  "base": "http://127.0.0.1:33109",
+  "generatedAt": "2026-10-26T05:27:14.326Z",
+  "base": "http://127.0.0.1:35655",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -2210,8 +2210,8 @@
             "excerpt": ""
           },
           {
-            "url": "/es/",
-            "title": "OpenWrt, sin perder tu red",
+            "url": "/es/network/iptv-single-line/",
+            "title": "IPTV en una sola línea: VLAN, proxy IGMP y paso directo al decodificador",
             "excerpt": ""
           }
         ]
@@ -2630,8 +2630,8 @@
             "excerpt": ""
           },
           {
-            "url": "/de/",
-            "title": "OpenWrt, ohne Ihr Netzwerk zu verlieren",
+            "url": "/de/network/iptv-single-line/",
+            "title": "IPTV auf einer Leitung: VLAN, IGMP-Proxy und STB-Passthrough",
             "excerpt": ""
           }
         ]
@@ -3090,13 +3090,13 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/wireless-vlan/guest-wifi/",
-            "title": "Wi-Fi invités : SSID séparé, VLAN, DHCP et isolation",
+            "url": "/fr/network/iptv-single-line/",
+            "title": "IPTV sur une seule ligne : VLAN, proxy IGMP et passthrough du décodeur",
             "excerpt": ""
           },
           {
-            "url": "/fr/",
-            "title": "OpenWrt, sans perdre votre réseau",
+            "url": "/fr/wireless-vlan/guest-wifi/",
+            "title": "Wi-Fi invités : SSID séparé, VLAN, DHCP et isolation",
             "excerpt": ""
           }
         ]

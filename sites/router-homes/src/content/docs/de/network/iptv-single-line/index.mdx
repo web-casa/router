@@ -1,0 +1,205 @@
+---
+title: "IPTV auf einer Leitung: VLAN, IGMP-Proxy und STB-Passthrough"
+description: Internet und IPTV über ein ONT-Kabel führen und zwischen IPTV-VLAN-Passthrough zum Receiver-Port und IGMP-Proxy ins LAN wählen. Mit Fehler- und Rückweg.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Offizielle OpenWrt-DSA/IGMP-Proxy-Dokumentation und Forum-Bedarfsanalyse; keine echte IPTV-Leitung, STB oder Multicast-Dienst im Labor'
+testRecipe: 'tests/recipes/iptv-single-line.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt iptv', 'iptv einzelne leitung', 'openwrt igmpproxy', 'iptv vlan', 'stb einzelne leitung']
+symptoms: ['IPTV nur am alten Router', 'kein IPTV nach ONT-Bridge', 'STB hat IP, aber kein Bild', 'IGMP-Proxy funktioniert nicht', 'Internet und IPTV auf einem Kabel']
+sources:
+  - label: OpenWrt Netzwerkkonfiguration
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt DSA-Tutorial
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt IGMP-Proxy
+    url: https://openwrt.org/docs/guide-user/network/igmp_proxy
+  - label: OpenWrt Firewall
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e86b32cb697b70d0'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + OpenWrt + IPTV-STB (ungetestet)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Offizielle OpenWrt-DSA/IGMP-Proxy-Dokumentation und Forum-Bedarfsanalyse; keine echte IPTV-Leitung, STB oder Multicast-Dienst im Labor"
+  recipe="tests/recipes/iptv-single-line.md"
+  result="E1: IPTV-VLAN-Passthrough, IGMP-Proxy, Firewall, Fehler und Rückweg dokumentiert; keine echte IPTV-Behauptung"
+  date="2026-10-26"
+/>
+
+> **Status**: E1-Dokumentation. VLAN IDs, STB-DHCP-Optionen und IGMP-Verhalten sind ISP/STB-spezifisch. Nur den eigenen legitimen IPTV-Dienst nutzen; Quellenlisten, Entschlüsselung und Umgehung von Sperren sind außerhalb.
+
+## Zwei Wege für eine Leitung
+
+| Modus | OpenWrt macht | STB-Standort | Komplexität | Wann |
+|---|---|---|---|---|
+| IPTV-VLAN-Passthrough | Brückt das IPTV-VLAN auf einen dedizierten Port, ungetaggt | Am Port | Niedrig | STB macht DHCP/IGMP selbst; erste Wahl |
+| IGMP-Proxy | Routet das IPTV-VLAN ins LAN und proxyt Multicast | Beliebiges LAN/WLAN | Höher | Kein dedizierter Port, LAN muss geteilt werden |
+
+Nicht blind mischen. Passthrough ist L2, IGMP-Proxy ist L3 plus Multicast. „IPTV läuft“ bedeutet jeweils etwas anderes.
+
+## Topologie
+
+```text
+ONT (Bridge)
+  │ ein Kabel, getaggte VLANs
+  ├── VLAN 41 → PPPoE → Internet
+  └── VLAN 45 → IPTV
+        ├── Passthrough: br-wan.45 → iptv-Port (untagged) → STB
+        └── IGMP-Proxy: br-wan.45 → igmpproxy → LAN → STB
+```
+
+VLAN IDs sind Beispiele. Echte IDs vom ISP, der ONT oder dem alten Router holen. 41/45 nicht kopieren.
+
+## Vor der Änderung
+
+<Step where="router-shell" title="Funktionierenden IPTV-Weg und Rückweg dokumentieren" expected="Alter Router/ONT ist wiederherstellbar, Konsole vorhanden.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall
+ip -d link show
+bridge vlan show 2>/dev/null
+```
+
+- Alte IPTV-VLAN, STB-Port, DHCP option 60/61 und ob die STB selbst PPPoE/DHCP macht, notieren.
+- OpenWrt und ggf. ONT sichern.
+- Alten Weg behalten, bis der neue läuft.
+- Eine Schicht pro Schritt: ONT-Bridge → VLAN → Passthrough oder IGMP.
+
+</Step>
+
+## Modus A: IPTV-VLAN-Passthrough
+
+Am einfachsten, wenn die STB selbst DHCP/IGMP macht.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+uci add_list network.brwan.ports='iptv'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+uci add_list network.@bridge-vlan[-1].ports='iptv:u'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` = getaggt; `iptv:u` = ungetaggt am STB-Port;
+- IPTV-Port nicht in die LAN-Bridge legen;
+- reines Passthrough braucht keine IP/Firewall-Zone für IPTV;
+- STB muss selbst DHCP/IGMP senden;
+- bei getaggtem STB `iptv:t` nutzen und STB konfigurieren.
+
+Prüfen:
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## Modus B: IGMP-Proxy
+
+Nur wenn die STB im normalen LAN hängen muss.
+
+```sh
+apk add igmpproxy
+uci set network.iptv=interface
+uci set network.iptv.proto='dhcp'
+uci set network.iptv.device='br-wan.45'
+uci commit network
+/etc/init.d/network reload
+
+uci set igmpproxy.@igmpproxy[0]=igmpproxy
+uci set igmpproxy.@igmpproxy[0].quickleave='1'
+uci set igmpproxy.@phyint[0]=phyint
+uci set igmpproxy.@phyint[0].network='iptv'
+uci set igmpproxy.@phyint[0].direction='upstream'
+uci add_list igmpproxy.@phyint[0].altnet='0.0.0.0/0'
+uci set igmpproxy.@phyint[1]=phyint
+uci set igmpproxy.@phyint[1].network='lan'
+uci set igmpproxy.@phyint[1].direction='downstream'
+uci commit igmpproxy
+/etc/init.d/igmpproxy enable
+/etc/init.d/igmpproxy restart
+```
+
+Dann:
+
+- `iptv` in eine Firewall-Zone mit IGMP/UDP erlauben;
+- nur Multicast-Forwarding `iptv` → `lan`, nicht alles WAN→LAN;
+- IGMP querier/snooping an Switches/APs prüfen;
+- `logread -f` für Joins/Fehler;
+- DHCP option 60/61 konfigurieren, falls die STB es verlangt;
+- Multicast nicht NATen; NAT ist für Unicast.
+
+## Prüfen
+
+<Step where="router-shell" title="VLAN, STB-Adresse, IGMP und Bild prüfen" expected="Du weißt, ob VLAN, DHCP, IGMP oder Firewall fehlt.">
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+ip addr show br-wan.45
+logread -f
+cat /proc/net/igmp
+```
+
+An der STB:
+
+- IP im erwarteten IPTV-Netz?
+- Multicast-Gruppe beigetreten?
+- Bild erst nach Kanalwechsel?
+- Direkt an ONT/altem Router okay?
+
+</Step>
+
+## Fehlermatrix
+
+| Symptom | Zuerst prüfen | Häufige Ursache |
+|---|---|---|
+| Kein IPTV nach ONT-Bridge | IPTV-VLAN, Tag/Untag, ONT-Bridge | falsches VLAN; IPTV-Port noch in LAN; ONT trunk nicht |
+| STB hat IP, kein Bild | IGMP-Join, Multicast-Route, Firewall | IGMP-Proxy aus; Multicast blockiert; falscher Upstream |
+| IPTV ja, Internet nein | Internet-VLAN/PPPoE, Default-Route | IPTV-VLAN im WAN; PPPoE am falschen Gerät |
+| Bild stockt | IGMP snooping/querier, Bandbreite, WLAN | Multicast-Flut; schwaches WLAN; STB per WLAN |
+| Nur alter Router | alte VLAN/Port | neue VLAN oder DHCP-Option anders |
+| Nach Neustart instabil | Dienstreihenfolge, Lease, IGMP-Cache | igmpproxy nicht enabled; STB-Timing |
+
+## Recovery
+
+1. STB an alten Router/ONT zurück.
+2. OpenWrt-Backup zurück oder IPTV-VLAN-Änderungen entfernen.
+3. Passthrough: zuerst dedizierten untagged Port testen, dann IGMP.
+4. IGMP fehlgeschlagen: zurück zu Passthrough; nicht stapeln.
+5. Konsole behalten; falsche Bridge/VLAN kappt Internet und IPTV.
+
+## E1-Status
+
+- Keine echte IPTV-Leitung, STB oder Multicast getestet.
+- VLAN, DHCP, IGMP und Firewall variieren je ISP/STB.
+- Passthrough und IGMP-Proxy sind verschiedene Modi; ohne reproduzierbaren Test kein E2.
+- Kein unabhängiger Reviewer; keine Garantie für einen Anbieter.
+- Legal/ToS: nur eigener Dienst; keine Quellenlisten, Entschlüsselung oder Umgehung.
+
+<PageSources />

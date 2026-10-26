@@ -1,0 +1,205 @@
+---
+title: "IPTV 単線共用：VLAN、IGMPプロキシ、STBパススルー"
+description: ONUの1本のケーブルでインターネットとIPTVを運び、IPTV VLANをSTBポートへブリッジするか、IGMPプロキシでLANへルーティングするかを選ぶ。障害と復旧も扱う。
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'OpenWrt DSA/IGMPプロキシ公式ドキュメントとフォーラム需要調査。実IPTV回線、STB、マルチキャストなし'
+testRecipe: 'tests/recipes/iptv-single-line.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt iptv', 'iptv 単線共用', 'openwrt igmpproxy', 'iptv vlan', 'stb 単線共用']
+symptoms: ['IPTVが旧ルーターでしか動かない', 'ONUブリッジ後にIPTVなし', 'STBはIPを取るが映像なし', 'IGMPプロキシが動かない', 'インターネットとIPTVを1本で']
+sources:
+  - label: OpenWrt ネットワーク設定
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt DSAチュートリアル
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt IGMPプロキシ
+    url: https://openwrt.org/docs/guide-user/network/igmp_proxy
+  - label: OpenWrt ファイアウォール
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e86b32cb697b70d0'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONU + OpenWrt + IPTV STB（未検証）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="OpenWrt DSA/IGMPプロキシ公式ドキュメントとフォーラム需要調査。実IPTV回線、STB、マルチキャストなし"
+  recipe="tests/recipes/iptv-single-line.md"
+  result="E1: IPTV VLANパススルー、IGMPプロキシ、ファイアウォール、障害、復旧を整理。実IPTVの結論は出さない"
+  date="2026-10-26"
+/>
+
+> **状態**: E1ドキュメント。VLAN ID、STBのDHCPオプション、IGMP挙動はISP/STB依存です。自分の合法なIPTVサービスのみ対象。ソースリスト、復号、制限回避は扱いません。
+
+## 1本の線を共用する2方式
+
+| 方式 | OpenWrtの役割 | STBの場所 | 複雑さ | 使う場面 |
+|---|---|---|---|---|
+| IPTV VLANパススルー | IPTV VLANを専用ポートへブリッジ（タグなし） | そのポート | 低 | STBが自分でDHCP/IGMPをする。第一候補 |
+| IGMPプロキシ | IPTV VLANをLANへルーティングし、マルチキャストを代理 | 任意のLAN/Wi-Fi | 高 | 専用ポートがなくLAN共用 |
+
+盲目的に混ぜない。パススルーはL2、IGMPプロキシはL3＋マルチキャスト。「IPTVが動く」の意味が違う。
+
+## トポロジー
+
+```text
+ONU（ブリッジ）
+  │ 1本のケーブル、VLANタグ
+  ├── VLAN 41 → PPPoE → インターネット
+  └── VLAN 45 → IPTV
+        ├── パススルー: br-wan.45 → iptvポート（タグなし）→ STB
+        └── IGMPプロキシ: br-wan.45 → igmpproxy → LAN → STB
+```
+
+VLAN IDは例。実際のIDはISP、ONU、旧ルーターから確認。41/45をそのまま使わない。
+
+## 変更前
+
+<Step where="router-shell" title="動作するIPTV経路と戻り道を記録" expected="旧ルーター/ONUへ戻せて、コンソールも使える。">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall
+ip -d link show
+bridge vlan show 2>/dev/null
+```
+
+- 旧IPTV VLAN、STBポート、DHCP option 60/61、STBがPPPoE/DHCPをするかを記録。
+- OpenWrtと可能ならONU設定をバックアップ。
+- 新経路が動くまで旧経路を残す。
+- 1層ずつ変更：ONUブリッジ → VLAN → パススルーまたはIGMP。
+
+</Step>
+
+## 方式A: IPTV VLANパススルー
+
+STBが自分でDHCP/IGMPをするなら最も簡単で安定。
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+uci add_list network.brwan.ports='iptv'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+uci add_list network.@bridge-vlan[-1].ports='iptv:u'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` = WANタグ付き、`iptv:u` = STBポートタグなし；
+- IPTVポートをLANブリッジに入れない；
+- 純粋なパススルーにIPTVのIP/firewall zoneは不要；
+- STBはそのポートでDHCP/IGMPを送る；
+- STBがタグ付きVLANを要求するなら`iptv:t`にしてSTB側を設定。
+
+確認：
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 方式B: IGMPプロキシ
+
+STBを通常LANに置く場合だけ使う。
+
+```sh
+apk add igmpproxy
+uci set network.iptv=interface
+uci set network.iptv.proto='dhcp'
+uci set network.iptv.device='br-wan.45'
+uci commit network
+/etc/init.d/network reload
+
+uci set igmpproxy.@igmpproxy[0]=igmpproxy
+uci set igmpproxy.@igmpproxy[0].quickleave='1'
+uci set igmpproxy.@phyint[0]=phyint
+uci set igmpproxy.@phyint[0].network='iptv'
+uci set igmpproxy.@phyint[0].direction='upstream'
+uci add_list igmpproxy.@phyint[0].altnet='0.0.0.0/0'
+uci set igmpproxy.@phyint[1]=phyint
+uci set igmpproxy.@phyint[1].network='lan'
+uci set igmpproxy.@phyint[1].direction='downstream'
+uci commit igmpproxy
+/etc/init.d/igmpproxy enable
+/etc/init.d/igmpproxy restart
+```
+
+その後：
+
+- `iptv`をIGMPとIPTV UDPを許可するfirewall zoneへ；
+- `iptv` → `lan`のマルチキャスト転送だけ許可し、WAN→LAN全体を開けない；
+- スイッチ/APのIGMP querier/snoopingを確認；
+- `logread -f`でjoin/エラーを確認；
+- STBがDHCP option 60/61を要求するならDHCP client/relayを設定；
+- マルチキャストをNATしない。NATはユニキャスト用。
+
+## 確認
+
+<Step where="router-shell" title="VLAN、STBアドレス、IGMP、映像を確認" expected="VLAN、DHCP、IGMP、firewallのどこで失敗したか分かる。">
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+ip addr show br-wan.45
+logread -f
+cat /proc/net/igmp
+```
+
+STB側：
+
+- 期待するIPTV網のIPを取ったか？
+- マルチキャストグループに参加したか？
+- チャンネル変更後に映像が出るか？
+- ONU/旧ルーター直結では動くか？
+
+</Step>
+
+## 障害マトリクス
+
+| 症状 | 最初に確認 | よくある原因 |
+|---|---|---|
+| ONUブリッジ後にIPTVなし | IPTV VLAN、tag/untag、ONUブリッジ | VLAN誤り；IPTVポートがLAN内；ONUがtrunkでない |
+| STBはIP取得、映像なし | IGMP join、マルチキャスト経路、firewall | IGMPプロキシ停止；マルチキャスト遮断；upstream誤り |
+| IPTVは動くがネットなし | インターネットVLAN/PPPoE、デフォルトルート | IPTV VLANがWANに混入；PPPoEデバイス誤り |
+| 映像が固まる | IGMP snooping/querier、帯域、Wi-Fi | マルチキャスト氾濫；Wi-Fi弱；STBがWi-Fi |
+| 旧ルーターだけ動く | 旧VLAN/ポート | 新VLANまたはDHCPオプション違い |
+| 再起動後に不安定 | サービス順、リース、IGMPキャッシュ | igmpproxy未有効；STBタイミング |
+
+## 復旧
+
+1. STBを旧ルーター/ONUへ戻す。
+2. OpenWrtバックアップを戻すか、IPTV VLAN変更を削除。
+3. パススルー失敗時は専用タグなしポートを先に試す。
+4. IGMP失敗時はパススルーへ戻す。両方を重ねない。
+5. コンソールを確保。誤ったbridge/VLANはネットとIPTVを同時に切る。
+
+## E1の状態
+
+- 実IPTV回線、STB、マルチキャストは未検証。
+- VLAN、DHCP、IGMP、firewallはISP/STB依存。
+- パススルーとIGMPプロキシは別方式。再現テストなしでE2にしない。
+- 独立レビュアーなし。特定ISPへの保証なし。
+- 合法/ToS：自分のサービスのみ。ソースリスト、復号、制限回避は扱わない。
+
+<PageSources />

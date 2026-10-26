@@ -1,0 +1,205 @@
+---
+title: "IPTV sur une seule ligne : VLAN, proxy IGMP et passthrough du décodeur"
+description: Faire passer internet et IPTV sur un seul câble ONT, puis choisir entre pont de la VLAN IPTV vers un port décodeur ou proxy IGMP vers le LAN. Avec pannes et retour arrière.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Documentation officielle OpenWrt DSA/proxy IGMP et analyse du forum ; pas de ligne IPTV, décodeur ni multicast réels'
+testRecipe: 'tests/recipes/iptv-single-line.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt iptv', 'iptv ligne unique', 'openwrt igmpproxy', 'iptv vlan', 'décodeur iptv']
+symptoms: ['IPTV seulement sur l ancien routeur', 'plus d IPTV après le pont ONT', 'le décodeur a une IP mais pas d image', 'proxy IGMP ne marche pas', 'internet et IPTV sur un câble']
+sources:
+  - label: Configuration réseau OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: Tutoriel DSA OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: Proxy IGMP OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/igmp_proxy
+  - label: Pare-feu OpenWrt
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e86b32cb697b70d0'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + OpenWrt + décodeur IPTV (non testé)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Documentation officielle OpenWrt DSA/proxy IGMP et analyse du forum ; pas de ligne IPTV, décodeur ni multicast réels"
+  recipe="tests/recipes/iptv-single-line.md"
+  result="E1 : passthrough VLAN IPTV, proxy IGMP, pare-feu, pannes et retour arrière documentés ; aucune affirmation IPTV réelle"
+  date="2026-10-26"
+/>
+
+> **État** : documentation E1. VLAN ID, options DHCP du décodeur et IGMP dépendent de l'opérateur/du matériel. Utilisez uniquement votre service IPTV légitime ; listes de sources, déchiffrement et contournement des restrictions sont hors sujet.
+
+## Deux façons de partager une ligne
+
+| Mode | OpenWrt fait | Décodeur | Complexité | Quand |
+|---|---|---|---|---|
+| Passthrough VLAN IPTV | Ponte la VLAN IPTV vers un port dédié, sans étiquette | Branché sur ce port | Faible | Le décodeur fait son DHCP/IGMP ; premier choix |
+| Proxy IGMP | Route la VLAN IPTV vers le LAN et proxifie le multicast | N'importe quel port LAN/Wi-Fi | Plus élevée | Pas de port dédié, LAN partagé |
+
+Ne les mélangez pas à l'aveugle. Le passthrough est L2 ; le proxy IGMP est L3 + multicast. « IPTV fonctionne » ne veut pas dire la même chose.
+
+## Topologie
+
+```text
+ONT (pont)
+  │ un câble, VLAN étiquetées
+  ├── VLAN 41 → PPPoE → internet
+  └── VLAN 45 → IPTV
+        ├── passthrough : br-wan.45 → port iptv (sans étiquette) → décodeur
+        └── proxy IGMP : br-wan.45 → igmpproxy → LAN → décodeur
+```
+
+Les VLAN sont des exemples. Les vrais ID viennent du FAI, de l'ONT ou de l'ancien routeur. Ne copiez pas 41/45.
+
+## Avant de changer
+
+<Step where="router-shell" title="Noter le chemin IPTV qui marche et un retour" expected="Vous pouvez restaurer l'ancien routeur/ONT et avez encore une console.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall
+ip -d link show
+bridge vlan show 2>/dev/null
+```
+
+- Notez la VLAN IPTV, le port décodeur, DHCP option 60/61 et si le décodeur fait PPPoE/DHCP.
+- Sauvegardez OpenWrt et, si possible, l'ONT.
+- Gardez l'ancien chemin jusqu'au succès.
+- Une couche à la fois : pont ONT → VLAN → passthrough ou IGMP.
+
+</Step>
+
+## Mode A : passthrough VLAN IPTV
+
+Le plus simple si le décodeur fait son DHCP/IGMP.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+uci add_list network.brwan.ports='iptv'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+uci add_list network.@bridge-vlan[-1].ports='iptv:u'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` = étiqueté ; `iptv:u` = sans étiquette sur le port décodeur ;
+- ne mettez pas le port IPTV dans le bridge LAN ;
+- le passthrough pur n'a pas besoin d'IP ni de zone pour IPTV ;
+- le décodeur doit envoyer son DHCP/IGMP sur ce port ;
+- s'il lui faut une VLAN étiquetée, utilisez `iptv:t` et configurez-le.
+
+Vérifier :
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## Mode B : proxy IGMP
+
+Uniquement si le décodeur doit rester sur le LAN normal.
+
+```sh
+apk add igmpproxy
+uci set network.iptv=interface
+uci set network.iptv.proto='dhcp'
+uci set network.iptv.device='br-wan.45'
+uci commit network
+/etc/init.d/network reload
+
+uci set igmpproxy.@igmpproxy[0]=igmpproxy
+uci set igmpproxy.@igmpproxy[0].quickleave='1'
+uci set igmpproxy.@phyint[0]=phyint
+uci set igmpproxy.@phyint[0].network='iptv'
+uci set igmpproxy.@phyint[0].direction='upstream'
+uci add_list igmpproxy.@phyint[0].altnet='0.0.0.0/0'
+uci set igmpproxy.@phyint[1]=phyint
+uci set igmpproxy.@phyint[1].network='lan'
+uci set igmpproxy.@phyint[1].direction='downstream'
+uci commit igmpproxy
+/etc/init.d/igmpproxy enable
+/etc/init.d/igmpproxy restart
+```
+
+Ensuite :
+
+- mettez `iptv` dans une zone qui autorise IGMP et l'UDP IPTV ;
+- autorisez seulement le multicast `iptv` → `lan`, pas tout WAN→LAN ;
+- vérifiez IGMP querier/snooping sur switches/AP ;
+- `logread -f` pour les joins et erreurs ;
+- configurez DHCP option 60/61 si le décodeur l'exige ;
+- pas de NAT pour le multicast ; le NAT est pour l'unicast.
+
+## Vérification
+
+<Step where="router-shell" title="Vérifier VLAN, adresse décodeur, IGMP et image" expected="Vous savez si VLAN, DHCP, IGMP ou pare-feu échoue.">
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+ip addr show br-wan.45
+logread -f
+cat /proc/net/igmp
+```
+
+Sur le décodeur :
+
+- IP dans le bon sous-réseau IPTV ?
+- join du groupe multicast ?
+- image seulement après changement de chaîne ?
+- fonctionne en direct sur l'ONT/ancien routeur ?
+
+</Step>
+
+## Matrice des pannes
+
+| Symptôme | Vérifier d'abord | Cause fréquente |
+|---|---|---|
+| Plus d'IPTV après pont ONT | VLAN IPTV, tag/untag, pont ONT | mauvaise VLAN ; port IPTV encore dans LAN ; ONT sans trunk |
+| Décodeur a une IP, pas d'image | join IGMP, route multicast, pare-feu | proxy IGMP arrêté ; multicast bloqué ; mauvais upstream |
+| IPTV oui, internet non | VLAN internet/PPPoE, route par défaut | VLAN IPTV dans WAN ; PPPoE mauvais périphérique |
+| Image gelée | IGMP snooping/querier, bande passante, Wi-Fi | multicast inondé ; Wi-Fi faible ; décodeur en Wi-Fi |
+| Seulement ancien routeur | VLAN/port ancien | nouvelle VLAN ou option DHCP différente |
+| Instable après redémarrage | ordre des services, bail, cache IGMP | igmpproxy non activé ; timing décodeur |
+
+## Récupération
+
+1. Rebranchez le décodeur sur l'ancien routeur/ONT.
+2. Restaurez la sauvegarde OpenWrt ou retirez les changements VLAN IPTV.
+3. Passthrough échoue : testez un port dédié sans étiquette avant IGMP.
+4. IGMP échoue : revenez au passthrough ; ne cumulez pas.
+5. Gardez la console ; un mauvais bridge/VLAN coupe internet et IPTV.
+
+## État E1
+
+- Aucune ligne IPTV, décodeur ou multicast réel testé.
+- VLAN, DHCP, IGMP et pare-feu varient selon opérateur/décodeur.
+- Passthrough et proxy IGMP sont deux modes ; pas de E2 sans test reproductible.
+- Pas de relecteur indépendant ; aucune garantie pour un opérateur.
+- Légal/ToS : uniquement votre service ; pas de listes de sources, déchiffrement ou contournement.
+
+<PageSources />

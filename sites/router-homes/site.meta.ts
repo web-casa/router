@@ -129,6 +129,11 @@ const meta = {
           slug: 'network/ont-bridge-pppoe',
         },
         {
+          label: 'IPTV single-line reuse',
+          translations: { ja: 'IPTV 単線共用', 'zh-CN': 'IPTV 单线复用', 'zh-Hant': 'IPTV 單線復用', es: 'IPTV en una línea', de: 'IPTV auf einer Leitung', fr: 'IPTV sur une ligne' },
+          slug: 'network/iptv-single-line',
+        },
+        {
           label: 'Bypass gateway',
           translations: { ja: 'バイパスゲートウェイ', 'zh-CN': '旁路网关', 'zh-Hant': '旁路閘道', es: 'Puerta de enlace en paralelo', de: 'Bypass-Gateway', fr: 'Passerelle en dérivation' },
           slug: 'network/bypass-gateway',
