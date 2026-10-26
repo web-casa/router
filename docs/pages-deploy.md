@@ -5,15 +5,15 @@
 - 状态：`redirected-hosts`（apex 为唯一 canonical；`www`、`pages.dev`、hash 部署别名 301 到 apex）
 - Cloudflare Pages 项目：`router-homes`
 - 账号：项目所属的 Cloudflare 账号
-- 当前生产部署：`531198e1-5675-40bb-a6da-afe616dbf02c`（source `1cf30b9`；Pages worker 主机归一化）
-- 上一个生产部署：`9f6be5db-e6c1-44b1-8b4c-684033fc87e1`（source `d235b68`，IPTV 单线复用页面），可回滚
+- 当前生产部署：`3d3da052-5351-4046-b79d-bcfb6a43977f`（source `37553f6`；Pages worker 主机归一化）
+- 上一个生产部署：`531198e1-5675-40bb-a6da-afe616dbf02c`（source `1cf30b9`，Docker 页面），可回滚
 - 生产别名：https://router-homes.pages.dev/
-- 部署别名：https://531198e1.router-homes.pages.dev/（worker 会 301 到 apex；Cloudflare 对部署别名仍有 noindex）
+- 部署别名：https://3d3da052.router-homes.pages.dev/（worker 会 301 到 apex；Cloudflare 对部署别名仍有 noindex）
 - 自定义域名：
   - `router.homes`（apex，active，id `5a5a15ac-a6e0-48ae-a2e7-24d0f3fd20c3`）
   - `www.router.homes`（active，id `ae364a3f-8b6f-4605-b6db-81d6d1525c7e`）
 - DNS：Cloudflare NS `mary.ns.cloudflare.com` / `todd.ns.cloudflare.com`；apex 走 Cloudflare Pages
-- 生产内容：`sites/router-homes/dist`，287 个页面（7 语言）+ 404；`/` 301 `/en/`；`/zh-hans/*` 301 `/zh/*`
+- 生产内容：`sites/router-homes/dist`，294 个页面（7 语言）+ 404；`/` 301 `/en/`；`/zh-hans/*` 301 `/zh/*`
 - 生产响应：apex `/en/` 200，无 `x-robots-tag: noindex`；canonical 指向 `https://router.homes/...`
 - robots：`public/robots.txt`，允许抓取并声明 `https://router.homes/sitemap-index.xml`
 - 主机归一化：`www.router.homes`、`router-homes.pages.dev`、hash 部署别名均 301 到 apex；`preview.router-homes.pages.dev` 保持 preview/noindex
@@ -31,7 +31,7 @@
 
 ### 2026-10-26 自定义域名
 
-Wrangler OAuth 部署 `531198e1`；Cloudflare Pages 自定义域名、DNS、主机归一化 worker、UEFI/squashfs、WireGuard 全隧道、跨版本升级、架构/kmod/postinst、光猫桥接、旁路由拓扑、设备选择、IPTV 单线复用与 Docker 页面已生效。
+Wrangler OAuth 部署 `3d3da052`；Cloudflare Pages 自定义域名、DNS、主机归一化 worker、UEFI/squashfs、WireGuard 全隧道、跨版本升级、架构/kmod/postinst、光猫桥接、旁路由拓扑、设备选择、IPTV 单线复用、Docker 与 IPv6/DDNS/CGNAT 页面已生效。
 
 ```bash
 curl -sSI https://router.homes/
