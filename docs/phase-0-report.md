@@ -1,6 +1,6 @@
 # Phase 0 验收报告（2026-10-20）
 
-> **历史报告**：本文的“9 页 / 4 对 / 2 语言”只描述 Phase 0 竖切。当前站点已发布 7 种语言、38 页/语言、266 个构建页面，自定义域名 `router.homes` 已 active；当前部署与域名状态以 [`pages-deploy.md`](pages-deploy.md) 为准。下文“尚未完成”中关于 Pages/域名的行已更新，其余计数保留为历史记录。
+> **历史报告**：本文的“9 页 / 4 对 / 2 语言”只描述 Phase 0 竖切。当前站点已发布 7 种语言、39 页/语言、273 个构建页面，自定义域名 `router.homes` 已 active；当前部署与域名状态以 [`pages-deploy.md`](pages-deploy.md) 为准。下文“尚未完成”中关于 Pages/域名的行已更新，其余计数保留为历史记录。
 
 ## 范围
 
@@ -40,7 +40,7 @@
 - DNS、PVE、AGH、005 LuCI、006 LAN、007 WAN DHCP、008 有线 AP、009 旁路网关、018 备份恢复、019 固件升级（同版本 + 24.10→25.12 跨版本）、014 软件源、015 无法上网、016 进不去后台、017 插件装不上、025 SQM 配置/启停、043 OpenClash 安装/停用恢复已用临时 VM 做 E2；002、041 仍为 E1；003 x86 镜像选择已用 PVE VM 做 E2（BIOS/ext4 + UEFI/squashfs）；012 IPv6 已用 VM 做 LAN ULA/RA/SLAAC E2（无上游 GUA/PD）；021/022 WireGuard 已用 VM 200 + PVE netns 做服务端/客户端握手、隧道 ping、HTTP，并补测全隧道/DNS/公网 E2（无 WAN 映射/手机）；023 DSA VLAN、024 访客 Wi-Fi 已按官方文档补 E1，未做真实硬件验证；008 的 Wi-Fi/真实上游、009 的纯单臂旁路、015 的间歇/物理/应用层、007 的 PPPoE、017 的错误架构、kmod ABI 与受控 postinst 失败已测（真实上游 postinst bug 未测）、025 的真实线路性能、043 的代理运行/分流未测；OpenClash 严格限定兼容性/DNS/停用恢复，不含代理订阅或绕过内容。
 - 搜索验收：43/43 正向 + 5/5 负向，Top 5；22/22 alias 场景通过；见 `docs/search-acceptance.md`。
 - Pagefind extended 中文分词配置与查询扩展层。
-- Pages：自定义域名 `router.homes` 已绑定并 active；生产部署 `c8a3ab01...`（source `5f26c70`，266 页）；canonical/hreflang/sitemap/404/robots 已验收；`www`、`router-homes.pages.dev` 与 hash 部署别名已 301 到 apex；见 `docs/pages-deploy.md`。
+- Pages：自定义域名 `router.homes` 已绑定并 active；生产部署 `e0140ec3...`（source `55cfb83`，273 页）；canonical/hreflang/sitemap/404/robots 已验收；`www`、`router-homes.pages.dev` 与 hash 部署别名已 301 到 apex；见 `docs/pages-deploy.md`。
 - 真实设备 E3 测试。
 - `16 + 8` 第 2 周 gate 的耗时统计。
 
