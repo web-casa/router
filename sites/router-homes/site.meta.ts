@@ -213,11 +213,6 @@ const meta = {
           slug: 'software/sqm',
         },
         {
-          label: 'OpenClash',
-          translations: { ja: 'OpenClash', 'zh-CN': 'OpenClash', 'zh-Hant': 'OpenClash', es: 'OpenClash', de: 'OpenClash', fr: 'OpenClash' },
-          slug: 'software/openclash',
-        },
-        {
           label: 'Package sources',
           translations: { ja: 'パッケージソース', 'zh-CN': '软件源', 'zh-Hant': '套件來源', es: 'Orígenes de paquetes', de: 'Paketquellen', fr: 'Sources de paquets' },
           slug: 'software/package-sources',

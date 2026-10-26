@@ -1,3 +1,10 @@
 / /en/ 301
 /zh-hans /zh/ 301
 /zh-hans/* /zh/:splat 301
+/en/software/openclash/ /en/software/package-sources/ 301
+/zh/software/openclash/ /zh/software/package-sources/ 301
+/zh-hant/software/openclash/ /zh-hant/software/package-sources/ 301
+/es/software/openclash/ /es/software/package-sources/ 301
+/de/software/openclash/ /de/software/package-sources/ 301
+/fr/software/openclash/ /fr/software/package-sources/ 301
+/ja/software/openclash/ /ja/software/package-sources/ 301

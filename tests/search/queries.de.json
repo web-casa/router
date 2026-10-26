@@ -63,16 +63,6 @@
       "aliasCase": false
     },
     {
-      "id": "de-oc-01",
-      "locale": "de",
-      "query": "openclash dns konflikt",
-      "expectedUrls": [
-        "/de/software/openclash/"
-      ],
-      "category": "oc",
-      "aliasCase": false
-    },
-    {
       "id": "de-pkg-01",
       "locale": "de",
       "query": "apk opkg paket-feeds mirror",
@@ -150,6 +140,16 @@
         "/de/wireless-vlan/guest-wifi/"
       ],
       "category": "guest",
+      "aliasCase": false
+    },
+    {
+      "id": "de-pkg-02",
+      "locale": "de",
+      "query": "apk opkg unterschied",
+      "expectedUrls": [
+        "/de/software/package-sources/"
+      ],
+      "category": "package-sources",
       "aliasCase": false
     }
   ]

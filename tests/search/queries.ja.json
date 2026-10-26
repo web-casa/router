@@ -63,16 +63,6 @@
       "aliasCase": false
     },
     {
-      "id": "ja-oc-01",
-      "locale": "ja",
-      "query": "openclash 無効化",
-      "expectedUrls": [
-        "/ja/software/openclash/"
-      ],
-      "category": "oc",
-      "aliasCase": false
-    },
-    {
       "id": "ja-pkg-01",
       "locale": "ja",
       "query": "apk opkg ミラー",
@@ -150,6 +140,16 @@
         "/ja/wireless-vlan/guest-wifi/"
       ],
       "category": "guest",
+      "aliasCase": false
+    },
+    {
+      "id": "ja-pkg-02",
+      "locale": "ja",
+      "query": "apk opkg 違い",
+      "expectedUrls": [
+        "/ja/software/package-sources/"
+      ],
+      "category": "package-sources",
       "aliasCase": false
     }
   ]

@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-10-26T14:38:45.264Z",
-  "base": "http://127.0.0.1:41641",
+  "generatedAt": "2026-10-26T15:27:11.645Z",
+  "base": "http://127.0.0.1:33163",
   "topK": 5,
   "positive": {
-    "total": 122,
-    "passed": 122,
+    "total": 116,
+    "passed": 116,
     "failed": 0,
     "aliasCases": {
-      "total": 30,
-      "passed": 30
+      "total": 27,
+      "passed": 27
     },
     "results": [
       {
@@ -76,13 +76,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/network/bypass-gateway/",
-            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
+            "url": "/zh/network/lan-address/",
+            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
             "excerpt": ""
           },
           {
-            "url": "/zh/network/lan-address/",
-            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
+            "url": "/zh/network/bypass-gateway/",
+            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
             "excerpt": ""
           }
         ]
@@ -170,11 +170,6 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/software/openclash/",
-            "title": "OpenClash 入门：兼容性、DNS 冲突与停用恢复",
-            "excerpt": ""
-          },
-          {
             "url": "/zh/",
             "title": "OpenWrt，不弄丢你的家庭网络",
             "excerpt": ""
@@ -182,6 +177,11 @@
           {
             "url": "/zh/getting-started/device-matrix/",
             "title": "2026 设备选择矩阵：x86、硬路由、N1 与运营商盒子",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/installation/proxmox/",
+            "title": "PVE 单网口安装 OpenWrt：旁路网关与内部 LAN 实验",
             "excerpt": ""
           }
         ]
@@ -218,11 +218,6 @@
           {
             "url": "/zh/software/adguard-home/",
             "title": "AdGuard Home：从后台到终端过滤验证",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/software/openclash/",
-            "title": "OpenClash 入门：兼容性、DNS 冲突与停用恢复",
             "excerpt": ""
           }
         ]
@@ -384,47 +379,6 @@
           {
             "url": "/zh/getting-started/which-openwrt/",
             "title": "我用的到底是哪种 OpenWrt：原生、ImmortalWrt、iStoreOS 还是厂商固件",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "zh-oc-01",
-        "locale": "zh",
-        "query": "openclash dns 冲突",
-        "category": "openclash",
-        "aliasCase": true,
-        "expectedUrls": [
-          "/zh/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/zh/software/openclash/",
-            "title": "OpenClash 入门：兼容性、DNS 冲突与停用恢复",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "zh-oc-02",
-        "locale": "zh",
-        "query": "openclash 停用 恢复",
-        "category": "openclash",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/zh/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/zh/software/openclash/",
-            "title": "OpenClash 入门：兼容性、DNS 冲突与停用恢复",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/recovery/firmware-upgrade/",
-            "title": "固件升级：配置保留、插件重建与 DNS/管理入口验证",
             "excerpt": ""
           }
         ]
@@ -689,8 +643,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
+            "url": "/en/features/uci/",
+            "title": "UCI: how OpenWrt keeps every setting in /etc/config",
             "excerpt": ""
           }
         ]
@@ -727,8 +681,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
+            "url": "/en/network/bypass-gateway/",
+            "title": "Bypass gateway: disable DHCP, set client gateway/DNS, and switch back",
             "excerpt": ""
           }
         ]
@@ -816,11 +770,6 @@
             "excerpt": ""
           },
           {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
-            "excerpt": ""
-          },
-          {
             "url": "/en/software/docker-on-openwrt/",
             "title": "Docker on OpenWrt: install, storage, networking and reboot recovery",
             "excerpt": ""
@@ -833,6 +782,11 @@
           {
             "url": "/en/getting-started/device-matrix/",
             "title": "2026 device matrix: x86, hard routers, N1 and operator boxes",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/installation/proxmox/",
+            "title": "Install OpenWrt on a single-NIC Proxmox VE host",
             "excerpt": ""
           }
         ]
@@ -869,11 +823,6 @@
           {
             "url": "/en/software/adguard-home/",
             "title": "AdGuard Home: from web UI to client filtering",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
             "excerpt": ""
           }
         ]
@@ -1075,52 +1024,6 @@
         ]
       },
       {
-        "id": "en-oc-01",
-        "locale": "en",
-        "query": "openclash dns conflict",
-        "category": "openclash",
-        "aliasCase": true,
-        "expectedUrls": [
-          "/en/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "en-oc-02",
-        "locale": "en",
-        "query": "openclash disable",
-        "category": "openclash",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/en/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/recovery/firmware-upgrade/",
-            "title": "Firmware upgrade: keep config, rebuild packages, verify DNS/management",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/installation/proxmox/",
-            "title": "Install OpenWrt on a single-NIC Proxmox VE host",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
         "id": "en-pkg-01",
         "locale": "en",
         "query": "apk opkg feeds",
@@ -1287,8 +1190,8 @@
             "excerpt": ""
           },
           {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
+            "url": "/zh-hant/network/bypass-gateway/",
+            "title": "旁路閘道：停用 DHCP、設定用戶端閘道／DNS，以及切換回去",
             "excerpt": ""
           }
         ]
@@ -1409,11 +1312,6 @@
             "excerpt": ""
           },
           {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
-            "excerpt": ""
-          },
-          {
             "url": "/zh-hant/",
             "title": "使用 OpenWrt，卻不弄丟你的網路",
             "excerpt": ""
@@ -1421,6 +1319,11 @@
           {
             "url": "/zh-hant/getting-started/device-matrix/",
             "title": "2026 裝置選擇矩陣：x86、硬路由、N1 與電信商盒子",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh-hant/installation/proxmox/",
+            "title": "在單網卡 Proxmox VE 主機上安裝 OpenWrt",
             "excerpt": ""
           }
         ]
@@ -1444,11 +1347,6 @@
           {
             "url": "/zh-hant/software/docker-on-openwrt/",
             "title": "OpenWrt 上的 Docker：安裝、儲存、網路與重啟復原",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
             "excerpt": ""
           },
           {
@@ -1477,11 +1375,6 @@
           {
             "url": "/zh-hant/software/adguard-home/",
             "title": "AdGuard Home：從網頁介面到用戶端過濾",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
             "excerpt": ""
           }
         ]
@@ -1655,52 +1548,6 @@
         ]
       },
       {
-        "id": "zh-hant-oc-01",
-        "locale": "zh-hant",
-        "query": "openclash dns 衝突",
-        "category": "openclash",
-        "aliasCase": true,
-        "expectedUrls": [
-          "/zh-hant/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "zh-hant-oc-02",
-        "locale": "zh-hant",
-        "query": "openclash 停用 還原",
-        "category": "openclash",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/zh-hant/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/zh-hant/software/openclash/",
-            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh-hant/recovery/firmware-upgrade/",
-            "title": "韌體升級：保留設定、重建套件、驗證 DNS 與管理功能",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh-hant/installation/proxmox/",
-            "title": "在單網卡 Proxmox VE 主機上安裝 OpenWrt",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
         "id": "zh-hant-pkg-01",
         "locale": "zh-hant",
         "query": "apk opkg 差異",
@@ -1801,13 +1648,13 @@
             "excerpt": ""
           },
           {
-            "url": "/es/software/openclash/",
-            "title": "Conceptos básicos de OpenClash: compatibilidad, conflictos de DNS y desactivación limpia",
+            "url": "/es/network/ap-mode/",
+            "title": "AP por cable/inalámbrico bajo un router existente: DHCP desactivado, nueva IP de LAN, puerto LAN",
             "excerpt": ""
           },
           {
-            "url": "/es/network/ap-mode/",
-            "title": "AP por cable/inalámbrico bajo un router existente: DHCP desactivado, nueva IP de LAN, puerto LAN",
+            "url": "/es/network/lan-address/",
+            "title": "Cambiar la dirección LAN y volver a entrar: subred anterior y nueva, DHCP y recuperación",
             "excerpt": ""
           },
           {
@@ -1854,11 +1701,6 @@
           {
             "url": "/es/software/adguard-home/",
             "title": "AdGuard Home: de la interfaz web al filtrado por cliente",
-            "excerpt": ""
-          },
-          {
-            "url": "/es/software/openclash/",
-            "title": "Conceptos básicos de OpenClash: compatibilidad, conflictos de DNS y desactivación limpia",
             "excerpt": ""
           }
         ]
@@ -1948,29 +1790,6 @@
           {
             "url": "/es/getting-started/luci-first-login/",
             "title": "Primer acceso a LuCI: dirección, contraseña e interfaz en chino",
-            "excerpt": ""
-          },
-          {
-            "url": "/es/software/openclash/",
-            "title": "Conceptos básicos de OpenClash: compatibilidad, conflictos de DNS y desactivación limpia",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "es-oc-01",
-        "locale": "es",
-        "query": "openclash conflicto dns",
-        "category": "oc",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/es/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/es/software/openclash/",
-            "title": "Conceptos básicos de OpenClash: compatibilidad, conflictos de DNS y desactivación limpia",
             "excerpt": ""
           }
         ]
@@ -2101,18 +1920,18 @@
             "excerpt": ""
           },
           {
-            "url": "/es/",
-            "title": "OpenWrt, sin perder tu red",
-            "excerpt": ""
-          },
-          {
             "url": "/es/recovery/firmware-upgrade/",
             "title": "Actualización del firmware: conserva la configuración, reconstruye los paquetes y verifica DNS y administración",
             "excerpt": ""
           },
           {
-            "url": "/es/troubleshooting/no-web-ui/",
-            "title": "No se puede acceder a LuCI: IP, puerto, DHCP y recuperación por consola",
+            "url": "/es/",
+            "title": "OpenWrt, sin perder tu red",
+            "excerpt": ""
+          },
+          {
+            "url": "/es/troubleshooting/plugin-install/",
+            "title": "El paquete no se instala: descarga, arquitectura, dependencias, LuCI y postinst",
             "excerpt": ""
           }
         ]
@@ -2270,6 +2089,34 @@
         ]
       },
       {
+        "id": "es-pkg-02",
+        "locale": "es",
+        "query": "apk opkg diferencia",
+        "category": "package-sources",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/es/software/package-sources/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/es/features/apk/",
+            "title": "apk en OpenWrt 25.12: el gestor de paquetes que reemplazó a opkg",
+            "excerpt": ""
+          },
+          {
+            "url": "/es/software/package-sources/",
+            "title": "Feeds de paquetes y mirrors de China: mantén apk y opkg separados",
+            "excerpt": ""
+          },
+          {
+            "url": "/es/",
+            "title": "OpenWrt, sin perder tu red",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
         "id": "de-dns-01",
         "locale": "de",
         "query": "DNS-Server upstream dnsmasq",
@@ -2324,11 +2171,6 @@
           {
             "url": "/de/software/adguard-home/",
             "title": "AdGuard Home: von der Web-Oberfläche bis zur Client-Filterung",
-            "excerpt": ""
-          },
-          {
-            "url": "/de/software/openclash/",
-            "title": "OpenClash-Grundlagen: Kompatibilität, DNS-Konflikte und sauberes Deaktivieren",
             "excerpt": ""
           }
         ]
@@ -2403,24 +2245,6 @@
         ]
       },
       {
-        "id": "de-oc-01",
-        "locale": "de",
-        "query": "openclash dns konflikt",
-        "category": "oc",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/de/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/de/software/openclash/",
-            "title": "OpenClash-Grundlagen: Kompatibilität, DNS-Konflikte und sauberes Deaktivieren",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
         "id": "de-pkg-01",
         "locale": "de",
         "query": "apk opkg paket-feeds mirror",
@@ -2470,8 +2294,8 @@
             "excerpt": ""
           },
           {
-            "url": "/de/",
-            "title": "OpenWrt, ohne Ihr Netzwerk zu verlieren",
+            "url": "/de/network/bypass-gateway/",
+            "title": "Bypass-Gateway: DHCP deaktivieren, Gateway/DNS der Clients setzen und zurückwechseln",
             "excerpt": ""
           }
         ]
@@ -2685,6 +2509,29 @@
         ]
       },
       {
+        "id": "de-pkg-02",
+        "locale": "de",
+        "query": "apk opkg unterschied",
+        "category": "package-sources",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/de/software/package-sources/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/de/software/package-sources/",
+            "title": "Paket-Feeds und China-Mirror: apk und opkg getrennt halten",
+            "excerpt": ""
+          },
+          {
+            "url": "/de/",
+            "title": "OpenWrt, ohne Ihr Netzwerk zu verlieren",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
         "id": "fr-dns-01",
         "locale": "fr",
         "query": "serveur DNS amont dnsmasq",
@@ -2716,8 +2563,8 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
+            "url": "/fr/network/lan-address/",
+            "title": "Changer l'adresse LAN et récupérer l'accès : ancien/nouveau sous-réseau, DHCP et récupération",
             "excerpt": ""
           }
         ]
@@ -2759,11 +2606,6 @@
           {
             "url": "/fr/software/adguard-home/",
             "title": "AdGuard Home : de l'interface web au filtrage des clients",
-            "excerpt": ""
-          },
-          {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
             "excerpt": ""
           }
         ]
@@ -2838,29 +2680,6 @@
           {
             "url": "/fr/getting-started/luci-first-login/",
             "title": "Première connexion à LuCI : adresse, mot de passe et interface en chinois",
-            "excerpt": ""
-          },
-          {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "fr-oc-01",
-        "locale": "fr",
-        "query": "openclash conflit dns",
-        "category": "oc",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/fr/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/fr/software/openclash/",
-            "title": "OpenClash : bases, compatibilité, conflits DNS et désactivation propre",
             "excerpt": ""
           }
         ]
@@ -3155,6 +2974,44 @@
         ]
       },
       {
+        "id": "fr-pkg-02",
+        "locale": "fr",
+        "query": "apk opkg différence",
+        "category": "package-sources",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/fr/software/package-sources/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/fr/software/package-sources/",
+            "title": "Dépôts de paquets et miroirs chinois : séparer apk et opkg",
+            "excerpt": ""
+          },
+          {
+            "url": "/fr/software/apk-vs-opkg/",
+            "title": "apk de 25.12 et opkg de 24.10 : commandes, format des paquets et limites de migration",
+            "excerpt": ""
+          },
+          {
+            "url": "/fr/features/apk/",
+            "title": "apk dans OpenWrt 25.12 : le gestionnaire de paquets qui a remplacé opkg",
+            "excerpt": ""
+          },
+          {
+            "url": "/fr/getting-started/which-openwrt/",
+            "title": "Quel OpenWrt est-ce : officiel, ImmortalWrt, iStoreOS ou firmware constructeur ?",
+            "excerpt": ""
+          },
+          {
+            "url": "/fr/",
+            "title": "OpenWrt, sans perdre votre réseau",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
         "id": "ja-dns-01",
         "locale": "ja",
         "query": "DNS ブラウザー",
@@ -3232,11 +3089,6 @@
             "excerpt": ""
           },
           {
-            "url": "/ja/software/openclash/",
-            "title": "OpenClashの基本：互換性、DNSの競合、きれいな無効化",
-            "excerpt": ""
-          },
-          {
             "url": "/ja/installation/proxmox/",
             "title": "NIC が1つの Proxmox VE ホストに OpenWrt をインストールする",
             "excerpt": ""
@@ -3249,6 +3101,11 @@
           {
             "url": "/ja/getting-started/device-matrix/",
             "title": "2026年 デバイス選択マトリクス：x86、Wi-Fiルーター、N1、キャリアBox",
+            "excerpt": ""
+          },
+          {
+            "url": "/ja/recovery/backup-restore/",
+            "title": "バックアップと復元: 設定、パッケージ、管理アクセスを個別に確認する",
             "excerpt": ""
           }
         ]
@@ -3329,39 +3186,6 @@
             "url": "/ja/getting-started/luci-first-login/",
             "title": "LuCI への初回ログイン: アドレス、パスワード、中国語 UI",
             "excerpt": ""
-          },
-          {
-            "url": "/ja/software/openclash/",
-            "title": "OpenClashの基本：互換性、DNSの競合、きれいな無効化",
-            "excerpt": ""
-          }
-        ]
-      },
-      {
-        "id": "ja-oc-01",
-        "locale": "ja",
-        "query": "openclash 無効化",
-        "category": "oc",
-        "aliasCase": false,
-        "expectedUrls": [
-          "/ja/software/openclash/"
-        ],
-        "rank": 1,
-        "results": [
-          {
-            "url": "/ja/software/openclash/",
-            "title": "OpenClashの基本：互換性、DNSの競合、きれいな無効化",
-            "excerpt": ""
-          },
-          {
-            "url": "/ja/recovery/firmware-upgrade/",
-            "title": "ファームウェアのアップグレード: 設定を維持し、パッケージを再構築し、DNS/管理アクセスを確認する",
-            "excerpt": ""
-          },
-          {
-            "url": "/ja/installation/proxmox/",
-            "title": "NIC が1つの Proxmox VE ホストに OpenWrt をインストールする",
-            "excerpt": ""
           }
         ]
       },
@@ -3420,13 +3244,13 @@
             "excerpt": ""
           },
           {
-            "url": "/ja/software/openclash/",
-            "title": "OpenClashの基本：互換性、DNSの競合、きれいな無効化",
+            "url": "/ja/wireless-vlan/dsa-vlan/",
+            "title": "DSA VLAN: ポート、PVID、tagged/untagged とロールバック",
             "excerpt": ""
           },
           {
-            "url": "/ja/wireless-vlan/dsa-vlan/",
-            "title": "DSA VLAN: ポート、PVID、tagged/untagged とロールバック",
+            "url": "/ja/",
+            "title": "OpenWrt を、今のネットワークを損なわずに",
             "excerpt": ""
           }
         ]
@@ -3516,16 +3340,11 @@
         "expectedUrls": [
           "/ja/recovery/firmware-upgrade/"
         ],
-        "rank": 4,
+        "rank": 3,
         "results": [
           {
             "url": "/ja/troubleshooting/no-internet/",
             "title": "インターネットに繋がらない/断続的に切れる：全デバイス、1台のクライアント、1つのアプリ",
-            "excerpt": ""
-          },
-          {
-            "url": "/ja/software/openclash/",
-            "title": "OpenClashの基本：互換性、DNSの競合、きれいな無効化",
             "excerpt": ""
           },
           {
@@ -3541,6 +3360,11 @@
           {
             "url": "/ja/getting-started/firmware-download/",
             "title": "ファームウェアをダウンロードする前に：モデル、リビジョン、ターゲット/プロファイル、復旧",
+            "excerpt": ""
+          },
+          {
+            "url": "/ja/getting-started/which-openwrt/",
+            "title": "これはどの OpenWrt か: 公式、ImmortalWrt、iStoreOS、ベンダー製ファームウェア",
             "excerpt": ""
           }
         ]
@@ -3613,6 +3437,39 @@
             "excerpt": ""
           }
         ]
+      },
+      {
+        "id": "ja-pkg-02",
+        "locale": "ja",
+        "query": "apk opkg 違い",
+        "category": "package-sources",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/ja/software/package-sources/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/ja/features/apk/",
+            "title": "OpenWrt 25.12のapk：opkgに代わったパッケージマネージャー",
+            "excerpt": ""
+          },
+          {
+            "url": "/ja/software/package-sources/",
+            "title": "パッケージフィードと中国ミラー: apkとopkgを混同しない",
+            "excerpt": ""
+          },
+          {
+            "url": "/ja/",
+            "title": "OpenWrt を、今のネットワークを損なわずに",
+            "excerpt": ""
+          },
+          {
+            "url": "/ja/features/openwrt-25-12/",
+            "title": "OpenWrt 25.12: 24.10 からの変更点とアップグレードの目安",
+            "excerpt": ""
+          }
+        ]
       }
     ]
   },
@@ -3666,11 +3523,6 @@
           {
             "url": "/en/software/docker-on-openwrt/",
             "title": "Docker on OpenWrt: install, storage, networking and reboot recovery",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/software/openclash/",
-            "title": "OpenClash basics: compatibility, DNS conflicts and clean disable",
             "excerpt": ""
           },
           {

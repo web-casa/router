@@ -143,26 +143,6 @@
       "aliasCase": false
     },
     {
-      "id": "zh-hant-oc-01",
-      "locale": "zh-hant",
-      "query": "openclash dns 衝突",
-      "expectedUrls": [
-        "/zh-hant/software/openclash/"
-      ],
-      "category": "openclash",
-      "aliasCase": true
-    },
-    {
-      "id": "zh-hant-oc-02",
-      "locale": "zh-hant",
-      "query": "openclash 停用 還原",
-      "expectedUrls": [
-        "/zh-hant/software/openclash/"
-      ],
-      "category": "openclash",
-      "aliasCase": false
-    },
-    {
       "id": "zh-hant-pkg-01",
       "locale": "zh-hant",
       "query": "apk opkg 差異",
