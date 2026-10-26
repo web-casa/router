@@ -5,10 +5,10 @@
 - 状态：`redirected-hosts`（apex 为唯一 canonical；`www`、`pages.dev`、hash 部署别名 301 到 apex）
 - Cloudflare Pages 项目：`router-homes`
 - 账号：项目所属的 Cloudflare 账号
-- 当前生产部署：`022daf0e-c837-4674-b3f9-bb27dafa3cfe`（source `c184764`；Pages worker 主机归一化）
-- 上一个生产部署：`4d035db2-fa78-4fbb-8453-b33f29ecb343`（source `6ee16bd`，架构/kmod/postinst 页面），可回滚
+- 当前生产部署：`c8a3ab01-6deb-4c3f-a498-3f0b28910089`（source `5f26c70`；Pages worker 主机归一化）
+- 上一个生产部署：`022daf0e-c837-4674-b3f9-bb27dafa3cfe`（source `c184764`，光猫桥接页面），可回滚
 - 生产别名：https://router-homes.pages.dev/
-- 部署别名：https://022daf0e.router-homes.pages.dev/（worker 会 301 到 apex；Cloudflare 对部署别名仍有 noindex）
+- 部署别名：https://c8a3ab01.router-homes.pages.dev/（worker 会 301 到 apex；Cloudflare 对部署别名仍有 noindex）
 - 自定义域名：
   - `router.homes`（apex，active，id `5a5a15ac-a6e0-48ae-a2e7-24d0f3fd20c3`）
   - `www.router.homes`（active，id `ae364a3f-8b6f-4605-b6db-81d6d1525c7e`）
@@ -31,7 +31,7 @@
 
 ### 2026-10-26 自定义域名
 
-Wrangler OAuth 部署 `022daf0e`；Cloudflare Pages 自定义域名、DNS、主机归一化 worker、UEFI/squashfs、WireGuard 全隧道、跨版本升级、架构/kmod/postinst 与光猫桥接页面已生效。
+Wrangler OAuth 部署 `c8a3ab01`；Cloudflare Pages 自定义域名、DNS、主机归一化 worker、UEFI/squashfs、WireGuard 全隧道、跨版本升级、架构/kmod/postinst、光猫桥接与旁路由拓扑页面已生效。
 
 ```bash
 curl -sSI https://router.homes/
