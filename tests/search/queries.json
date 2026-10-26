@@ -15,7 +15,7 @@
     { "id": "zh-luci-01", "locale": "zh", "query": "luci 首次登录", "expectedUrls": ["/zh/getting-started/luci-first-login/"], "category": "luci", "aliasCase": false },
     { "id": "zh-luci-02", "locale": "zh", "query": "openwrt 中文界面", "expectedUrls": ["/zh/getting-started/luci-first-login/"], "category": "luci", "aliasCase": true },
     { "id": "zh-fw-01", "locale": "zh", "query": "immortalwrt istoreos 区别", "expectedUrls": ["/zh/getting-started/which-openwrt/"], "category": "firmware", "aliasCase": true },
-    { "id": "zh-fw-02", "locale": "zh", "query": "openwrt 固件 target", "expectedUrls": ["/zh/getting-started/which-openwrt/"], "category": "firmware", "aliasCase": false },
+    { "id": "zh-fw-02", "locale": "zh", "query": "openwrt target profile", "expectedUrls": ["/zh/getting-started/firmware-download/"], "category": "firmware", "aliasCase": false },
     { "id": "zh-oc-01", "locale": "zh", "query": "openclash dns 冲突", "expectedUrls": ["/zh/software/openclash/"], "category": "openclash", "aliasCase": true },
     { "id": "zh-oc-02", "locale": "zh", "query": "openclash 停用 恢复", "expectedUrls": ["/zh/software/openclash/"], "category": "openclash", "aliasCase": false },
     { "id": "zh-pkg-01", "locale": "zh", "query": "apk opkg 区别", "expectedUrls": ["/zh/software/package-sources/"], "category": "package-sources", "aliasCase": false },

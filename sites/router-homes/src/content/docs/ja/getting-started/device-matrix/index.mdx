@@ -1,0 +1,129 @@
+---
+title: "2026年 デバイス選択マトリクス：x86、Wi-Fiルーター、N1、キャリアBox"
+description: CPUだけでなく、用途、ポート、Wi-Fi、ストレージ、書き込みリスク、復旧経路でOpenWrtデバイスを選ぶ。購入前チェックリストとトレードオフ付き。
+pageType: overview
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: '仕様とサポート状況の調査。実機購入テストなし。x86は過去のVM E2のみ'
+testRecipe: 'tests/recipes/device-matrix.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt router recommendation', 'ソフトルーター おすすめ', 'openwrt デバイス選択', 'n1 k2p rax3000m', 'x86 か wifi ルーター']
+symptoms: ['どのルーターを買う', 'x86かWi-Fiルーターか', 'N1をメインルーターに', 'RAX3000M 対応', 'キャリアルーター ロック']
+sources:
+  - label: OpenWrt Table of Hardware
+    url: https://openwrt.org/toh/start
+  - label: OpenWrt x86 インストール
+    url: https://openwrt.org/docs/guide-user/installation/openwrt_x86
+  - label: OpenWrt デバイスページ形式
+    url: https://openwrt.org/docs/guide-developer/device-page
+  - label: OpenWrt 対応デバイス
+    url: https://openwrt.org/docs/guide-user/installation/installation
+sourceHash: '131b275db1b9eee4'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="デバイス選択（調査、購入テストではない）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="仕様とサポート状況の調査。実機購入テストなし。x86は過去のVM E2のみ"
+  recipe="tests/recipes/device-matrix.md"
+  result="E1: 選定基準、カテゴリ、購入前確認、トレードオフを整理。検証済み・「最強」のデバイスはない"
+  date="2026-10-26"
+/>
+
+> **状態**: E1調査ページ。価格、リビジョン、OpenWrt対応は変わります。購入前に正確な型番/リビジョンをTable of Hardwareとメーカー資料で確認してください。特定の購入推奨はしません。
+
+## 最初の3つの質問
+
+1. **メインルーターになるか？**  
+   WAN/PPPoE/VLAN、十分なポート、OpenWrtが実際に動かせるWi-Fiが必要。
+2. **Docker/NAS/Home Assistantを動かすか？**  
+   RAM、ストレージ、USB、消費電力がWi-Fiの速度より重要。
+3. **壊れたら復旧できるか？**  
+   U-Boot/シリアル、純正ファームウェア、返品可能なものを優先。
+
+(3)が「分からない」なら、ロックされたキャリアBoxを最初のOpenWrtメインルーターにしない。
+
+## 「最強モデル」ではなくカテゴリで選ぶ
+
+| カテゴリ | 強み | 弱み | 最初の用途 |
+|---|---|---|---|
+| x86ミニPC/ソフトルーター | CPU、RAM、Docker、複数2.5G、PVE/VM | Wi-Fiなし、待機電力高め、AP別途 | ルーター + Docker + 実験 |
+| Wi-Fi 6/7ハードルーター | Wi-Fi一体、低消費、省スペース | RAM/NAND小、クローズドWi-Fiドライバ、リビジョン固定 | 集合住宅のメインルーター |
+| N1/TV Box | 安い、USB、Docker/HA/NAS | 1G、Wi-Fiなし、I/O弱い、古いカーネル | バイパス、TV、軽NAS |
+| K2P/旧ハードルーター | 非常に安い、基本ルーティング安定 | Wi-Fi 5、RAM/NAND小、古いドライバ | 予備、基本AP |
+| キャリアONT/CPE/FTTR | 回線/CPE一体、2.5Gの場合あり | bootloaderロック、クラウド管理、地域ファーム | 既知でなければONT/CPEとして使う |
+| 専用AP/mesh | カバレッジとローミング | 有線バックホールが望ましい | 家全体のWi-Fi |
+
+## 調査候補
+
+**カテゴリと例**であり、ランキングではありません。正確なリビジョンを確認。
+
+| 例 | 典型用途 | 購入前確認 |
+|---|---|---|
+| x86 N100/J4125、4×2.5G | ルーター + Docker/実験 | NICチップ、待機電力、SATA/NVMe、ファン音 |
+| GL.iNet MT6000 / Banana Pi R3級 | 2.5G付きメイン | 公式対応、Wi-Fiドライバ、価格 |
+| Xiaomi AX3000T / Redmi AX3000級 | Wi-Fi 6メイン | リビジョン、1G/2.5Gポート、書き込み方法 |
+| CMCC RAX3000M級 | 安いWi-Fi 6 + 2.5G | キャリア版、U-Boot、クローズドドライバ、RAM/NAND |
+| Phicomm N1 | バイパス/TV/軽NAS | 1Gのみ、USB 2.0、Wi-Fiなし、起動方法 |
+| Phicomm K2P | 予備/基本AP | Wi-Fi 5、Flash/RAM小、古いドライバ |
+| TP-Link XDR/7DR級 | Wi-Fi 6/7メイン | 地域版、bootloaderロック、OpenWrt状況 |
+| Huawei/ZTEキャリアONT/CPE | ONT/CPEとして維持 | キャリアロック、クラウド、OpenWrt経路 |
+
+「N100」「AX3000」のような総称で買わない。NIC、Wi-Fiチップ、リビジョン、bootloaderがOpenWrt動作を決める。
+
+## 用途で選ぶ
+
+| 用途 | 優先 | 避ける |
+|---|---|---|
+| 1Gメイン + Wi-Fi | 対応既知のWi-Fi 6ハードルーター | 未知のキャリアBox |
+| 2.5G WAN + Docker + AdGuard | 2.5G NICとSSDのx86 | 1GのみのN1 |
+| 少数クライアントのバイパス | N1、x86、予備ルーター | DNSのためだけにWi-Fiルーターを追加 |
+| 家全体のWi-Fi | 有線バックホールのAP/mesh | 隅に1台のルーター |
+| TV/軽NAS/HA | N1またはUSB付き小型x86 | 16MB Flashのルーター |
+| 学習/実験 | x86 VMまたは予備機 | 本番ルーターを唯一の実験機に |
+
+## 購入前チェックリスト
+
+<Step where="client" title="支払い前に正確なデバイスを確認" expected="リビジョン、対応、復旧、返品条件が分かる。">
+
+- 正確な型番と**ハードウェアリビジョン**（ラベル写真）。
+- Table of Hardwareの項目。公式かコミュニティ対応か。
+- インストール方法：メーカーWeb、SSH、U-Boot、TTL、プログラマ？
+- 純正ファームウェアに戻せるか。
+- U-Boot/シリアル端子にアクセスできるか。復旧手順は文書化されているか。
+- RAM/NAND、USB、SATA/NVMe、1G/2.5Gポート数。
+- Wi-Fiチップとドライバ：オープン、クローズド、非対応？
+- 電源：12V、USB-C PD、待機W、ファン音。
+- 返品条件と販売者。返品不可のロック端末を避ける。
+
+</Step>
+
+## よくある購入ミス
+
+- **CPUだけで選ぶ**：Wi-Fiチップ非対応の速いCPUはメインルーターとして失敗。
+- **2.5G WAN、1G LAN**：LANポートがボトルネック。
+- **キャリアロックBox**：安いがbootloader/クラウドがOpenWrtや復旧を妨げる。
+- **N1を2.5Gメインに**：1Gのみ。バイパス/TV/軽NAS向け。
+- **「OpenWrt対応」をリビジョン未確認**：同じ型番でもFlash/Wi-Fiが違う。
+- **復旧計画なし**：U-Boot/シリアル/純正ファームなしの初回書き込みは賭け。
+- **Flashが小さい**：16MBではDocker/HA一式は入らない。
+
+## 証拠の状態
+
+- これは**E1**：このページのために実機を購入・検証していない。
+- x86には過去の**E2** VMインストール/更新の証拠があるが、特定ミニPCのNIC/Wi-Fiではない。
+- Wi-Fiスループット、NAT性能、待機電力、温度は実機**E3**が必要。
+- 独立レビュアーなし。「最強デバイス」の主張はしない。
+
+## 次のステップ
+
+1つの用途（メイン、バイパス、Docker、AP）と1台を選び、追加購入前に該当E2レシピを実行する。フォーラムの熱気でフリートを組まない。
+
+<PageSources />

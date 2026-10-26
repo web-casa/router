@@ -1,0 +1,129 @@
+---
+title: 2026 裝置選擇矩陣：x86、硬路由、N1 與電信商盒子
+description: 按用途、網路埠、Wi-Fi、儲存、刷機風險與復原路徑選 OpenWrt 裝置，而不是只看 CPU。包含購買前核查清單與常見取捨。
+pageType: overview
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: '規格與支援狀態調查；沒有實機購買測試；x86 僅有早期 VM E2'
+testRecipe: 'tests/recipes/device-matrix.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt router recommendation', '軟路由推薦', 'openwrt 裝置選擇', 'n1 k2p rax3000m', 'x86 vs hard router']
+symptoms: ['該買什麼路由器', 'x86 還是硬路由', 'N1 當主路由', 'RAX3000M 支援', '電信商路由器鎖']
+sources:
+  - label: OpenWrt Table of Hardware
+    url: https://openwrt.org/toh/start
+  - label: OpenWrt x86 安裝
+    url: https://openwrt.org/docs/guide-user/installation/openwrt_x86
+  - label: OpenWrt 裝置頁格式
+    url: https://openwrt.org/docs/guide-developer/device-page
+  - label: OpenWrt 支援裝置
+    url: https://openwrt.org/docs/guide-user/installation/installation
+sourceHash: '131b275db1b9eee4'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="裝置選擇（調查，不是購買實測）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="規格與支援狀態調查；沒有實機購買測試；x86 僅有早期 VM E2"
+  recipe="tests/recipes/device-matrix.md"
+  result="E1：選型標準、候選類別、購買前核查與取捨已整理；沒有裝置被標為已驗證或「最強」"
+  date="2026-10-26"
+/>
+
+> **狀態**：E1 調查頁。價格、硬體版本與 OpenWrt 支援會變。購買前必須用 OpenWrt Table of Hardware 與廠商資料核對具體型號/版本。本頁不推薦特定購買。
+
+## 先問三個問題
+
+1. **它要當主路由嗎？**  
+   那就要有可用的 WAN/PPPoE/VLAN、足夠網路埠，以及 OpenWrt 真能驅動的 Wi-Fi。
+2. **它要跑 Docker/NAS/Home Assistant 嗎？**  
+   那 RAM、儲存、USB 與功耗比 Wi-Fi 速率更重要。
+3. **刷壞了能救嗎？**  
+   優先選有 U-Boot/序列埠、有原廠韌體復原路徑、能退貨的裝置。
+
+如果第 3 個問題答不上來，不要拿鎖定的電信商盒子當第一台 OpenWrt 主路由。
+
+## 按類別選，不按「最強型號」
+
+| 類別 | 優勢 | 短板 | 適合的第一件事 |
+|---|---|---|---|
+| x86 小主機/軟路由 | CPU、RAM、Docker、多網路埠 2.5G、PVE/VM | 無 Wi-Fi；待機功耗高；要另配 AP | 路由 + Docker + 實驗 |
+| Wi-Fi 6/7 硬路由 | Wi-Fi 一體、低功耗、省空間 | RAM/NAND 小、閉源 Wi-Fi 驅動、版本鎖 | 小戶型主路由 |
+| N1/電視盒子 | 便宜、USB、Docker/HA/NAS | 1G、無 Wi-Fi、I/O 弱、核心支援老 | 旁路、電視、輕 NAS |
+| K2P/老硬路由 | 很便宜、基礎路由穩定 | Wi-Fi 5、RAM/NAND 小、驅動老 | 備用路由、基礎 AP |
+| 電信商 ONT/CPE/FTTR | 整合線路/CPE，有時帶 2.5G | 鎖 bootloader、雲控、地區韌體 | 除非已知，否則只當 ONT/CPE |
+| 專用 AP/mesh | 覆蓋與漫遊 | 最好要有有線回程 | 全屋 Wi-Fi |
+
+## 候選類別（不是排名）
+
+這些是**類別與範例型號**，不是購買排名。必須核對具體版本。
+
+| 範例 | 典型用途 | 買前核對 |
+|---|---|---|
+| x86 N100/J4125，4×2.5G | 主路由 + Docker/實驗 | 網路晶片、待機功耗、SATA/NVMe、風扇噪音 |
+| GL.iNet MT6000 / 香蕉派 R3 級 | 帶 2.5G 的主路由 | 官方 OpenWrt 支援、Wi-Fi 驅動、價格 |
+| 小米 AX3000T / 紅米 AX3000 級 | Wi-Fi 6 主路由 | 硬體版本、1G/2.5G 網路埠、刷機方法 |
+| CMCC RAX3000M 級 | 便宜 Wi-Fi 6 + 2.5G | 電信商版本、U-Boot、閉源驅動、RAM/NAND |
+| 斐訊 N1 | 旁路/電視/輕 NAS | 只有 1G、USB 2.0、無 Wi-Fi、啟動方式 |
+| 斐訊 K2P | 備用/基礎 AP | Wi-Fi 5、Flash/RAM 小、驅動老 |
+| TP-Link XDR/7DR 級 | Wi-Fi 6/7 主路由 | 地區版本、bootloader 鎖、OpenWrt 狀態 |
+| 華為/中興電信商 ONT/CPE | 繼續當 ONT/CPE | 電信商鎖、雲控、是否有 OpenWrt 路徑 |
+
+不要只搜「N100」或「AX3000」這種泛型號；網路晶片、Wi-Fi 晶片、硬體版本與 bootloader 才決定 OpenWrt 能不能用。
+
+## 按任務匹配
+
+| 任務 | 優先 | 避免 |
+|---|---|---|
+| 1G 主路由 + Wi-Fi | 有已知 OpenWrt 支援的 Wi-Fi 6 硬路由 | 未知電信商盒子 |
+| 2.5G WAN + Docker + AdGuard | 帶 2.5G 網路晶片與 SSD 的 x86 | 只有 1G 的 N1 |
+| 給少量裝置做旁路 | N1、x86 或閒置硬路由 | 為了 DNS 再買一台 Wi-Fi 路由 |
+| 全屋 Wi-Fi | 有線回程的 AP/mesh | 一台路由放角落 |
+| 電視/輕 NAS/HA | N1 或帶 USB/儲存的小 x86 | 16 MB Flash 的路由 |
+| 學習/實驗 | x86 VM 或閒置裝置 | 拿生產主路由當唯一實驗機 |
+
+## 購買前核查
+
+<Step where="client" title="付款前核對具體裝置" expected="你知道版本、支援狀態、復原路徑與退貨政策。">
+
+- 具體型號與**硬體版本**（看標籤照片）；
+- OpenWrt Table of Hardware 條目；官方還是社群支援；
+- 安裝方式：廠商 Web、SSH、U-Boot、TTL、編程器？
+- 有沒有原廠韌體可回退？
+- U-Boot/序列埠觸點是否可達；復原流程是否有文件？
+- RAM/NAND、USB 版本、SATA/NVMe、1G/2.5G 網路埠數量；
+- Wi-Fi 晶片與驅動：開源、閉源，還是不支援？
+- 供電：12V 圓孔、USB-C PD、待機瓦數、風扇噪音；
+- 退貨政策與賣家信譽；避開「不退不換」的鎖定裝置。
+
+</Step>
+
+## 常見購買錯誤
+
+- **只看 CPU**：CPU 快但 Wi-Fi 晶片不支援，當主路由就是災難。
+- **2.5G WAN、1G LAN**：LAN 埠成為瓶頸。
+- **電信商鎖定盒子**：便宜，但 bootloader/雲控可能阻止 OpenWrt 或復原。
+- **拿 N1 當 2.5G 主路由**：它只有 1G；適合旁路/電視/輕 NAS，不適合 2.5G 主路由。
+- **「支援 OpenWrt」不看版本**：同型號可能有不同 Flash/Wi-Fi。
+- **沒有復原方案**：第一次刷機沒有 U-Boot/序列埠/原廠韌體就是賭博。
+- **Flash 太小**：16 MB ROM 放不下完整 Docker/HA。
+
+## 證據狀態
+
+- 這是 **E1**：本頁沒有購買或實測任何實體裝置。
+- x86 有早期 **E2** 的 VM 安裝/升級證據，但不代表某台小主機的網路晶片/Wi-Fi。
+- Wi-Fi 吞吐、NAT 效能、待機功耗與散熱需要 **E3** 在具體裝置上驗證。
+- 沒有獨立審閱；不提供「最強裝置」結論。
+
+## 下一步
+
+先確定一個任務（主路由、旁路、Docker、AP）與一台裝置；買更多硬體前先跑對應 E2 配方。不要根據論壇熱度組 fleet。
+
+<PageSources />

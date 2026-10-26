@@ -1,0 +1,129 @@
+---
+title: "Matriz de dispositivos 2026: x86, routers Wi-Fi, N1 y equipos de operador"
+description: Elige un dispositivo OpenWrt por tarea, puertos, Wi-Fi, almacenamiento, riesgo de flasheo y recuperación, no solo por CPU. Incluye lista de comprobación previa.
+pageType: overview
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Investigación de especificaciones y soporte; sin compra ni prueba física. Solo E2 de VM x86 en laboratorios anteriores'
+testRecipe: 'tests/recipes/device-matrix.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt router recommendation', 'recomendación de router', 'selección de dispositivo openwrt', 'n1 k2p rax3000m', 'x86 vs router wifi']
+symptoms: ['qué router comprar', 'x86 o router wifi', 'N1 como router principal', 'soporte RAX3000M', 'router de operador bloqueado']
+sources:
+  - label: OpenWrt Table of Hardware
+    url: https://openwrt.org/toh/start
+  - label: Instalación x86 de OpenWrt
+    url: https://openwrt.org/docs/guide-user/installation/openwrt_x86
+  - label: Formato de página de dispositivo
+    url: https://openwrt.org/docs/guide-developer/device-page
+  - label: Dispositivos soportados
+    url: https://openwrt.org/docs/guide-user/installation/installation
+sourceHash: '131b275db1b9eee4'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="Selección de dispositivo (investigación, no prueba de compra)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Investigación de especificaciones y soporte; sin compra ni prueba física. Solo E2 de VM x86 en laboratorios anteriores"
+  recipe="tests/recipes/device-matrix.md"
+  result="E1: criterios, categorías, comprobaciones previas y compromisos documentados; ningún dispositivo se marca como verificado ni «el mejor»"
+  date="2026-10-26"
+/>
+
+> **Estado**: página de investigación E1. Precios, revisiones y soporte de OpenWrt cambian. Verifica el modelo/revisión exactos en la Table of Hardware y con el fabricante antes de comprar. No se recomienda una compra concreta.
+
+## Tres preguntas primero
+
+1. **¿Será el router principal?**  
+   Necesita WAN/PPPoE/VLAN funcional, puertos suficientes y Wi-Fi que OpenWrt realmente controle.
+2. **¿Ejecutará Docker/NAS/Home Assistant?**  
+   RAM, almacenamiento, USB y consumo importan más que los streams Wi-Fi.
+3. **¿Puedes recuperarlo?**  
+   Prefiere U-Boot/consola serie, firmware original y opción de devolución.
+
+Si la respuesta a (3) es «ni idea», no compres una caja de operador bloqueada como primer router OpenWrt.
+
+## Categorías, no «mejores modelos»
+
+| Categoría | Ventaja | Límite | Primer trabajo |
+|---|---|---|---|
+| Mini PC x86 / router software | CPU, RAM, Docker, varios 2.5G, PVE/VM | sin Wi-Fi; más consumo; necesita AP | router + Docker + laboratorio |
+| Router Wi-Fi 6/7 | Wi-Fi integrado, bajo consumo, un equipo | poca RAM/NAND, drivers cerrados, revisión bloqueada | router principal de piso |
+| N1 / TV box | barato, USB, Docker/HA/NAS | 1G, sin Wi-Fi, E/S débil, kernel antiguo | bypass, TV, NAS ligero |
+| K2P / router viejo | muy barato, routing básico estable | Wi-Fi 5, poca RAM/NAND, drivers viejos | router de respaldo, AP básico |
+| ONT/CPE/FTTR de operador | línea/CPE integrado, a veces 2.5G | bootloader bloqueado, nube, firmware regional | mantener como ONT/CPE salvo que se conozca |
+| AP/mesh dedicado | cobertura y roaming | mejor con backhaul cableado | Wi-Fi de toda la casa |
+
+## Candidatos para investigar
+
+Son **categorías con ejemplos**, no un ranking. Comprueba la revisión exacta.
+
+| Ejemplo | Uso típico | Verificar antes |
+|---|---|---|
+| x86 N100/J4125, 4×2.5G | router + Docker/laboratorio | chip NIC, consumo en reposo, SATA/NVMe, ruido |
+| GL.iNet MT6000 / Banana Pi R3 | router con 2.5G | soporte oficial, driver Wi-Fi, precio |
+| Xiaomi AX3000T / Redmi AX3000 | router Wi-Fi 6 | revisión, puertos 1G/2.5G, método de flasheo |
+| CMCC RAX3000M | Wi-Fi 6 + 2.5G barato | variante de operador, U-Boot, drivers cerrados, RAM/NAND |
+| Phicomm N1 | bypass/TV/NAS ligero | solo 1G, USB 2.0, sin Wi-Fi, método de arranque |
+| Phicomm K2P | respaldo/AP básico | Wi-Fi 5, poca flash/RAM, drivers viejos |
+| TP-Link XDR/7DR | router Wi-Fi 6/7 | revisión regional, bloqueo de bootloader, estado OpenWrt |
+| ONT/CPE Huawei/ZTE | mantener como ONT/CPE | bloqueo de operador, nube, ruta OpenWrt |
+
+No compres «N100» o «AX3000» como nombre genérico; el chip NIC, el chip Wi-Fi, la revisión y el bootloader deciden si OpenWrt funciona.
+
+## Elegir por tarea
+
+| Tarea | Preferir | Evitar |
+|---|---|---|
+| Router principal 1G + Wi-Fi | router Wi-Fi 6 con soporte conocido | caja de operador desconocida |
+| WAN 2.5G + Docker + AdGuard | x86 con NIC 2.5G y SSD | N1 solo 1G |
+| Bypass para pocos clientes | N1, x86 o router de repuesto | comprar otro router Wi-Fi solo para DNS |
+| Wi-Fi en toda la casa | AP/mesh con backhaul Ethernet | un router en una esquina |
+| TV / NAS ligero / HA | N1 o x86 pequeño con USB | router con 16 MB flash |
+| Aprendizaje | VM x86 o equipo de repuesto | router de producción como único laboratorio |
+
+## Lista previa a la compra
+
+<Step where="client" title="Verifica el dispositivo exacto antes de pagar" expected="Conoces revisión, soporte, recuperación y devolución.">
+
+- Modelo y **revisión de hardware** exactos (foto de la etiqueta).
+- Entrada en la Table of Hardware; soporte oficial o comunitario.
+- Método de instalación: web del fabricante, SSH, U-Boot, TTL, programador.
+- ¿Firmware original disponible para volver?
+- ¿Puntos U-Boot/serie accesibles? ¿Recuperación documentada?
+- RAM/NAND, USB, SATA/NVMe, cantidad de puertos 1G/2.5G.
+- Chip Wi-Fi y driver: abierto, cerrado o no soportado.
+- Alimentación: 12 V, USB-C PD, vatios en reposo, ruido.
+- Política de devolución y reputación; evita equipos bloqueados sin devolución.
+
+</Step>
+
+## Errores comunes
+
+- **Comprar solo por CPU**: CPU rápida con Wi-Fi no soportado es mal router principal.
+- **WAN 2.5G, LAN 1G**: los puertos LAN son el cuello.
+- **Cajas de operador bloqueadas**: baratas, pero el bootloader/nube puede impedir OpenWrt o recuperación.
+- **N1 como router 2.5G**: es 1G; sirve para bypass/TV/NAS ligero.
+- **«Soporta OpenWrt» sin revisión**: el mismo modelo puede cambiar flash/Wi-Fi.
+- **Sin plan de recuperación**: primer flasheo sin U-Boot/serie/firmware original es apostar.
+- **Flash diminuta**: 16 MB no aloja Docker/HA completo.
+
+## Estado de evidencia
+
+- Esto es **E1**: no se compró ni probó ningún dispositivo físico para esta página.
+- x86 tiene **E2** previo de VM para instalación/actualización, no para la NIC/Wi-Fi de un mini PC concreto.
+- Rendimiento Wi-Fi, NAT, consumo y temperatura requieren **E3** en el equipo exacto.
+- Sin revisor independiente; no hay afirmación de «mejor dispositivo».
+
+## Siguiente paso
+
+Elige una tarea (router principal, bypass, Docker, AP) y un dispositivo; ejecuta la receta E2 correspondiente antes de comprar más hardware. No montes una flota por hype del foro.
+
+<PageSources />

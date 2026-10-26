@@ -1,0 +1,128 @@
+---
+title: 2026 设备选择矩阵：x86、硬路由、N1 与运营商盒子
+description: 按用途、网口、Wi-Fi、存储、刷机风险和恢复路径选 OpenWrt 设备，而不是只看 CPU。包含购买前核查清单和常见取舍。
+pageType: overview
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: '规格与支持状态调研；没有真机购买测试；x86 仅有早期 VM E2'
+testRecipe: 'tests/recipes/device-matrix.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt router recommendation', '软路由推荐', 'openwrt 设备选择', 'n1 k2p rax3000m', 'x86 vs hard router']
+symptoms: ['该买什么路由器', 'x86 还是硬路由', 'N1 做主路由', 'RAX3000M 支持', '运营商路由器锁']
+sources:
+  - label: OpenWrt Table of Hardware
+    url: https://openwrt.org/toh/start
+  - label: OpenWrt x86 安装
+    url: https://openwrt.org/docs/guide-user/installation/openwrt_x86
+  - label: OpenWrt 设备页格式
+    url: https://openwrt.org/docs/guide-developer/device-page
+  - label: OpenWrt 支持设备
+    url: https://openwrt.org/docs/guide-user/installation/installation
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="设备选择（调研，不是购买实测）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="规格与支持状态调研；没有真机购买测试；x86 仅有早期 VM E2"
+  recipe="tests/recipes/device-matrix.md"
+  result="E1：选型标准、候选类别、购买前核查和取舍已整理；没有设备被标为已验证或“最强”"
+  date="2026-10-26"
+/>
+
+> **状态**：E1 调研页。价格、硬件版本和 OpenWrt 支持会变。购买前必须用 OpenWrt Table of Hardware 和厂商资料核对具体型号/版本。本页不推荐具体购买。
+
+## 先问三个问题
+
+1. **它要当主路由吗？**  
+   那就要有可用的 WAN/PPPoE/VLAN、足够网口，以及 OpenWrt 真能驱动的 Wi-Fi。
+2. **它要跑 Docker/NAS/Home Assistant 吗？**  
+   那 RAM、存储、USB 和功耗比 Wi-Fi 速率更重要。
+3. **刷坏了能救吗？**  
+   优先选有 U-Boot/串口、有原厂固件恢复路径、能退货的设备。
+
+如果第 3 个问题答不上来，不要拿锁定的运营商盒子当第一台 OpenWrt 主路由。
+
+## 按类别选，不按“最强型号”
+
+| 类别 | 优势 | 短板 | 适合的第一件事 |
+|---|---|---|---|
+| x86 小主机/软路由 | CPU、RAM、Docker、多网口 2.5G、PVE/VM | 无 Wi-Fi；待机功耗高；要另配 AP | 路由 + Docker + 实验 |
+| Wi-Fi 6/7 硬路由 | Wi-Fi 一体、低功耗、省空间 | RAM/NAND 小、闭源 Wi-Fi 驱动、版本锁 | 小户型主路由 |
+| N1/电视盒子 | 便宜、USB、Docker/HA/NAS | 1G、无 Wi-Fi、I/O 弱、内核支持老 | 旁路、电视、轻 NAS |
+| K2P/老硬路由 | 很便宜、基础路由稳定 | Wi-Fi 5、RAM/NAND 小、驱动老 | 备用路由、基础 AP |
+| 运营商 ONT/CPE/FTTR | 集成线路/CPE，有时带 2.5G | 锁 bootloader、云控、地区固件 | 除非已知，否则只当 ONT/CPE |
+| 专用 AP/mesh | 覆盖和漫游 | 最好要有线回程 | 全屋 Wi-Fi |
+
+## 候选类别（不是排名）
+
+这些是**类别和示例型号**，不是购买排名。必须核对具体版本。
+
+| 示例 | 典型用途 | 买前核对 |
+|---|---|---|
+| x86 N100/J4125，4×2.5G | 主路由 + Docker/实验 | 网卡芯片、待机功耗、SATA/NVMe、风扇噪音 |
+| GL.iNet MT6000 / 香蕉派 R3 级 | 带 2.5G 的主路由 | 官方 OpenWrt 支持、Wi-Fi 驱动、价格 |
+| 小米 AX3000T / 红米 AX3000 级 | Wi-Fi 6 主路由 | 硬件版本、1G/2.5G 网口、刷机方法 |
+| CMCC RAX3000M 级 | 便宜 Wi-Fi 6 + 2.5G | 运营商版本、U-Boot、闭源驱动、RAM/NAND |
+| 斐讯 N1 | 旁路/电视/轻 NAS | 只有 1G、USB 2.0、无 Wi-Fi、启动方式 |
+| 斐讯 K2P | 备用/基础 AP | Wi-Fi 5、Flash/RAM 小、驱动老 |
+| TP-Link XDR/7DR 级 | Wi-Fi 6/7 主路由 | 地区版本、bootloader 锁、OpenWrt 状态 |
+| 华为/中兴运营商 ONT/CPE | 继续当 ONT/CPE | 运营商锁、云控、是否有 OpenWrt 路径 |
+
+不要只搜“N100”或“AX3000”这种泛型号；网卡、Wi-Fi 芯片、硬件版本和 bootloader 才决定 OpenWrt 能不能用。
+
+## 按任务匹配
+
+| 任务 | 优先 | 避免 |
+|---|---|---|
+| 1G 主路由 + Wi-Fi | 有已知 OpenWrt 支持的 Wi-Fi 6 硬路由 | 未知运营商盒子 |
+| 2.5G WAN + Docker + AdGuard | 带 2.5G 网卡和 SSD 的 x86 | 只有 1G 的 N1 |
+| 给少量设备做旁路 | N1、x86 或闲置硬路由 | 为了 DNS 再买一台 Wi-Fi 路由 |
+| 全屋 Wi-Fi | 有线回程的 AP/mesh | 一台路由放角落 |
+| 电视/轻 NAS/HA | N1 或带 USB/存储的小 x86 | 16 MB Flash 的路由 |
+| 学习/实验 | x86 VM 或闲置设备 | 拿生产主路由当唯一实验机 |
+
+## 购买前核查
+
+<Step where="client" title="付款前核对具体设备" expected="你知道版本、支持状态、恢复路径和退货政策。">
+
+- 具体型号和**硬件版本**（看标签照片）；
+- OpenWrt Table of Hardware 条目；官方还是社区支持；
+- 安装方式：厂商 Web、SSH、U-Boot、TTL、编程器？
+- 有没有原厂固件可回退？
+- U-Boot/串口触点是否可达；恢复流程是否有文档？
+- RAM/NAND、USB 版本、SATA/NVMe、1G/2.5G 网口数量；
+- Wi-Fi 芯片和驱动：开源、闭源，还是不支持？
+- 供电：12V 圆口、USB-C PD、待机瓦数、风扇噪音；
+- 退货政策和卖家信誉；避开“不退不换”的锁定设备。
+
+</Step>
+
+## 常见购买错误
+
+- **只看 CPU**：CPU 快但 Wi-Fi 芯片不支持，当主路由就是灾难。
+- **2.5G WAN、1G LAN**：LAN 口成为瓶颈。
+- **运营商锁定盒子**：便宜，但 bootloader/云控可能阻止 OpenWrt 或恢复。
+- **拿 N1 当 2.5G 主路由**：它只有 1G；适合旁路/电视/轻 NAS，不适合 2.5G 主路由。
+- **“支持 OpenWrt”不看版本**：同型号可能有不同 Flash/Wi-Fi。
+- **没有恢复方案**：第一次刷机没有 U-Boot/串口/原厂固件就是赌博。
+- **Flash 太小**：16 MB ROM 放不下完整 Docker/HA。
+
+## 证据状态
+
+- 这是 **E1**：本页没有购买或实测任何物理设备。
+- x86 有早期 **E2** 的 VM 安装/升级证据，但不代表某台小主机的网卡/Wi-Fi。
+- Wi-Fi 吞吐、NAT 性能、待机功耗和散热需要 **E3** 在具体设备上验证。
+- 没有独立评审；不提供“最强设备”结论。
+
+## 下一步
+
+先确定一个任务（主路由、旁路、Docker、AP）和一台设备；买更多硬件前先跑对应 E2 配方。不要根据论坛热度组 fleet。
+
+<PageSources />

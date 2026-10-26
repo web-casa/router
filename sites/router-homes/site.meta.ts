@@ -77,6 +77,11 @@ const meta = {
           translations: { ja: 'x86 イメージ', 'zh-CN': 'x86 镜像选择', 'zh-Hant': 'x86 映像檔選擇', es: 'Imagen x86', de: 'x86-Image', fr: 'Image x86' },
           slug: 'getting-started/x86-image',
         },
+        {
+          label: 'Device matrix',
+          translations: { ja: 'デバイス選択', 'zh-CN': '设备选择', 'zh-Hant': '裝置選擇', es: 'Selección de dispositivo', de: 'Geräteauswahl', fr: 'Choix d’appareil' },
+          slug: 'getting-started/device-matrix',
+        },
       ],
     },
     {
