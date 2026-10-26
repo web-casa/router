@@ -5,7 +5,7 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss verified same-version; DNS/HTTP/SSH OK'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss and same-version SQM reinstall verified; OpenClash/cross-version rebuild not; DNS/HTTP/SSH OK'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt upgrade', 'sysupgrade keep config', 'openwrt packages gone after upgrade', 'openwrt firmware upgrade']
@@ -182,6 +182,7 @@ This lab used snapshot `pre-019`; after recording results it was rolled back to 
 - Before: 239 packages; `sqm-scripts`, `luci-app-sqm`, `luci-app-openclash` installed; LAN `.2`, DHCP ignore.
 - After `sysupgrade -v /tmp/openwrt.img`: device rebooted; LAN `.2` and DHCP ignore kept; HTTP 200, SSH and DNS worked.
 - Packages: 239 → 182; SQM/OpenClash were lost.
+- Rebuild check (same-version): removed and reinstalled `sqm-scripts` + `luci-app-sqm`; menu files, `/etc/init.d/sqm`, and `/etc/config/sqm` returned/remained. OpenClash was not reinstalled.
 - Snapshot `pre-019` was rolled back after the test.
 
 ### Cross-version, VM 202
@@ -191,7 +192,7 @@ This lab used snapshot `pre-019`; after recording results it was rolled back to 
 - `sysupgrade -v` printed `Image metadata not present` but proceeded; SSH closed; VM rebooted.
 - After: 25.12.6 x86/64; hostname, LAN `.2`, DHCP ignore kept; HTTP 200, SSH and `nslookup` worked; `apk` package count 182.
 - Package reinstall was not completed; the temporary VM was destroyed after recording, not rolled back from a snapshot.
-- Not tested: SQM/OpenClash reinstall verification, real Wi-Fi/PPPoE, power-loss recovery.
+- Not tested: OpenClash reinstall, cross-version plugin reinstall, real Wi-Fi/PPPoE, power-loss recovery.
 
 ## Sources and review
 
@@ -203,7 +204,7 @@ This lab used snapshot `pre-019`; after recording results it was rolled back to 
   status="partial"
   environment="OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss verified same-version; DNS/HTTP/SSH OK"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial: same-version and 24.10.4→25.12.6 both booted; hostname/LAN/DHCP kept; HTTP/SSH/DNS passed; same-version packages 239→182 with SQM/OpenClash lost; cross-version packages 191→182; plugin rebuild not completed"
+  result="E2 partial: same-version and 24.10.4→25.12.6 both booted; hostname/LAN/DHCP kept; HTTP/SSH/DNS passed; same-version packages 239→182 with SQM/OpenClash lost; SQM reinstall restored menu/service/config; cross-version packages 191→182; OpenClash/cross-version plugin rebuild not completed"
   date="2026-10-26"
 />
 

@@ -5,7 +5,7 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失は同一バージョンで確認；DNS/HTTP/SSH正常'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失と同一バージョン再インストールを確認；OpenClash/バージョン間は未；DNS/HTTP/SSH正常'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt アップグレード', 'openwrt ファームウェア 更新', 'sysupgrade 設定 維持', 'openwrt アップグレード パッケージ 消えた', 'openwrt ファームウェア アップグレード']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/installation/attended.sysupgrade
   - label: OpenWrt パッケージマネージャー
     url: https://openwrt.org/docs/guide-user/additional-software/apk
-sourceHash: '23b2681b876fc56d'
+sourceHash: '47bc9949ba950fac'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -181,6 +181,7 @@ apk add sqm-scripts luci-app-sqm
 - 前：239パッケージ。`sqm-scripts`、`luci-app-sqm`、`luci-app-openclash` をインストール済み。LAN `.2`、DHCP ignore。
 - `sysupgrade -v` 後に再起動。LAN `.2`、DHCP ignoreを維持。HTTP 200、SSH、DNS正常。
 - パッケージは239→182。SQM/OpenClashは消失。テスト後にスナップショット `pre-019` をロールバック。
+- 再インストール検証（同一バージョン）: `sqm-scripts` + `luci-app-sqm` を削除して再インストール。メニュー、`/etc/init.d/sqm`、`/etc/config/sqm` が復元/維持された。OpenClashは未再インストール。
 
 ### バージョン間、VM 202
 
@@ -189,7 +190,7 @@ apk add sqm-scripts luci-app-sqm
 - `sysupgrade -v` は `Image metadata not present` を表示したが続行。SSHが切断され、VMが再起動。
 - 後：25.12.6 x86/64。hostname、LAN `.2`、DHCP ignoreを維持。HTTP 200、SSH、`nslookup` 正常。`apk` のパッケージ数は182。
 - プラグイン再インストールは未完了。記録後に一時VMを破棄し、スナップショット復元はなし。
-- 未テスト：SQM/OpenClash再インストール、実機Wi-Fi/PPPoE、停電復旧。
+- 未テスト：OpenClash再インストール、バージョン間プラグイン再インストール、実機Wi-Fi/PPPoE、停電復旧。
 
 - レシピ：`tests/recipes/firmware-upgrade-25.12.md`。
 
@@ -201,9 +202,9 @@ apk add sqm-scripts luci-app-sqm
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失は同一バージョンで確認；DNS/HTTP/SSH正常"
+  environment="OpenWrt 25.12.6 x86 VM 200（同一バージョン）と VM 202（24.10.4→25.12.6 バージョン間）；設定維持；パッケージ239→182（同一）/191→182（バージョン間）；SQM消失と同一バージョン再インストールを確認；OpenClash/バージョン間は未；DNS/HTTP/SSH正常"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial: 同一バージョンと24.10.4→25.12.6の両方が起動。hostname/LAN/DHCPを維持し、HTTP/SSH/DNS成功。同一バージョンは239→182でSQM/OpenClash消失、バージョン間は191→182。プラグイン再インストールは未完了"
+  result="E2 partial: 同一バージョンと24.10.4→25.12.6の両方が起動。hostname/LAN/DHCPを維持し、HTTP/SSH/DNS成功。同一バージョンは239→182でSQM/OpenClash消失、SQM再インストールでメニュー/サービス/設定を復元。バージョン間は191→182。OpenClash/バージョン間は未完了"
   date="2026-10-26"
 />
 

@@ -5,7 +5,7 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust in gleicher Version bestätigt; DNS/HTTP/SSH OK'
+testEnvironment: 'OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust und -Neuinstallation in gleicher Version bestätigt; OpenClash/übergreifend nicht; DNS/HTTP/SSH OK'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt upgrade', 'sysupgrade konfiguration behalten', 'openwrt pakete weg nach upgrade', 'openwrt firmware aktualisieren', 'openwrt firmware upgrade']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/installation/attended.sysupgrade
   - label: OpenWrt-Paketmanager
     url: https://openwrt.org/docs/guide-user/additional-software/apk
-sourceHash: '23b2681b876fc56d'
+sourceHash: '47bc9949ba950fac'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -181,6 +181,7 @@ Dieses Labor verwendete den Snapshot `pre-019`; nach der Aufzeichnung der Ergebn
 - Vorher: 239 Pakete; `sqm-scripts`, `luci-app-sqm`, `luci-app-openclash` installiert; LAN `.2`, DHCP ignore.
 - Nach `sysupgrade -v`: Neustart; LAN `.2` und DHCP ignore behalten; HTTP 200, SSH und DNS OK.
 - Pakete: 239→182; SQM/OpenClash verloren; Snapshot `pre-019` nach dem Test zurückgerollt.
+- Neuinstallation (gleiche Version): `sqm-scripts` + `luci-app-sqm` entfernt und neu installiert; Menü, `/etc/init.d/sqm` und `/etc/config/sqm` wieder/erhalten. OpenClash nicht neu installiert.
 
 ### Versionsübergreifend, VM 202
 
@@ -189,7 +190,7 @@ Dieses Labor verwendete den Snapshot `pre-019`; nach der Aufzeichnung der Ergebn
 - `sysupgrade -v` meldete `Image metadata not present`, fuhr aber fort; SSH wurde geschlossen; VM startete neu.
 - Danach: 25.12.6 x86/64; Hostname, LAN `.2`, DHCP ignore behalten; HTTP 200, SSH und `nslookup` OK; `apk` zählt 182 Pakete.
 - Plugin-Neuinstallation nicht abgeschlossen; temporäre VM nach der Aufzeichnung zerstört, kein Snapshot-Rollback.
-- Nicht getestet: SQM/OpenClash-Neuinstallation, echtes WLAN/PPPoE, Stromausfall-Recovery.
+- Nicht getestet: OpenClash-Neuinstallation, Plugin-Neuinstallation zwischen Versionen, echtes WLAN/PPPoE, Stromausfall.
 
 - Recipe: `tests/recipes/firmware-upgrade-25.12.md`.
 
@@ -201,9 +202,9 @@ Dieses Labor verwendete den Snapshot `pre-019`; nach der Aufzeichnung der Ergebn
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust in gleicher Version bestätigt; DNS/HTTP/SSH OK"
+  environment="OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust und SQM-Neuinstallation in gleicher Version bestätigt; OpenClash/übergreifend nicht; DNS/HTTP/SSH OK"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 teilweise: gleiche Version und 24.10.4→25.12.6 starteten; hostname/LAN/DHCP behalten; HTTP/SSH/DNS bestanden; gleiche Version 239→182 mit SQM/OpenClash verloren; übergreifend 191→182; Plugin-Neuinstallation nicht abgeschlossen"
+  result="E2 teilweise: gleiche Version und 24.10.4→25.12.6 starteten; hostname/LAN/DHCP behalten; HTTP/SSH/DNS bestanden; gleiche Version 239→182 mit SQM/OpenClash verloren; SQM-Neuinstallation stellte Menü/Dienst/Konfiguration wieder her; übergreifend 191→182; OpenClash/übergreifend nicht abgeschlossen"
   date="2026-10-26"
 />
 

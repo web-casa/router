@@ -5,7 +5,7 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同版本）與 VM 202（24.10.4→25.12.6 跨版本）；設定保留；套件 239→182（同版本）/191→182（跨版本）；SQM 遺失已由同版本驗證；DNS/HTTP/SSH 正常'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同版本）與 VM 202（24.10.4→25.12.6 跨版本）；設定保留；套件 239→182（同版本）/191→182（跨版本）；SQM 遺失與同版本重裝已驗證；OpenClash/跨版本未；DNS/HTTP/SSH 正常'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt 升級', 'sysupgrade 保留設定', 'openwrt 升級後套件不見', 'openwrt 韌體升級']
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/installation/attended.sysupgrade
   - label: OpenWrt 套件管理員
     url: https://openwrt.org/docs/guide-user/additional-software/apk
-sourceHash: '23b2681b876fc56d'
+sourceHash: '47bc9949ba950fac'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -181,6 +181,7 @@ apk add sqm-scripts luci-app-sqm
 - 升級前：239 個套件；`sqm-scripts`、`luci-app-sqm`、`luci-app-openclash` 已安裝；LAN `.2`、DHCP ignore。
 - `sysupgrade -v` 後重啟；LAN `.2`、DHCP ignore 保留；HTTP 200、SSH、DNS 正常。
 - 套件 239→182；SQM/OpenClash 遺失；測試後快照 `pre-019` 已還原。
+- 重裝驗證（同版本）：卸載並重裝 `sqm-scripts` + `luci-app-sqm`；選單檔、`/etc/init.d/sqm` 與 `/etc/config/sqm` 恢復/保留。OpenClash 未重裝。
 
 ### 跨版本，VM 202
 
@@ -189,7 +190,7 @@ apk add sqm-scripts luci-app-sqm
 - `sysupgrade -v` 顯示 `Image metadata not present`，但繼續執行；SSH 中斷，VM 重啟。
 - 升級後：25.12.6 x86/64；hostname、LAN `.2`、DHCP ignore 保留；HTTP 200、SSH、`nslookup` 正常；`apk` 套件數 182。
 - 未做外掛重裝；臨時 VM 記錄後銷毀，沒有快照還原。
-- 未測：SQM/OpenClash 重裝、實體 Wi-Fi/PPPoE、斷電恢復。
+- 未測：OpenClash 重裝、跨版本外掛重裝、實體 Wi-Fi/PPPoE、斷電恢復。
 
 - 配方：`tests/recipes/firmware-upgrade-25.12.md`。
 
@@ -201,9 +202,9 @@ apk add sqm-scripts luci-app-sqm
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200（同版本）與 VM 202（24.10.4→25.12.6 跨版本）；設定保留；套件 239→182（同版本）/191→182（跨版本）；SQM 遺失已由同版本驗證；DNS/HTTP/SSH 正常"
+  environment="OpenWrt 25.12.6 x86 VM 200（同版本）與 VM 202（24.10.4→25.12.6 跨版本）；設定保留；套件 239→182（同版本）/191→182（跨版本）；SQM 遺失與同版本 SQM 重裝已驗證；OpenClash/跨版本重裝未完成；DNS/HTTP/SSH 正常"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 部分驗證：同版本與 24.10.4→25.12.6 均啟動；hostname/LAN/DHCP 保留；HTTP/SSH/DNS 通過；同版本套件 239→182、SQM/OpenClash 遺失；跨版本套件 191→182；外掛重裝未完成"
+  result="E2 部分驗證：同版本與 24.10.4→25.12.6 均啟動；hostname/LAN/DHCP 保留；HTTP/SSH/DNS 通過；同版本套件 239→182、SQM/OpenClash 遺失；SQM 重裝恢復選單/服務/設定；跨版本套件 191→182；OpenClash/跨版本外掛重裝未完成"
   date="2026-10-26"
 />
 

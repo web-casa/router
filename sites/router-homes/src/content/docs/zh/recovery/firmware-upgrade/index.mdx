@@ -5,7 +5,7 @@ pageType: recovery
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同版本）与 VM 202（24.10.4→25.12.6 跨版本）；配置保留；包 239→182（同版本）/191→182（跨版本）；SQM 丢失已由同版本验证；DNS/HTTP/SSH 正常'
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200（同版本）与 VM 202（24.10.4→25.12.6 跨版本）；配置保留；包 239→182（同版本）/191→182（跨版本）；SQM 丢失与同版本重装已验证；OpenClash/跨版本未；DNS/HTTP/SSH 正常'
 testRecipe: 'tests/recipes/firmware-upgrade-25.12.md'
 lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt 升级', 'sysupgrade 保留配置', 'openwrt 升级后插件没了', 'openwrt 固件升级']
@@ -180,6 +180,7 @@ apk add sqm-scripts luci-app-sqm
 - 升级前：239 个包；`sqm-scripts`、`luci-app-sqm`、`luci-app-openclash` 已安装；LAN `.2`、DHCP ignore。
 - `sysupgrade -v` 后重启；LAN `.2`、DHCP ignore 保留；HTTP 200、SSH、DNS 正常。
 - 包 239→182；SQM/OpenClash 丢失；测试后快照 `pre-019` 已回滚。
+- 重装验证（同版本）：卸载并重装 `sqm-scripts` + `luci-app-sqm`；菜单文件、`/etc/init.d/sqm` 和 `/etc/config/sqm` 恢复/保留。OpenClash 未重装。
 
 ### 跨版本，VM 202
 
@@ -188,7 +189,7 @@ apk add sqm-scripts luci-app-sqm
 - `sysupgrade -v` 提示 `Image metadata not present`，但继续执行；SSH 断开，VM 重启。
 - 升级后：25.12.6 x86/64；hostname、LAN `.2`、DHCP ignore 保留；HTTP 200、SSH、`nslookup` 正常；`apk` 包数 182。
 - 未做插件重装；临时 VM 记录后销毁，没有快照回滚。
-- 未测：SQM/OpenClash 重装、真实 Wi-Fi/PPPoE、断电恢复。
+- 未测：OpenClash 重装、跨版本插件重装、真实 Wi-Fi/PPPoE、断电恢复。
 
 - 配方：`tests/recipes/firmware-upgrade-25.12.md`。
 
@@ -200,9 +201,9 @@ apk add sqm-scripts luci-app-sqm
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200（同版本）与 VM 202（24.10.4→25.12.6 跨版本）；配置保留；包 239→182（同版本）/191→182（跨版本）；SQM 丢失已由同版本验证；DNS/HTTP/SSH 正常"
+  environment="OpenWrt 25.12.6 x86 VM 200（同版本）与 VM 202（24.10.4→25.12.6 跨版本）；配置保留；包 239→182（同版本）/191→182（跨版本）；SQM 丢失与同版本 SQM 重装已验证；OpenClash/跨版本重装未完成；DNS/HTTP/SSH 正常"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial：同版本与 24.10.4→25.12.6 均启动；hostname/LAN/DHCP 保留；HTTP/SSH/DNS 通过；同版本包 239→182、SQM/OpenClash 丢失；跨版本包 191→182；插件重装未完成"
+  result="E2 partial：同版本与 24.10.4→25.12.6 均启动；hostname/LAN/DHCP 保留；HTTP/SSH/DNS 通过；同版本包 239→182、SQM/OpenClash 丢失；SQM 重装恢复菜单/服务/配置；跨版本包 191→182；OpenClash/跨版本插件重装未完成"
   date="2026-10-26"
 />
 

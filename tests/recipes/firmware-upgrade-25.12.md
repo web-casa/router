@@ -36,6 +36,13 @@ sysupgrade -v /tmp/openwrt.img
 
 The SSH session drops during reboot; wait and reconnect. Do not power off.
 
+## Plugin rebuild (same-version)
+
+- Removed and reinstalled `sqm-scripts` + `luci-app-sqm`.
+- Verified `/usr/share/luci/menu.d/luci-app-sqm.json`, `/www/luci-static/resources/view/network/sqm.js`, `/etc/init.d/sqm`, and `/etc/config/sqm` remained/returned.
+- `sqm` service was active with no instances because the test queue was disabled.
+- OpenClash was not reinstalled; cross-version plugin rebuild remains untested.
+
 ## Post-check
 
 ```sh
