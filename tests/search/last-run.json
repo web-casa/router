@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-26T06:30:38.337Z",
-  "base": "http://127.0.0.1:39799",
+  "generatedAt": "2026-10-26T07:36:29.105Z",
+  "base": "http://127.0.0.1:37941",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -116,6 +116,11 @@
           {
             "url": "/zh/network/wan-connectivity/",
             "title": "主路由联网：WAN DHCP 与 PPPoE 分别怎么验证",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/remote-access/ipv6-ddns-cgnat/",
+            "title": "IPv6、DDNS 与 CGNAT：开端口前先诊断远程访问",
             "excerpt": ""
           }
         ]
@@ -1282,8 +1287,8 @@
             "excerpt": ""
           },
           {
-            "url": "/zh-hant/network/bypass-gateway/",
-            "title": "旁路閘道：停用 DHCP、設定用戶端閘道／DNS，以及切換回去",
+            "url": "/zh-hant/software/openclash/",
+            "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
             "excerpt": ""
           }
         ]
@@ -2465,8 +2470,8 @@
             "excerpt": ""
           },
           {
-            "url": "/de/network/bypass-gateway/",
-            "title": "Bypass-Gateway: DHCP deaktivieren, Gateway/DNS der Clients setzen und zurückwechseln",
+            "url": "/de/",
+            "title": "OpenWrt, ohne Ihr Netzwerk zu verlieren",
             "excerpt": ""
           }
         ]
@@ -2602,8 +2607,8 @@
             "excerpt": ""
           },
           {
-            "url": "/de/features/firewall4/",
-            "title": "firewall4: Die nftables-Firewall von OpenWrt und ihre Zonen",
+            "url": "/de/remote-access/ipv6-ddns-cgnat/",
+            "title": "IPv6, DDNS und CGNAT: Fernzugriff diagnostizieren, bevor Ports geöffnet werden",
             "excerpt": ""
           }
         ]

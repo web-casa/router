@@ -1,0 +1,183 @@
+---
+title: IPv6、DDNS 與 CGNAT：開連接埠前先診斷遠端存取
+description: 對比 WAN 位址與公網位址，判斷是否有全域 IPv6 或 CGNAT 跡象，再選擇 DDNS、IPv6、WireGuard 或中繼。包含失敗矩陣與安全邊界。
+pageType: network
+tested: true
+testedVersions: ['25.12.6']
+evidenceLevel: E2
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200；WAN 192.168.50.14/24；公網 IPv4 39.182.91.87；無全域 IPv6，只有 LAN ULA；DDNS 與真實遠端存取未端到端測試'
+testRecipe: 'tests/recipes/ipv6-ddns-cgnat.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt ipv6 ddns', 'openwrt cgnat', 'ddns openwrt', 'no public ip openwrt', 'ipv6 remote access openwrt']
+symptoms: ['WAN 是私網位址', '公網 IP 與 WAN 不一致', '開啟 IPv6 後沒有位址', 'DDNS 更新錯位址', '外網存取不到路由器']
+sources:
+  - label: OpenWrt IPv6 設定
+    url: https://openwrt.org/docs/guide-user/network/ipv6/configuration
+  - label: OpenWrt DDNS
+    url: https://openwrt.org/docs/guide-user/services/ddns/client
+  - label: OpenWrt 防火牆
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+  - label: WireGuard
+    url: https://openwrt.org/docs/guide-user/services/vpn/wireguard
+sourceHash: 'a8e102a460d7aa40'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="PVE VM 200" tested={true} evidence="E2" />
+
+<TestRecord
+  status="partial"
+  environment="OpenWrt 25.12.6 x86 VM 200；WAN 192.168.50.14/24；公網 IPv4 39.182.91.87；無全域 IPv6，只有 LAN ULA；DDNS 與真實遠端存取未端到端測試"
+  recipe="tests/recipes/ipv6-ddns-cgnat.md"
+  result="E2 診斷：WAN 是 RFC1918 且與公網 IPv4 不同；沒有全域 IPv6/前綴，只有 ULA；這是 NAT/CGNAT 跡象，但不能單獨證明 CGNAT。DDNS、IPv6 遠端存取和 WAN WireGuard 仍未測。"
+  date="2026-10-26"
+/>
+
+> **狀態**：位址診斷是 VM 上的 E2；DDNS、IPv6 遠端存取和真實 CGNAT 是 E1。WAN 私網 + 公網 IP 不同只說明路徑裡有 NAT，不一定就是 CGNAT。公網路徑未驗證前，不要承諾「DDNS 一定可用」。
+
+## 第 1 步：對比 WAN、公網和 IPv6
+
+```sh
+ip -4 addr show
+ip route
+ip -6 addr show
+ip -6 route show
+ifstatus wan
+curl -4 -sS https://ifconfig.me
+curl -6 -sS https://ifconfig.co
+```
+
+記錄：
+
+- WAN IPv4 和預設閘道；
+- 外部服務看到的公網 IPv4；
+- 全域 IPv6 位址/前綴（不是 `fe80::` 連結本地，也不是 `fd00::/8` ULA）；
+- `ifstatus wan` 的 `ipv6-address` / `ipv6-prefix`；
+- 路由器是否在另一層 NAT 後面。
+
+本實驗：
+
+```text
+WAN:        192.168.50.14/24 (RFC1918)
+public v4:  39.182.91.87
+IPv6:       無全域位址/前綴；LAN 只有 ULA fd2f:385b:7d0a::/60
+```
+
+這證明路由器在 NAT 後面、沒有可用全域 IPv6。它**不能**單獨證明 CGNAT：上游也可能是普通家庭 NAT。
+
+## 第 2 步：判斷存取路徑
+
+| 觀察 | 可能路徑 | 下一步 |
+|---|---|---|
+| WAN 是公網且等於公網 IP | 直接公網 IPv4 | DDNS + 防火牆/連接埠映射 |
+| WAN 是私網，公網 IP 不同 | NAT（可能是 CGNAT） | 查上游；優先 IPv6 或中繼 |
+| WAN 是 `100.64.0.0/10` | CGNAT 範圍 | 沒有入站 IPv4；用 IPv6/中繼 |
+| 有全域 IPv6 + 委派前綴 | IPv6 路徑 | AAAA DDNS + IPv6 防火牆 |
+| 只有 `fe80::`/ULA | 沒有全域 IPv6 | 中繼或公網 VPS |
+
+不要只憑「公網 IP 不同」就判定 CGNAT。查上游路由器、電信商合約，或做 traceroute/連接埠測試。
+
+## 第 3 步：選擇遠端存取方案
+
+| 方案 | 適用 | 代價/風險 |
+|---|---|---|
+| DDNS + 連接埠映射 | 有公網 IPv4，允許入站 | 服務暴露；防火牆要嚴 |
+| IPv6 + AAAA DDNS | 電信商委派全域前綴，用戶端有 IPv6 | 無 NAT；防火牆必須只放行服務 |
+| 公網 VPS 上的 WireGuard | CGNAT/無入站；VPS 可達 | VPS 成本；中繼頻寬 |
+| Tailscale/ZeroTier 類 overlay | CGNAT；不能連接埠映射 | 依賴第三方協調；要裝用戶端 |
+| 反向隧道 | 只有出站 | 依賴隧道提供方；延遲 |
+
+本站 WireGuard 頁面要求服務端有可達 endpoint；CGNAT 路由器沒有中繼/VPS 時不能當公網服務端。
+
+## 第 4 步：DDNS
+
+安裝用戶端和對應服務商腳本（套件名會變）：
+
+```sh
+apk update
+apk add ddns-scripts ddns-scripts-cloudflare
+```
+
+通用 service 設定：
+
+```sh
+uci set ddns.myddns=service
+uci set ddns.myddns.enabled='1'
+uci set ddns.myddns.service_name='cloudflare.com'
+uci set ddns.myddns.domain='router.example.com'
+uci set ddns.myddns.username='<token-or-user>'
+uci set ddns.myddns.password='<token>'
+uci set ddns.myddns.ip_source='network'
+uci set ddns.myddns.ip_network='wan'
+uci set ddns.myddns.interface='wan'
+uci set ddns.myddns.use_ipv6='0'
+uci commit ddns
+/etc/init.d/ddns enable
+/etc/init.d/ddns restart
+logread -f
+```
+
+注意：
+
+- `ip_source`/`ip_network` 和服務商選項不同，按對應 DDNS 腳本 README 填；
+- 用最小 DNS 權限的 API token，不要用帳號密碼；
+- IPv6 要設 `use_ipv6='1'`，用 `wan_6`/委派前綴；不要發布 ULA；
+- 看服務商「最後更新時間」和 DNS TTL；從外網 `nslookup`；
+- DDNS 只更新名字，不創造公網路徑。
+
+## 第 5 步：IPv6
+
+- 確認 WAN/LAN 有全域位址/前綴；
+- IPv6 防火牆只放行需要的服務；不要開路由器管理介面；
+- 用 AAAA DDNS 指向全域位址，不是 ULA；
+- IPv6 沒有 NAT：放行的連接埠就是直接可達；
+- 重播後前綴可能變，DDNS 要跟目前前綴/位址；
+- 沒有 IPv6 的用戶端不能用純 IPv6 路徑。
+
+## 第 6 步：從外網驗證
+
+從不同網路（不是同一個 LAN）：
+
+```sh
+nslookup router.example.com
+curl -6 -sS http://[2001:db8::1]/
+nc -vz router.example.com 51820
+```
+
+- DNS 可能快取舊位址，等 TTL；
+- 區域網路內成功不能證明入站 NAT/防火牆通過；
+- 公網 IP 是共享/CGNAT 時，DDNS 正確也會入站失敗。
+
+## 失敗對照
+
+| 現象 | 先查 | 常見原因 |
+|---|---|---|
+| DDNS 顯示私網 IP | `ip_source`/介面 | 用了 WAN 而不是公網來源 |
+| DDNS 更新了但存取不到 | 公網路徑、連接埠映射、防火牆 | CGNAT；連接埠沒開；zone 錯 |
+| 沒有 IPv6 位址 | WAN6、前綴委派、電信商 | 無 PD；防火牆；用戶端無 IPv6 |
+| IPv6 本地通、外網不通 | 全域 vs ULA、防火牆 | AAAA 指向 ULA；連接埠被擋 |
+| 重播後位址變了 | DDNS 間隔、前綴 | 記錄過期；TTL |
+| WireGuard 無握手 | endpoint、UDP、防火牆 | CGNAT；連接埠錯；無中繼 |
+
+## E2 實測記錄（2026-10-26）
+
+- VM 200 WAN `192.168.50.14/24`，閘道 `192.168.50.1`（RFC1918）。
+- `ifconfig.me` 公網 IPv4：`39.182.91.87`，與 WAN 不同 → 路徑中有 NAT。
+- 無全域 IPv6/前綴；LAN 只有 ULA `fd2f:385b:7d0a::/60` 和連結本地。
+- `curl -6` 外部服務失敗。
+- 未測：真實 CGNAT、DDNS 服務商更新、IPv6 防火牆/AAAA、WAN WireGuard、外部用戶端。
+- 結論：只做診斷；不聲明遠端存取成功。
+
+## 安全
+
+- 不要把 LuCI/SSH 暴露到公網；
+- 遠端存取用金鑰，不用密碼；
+- 只放行服務連接埠/zone；預設不要 DMZ/UPnP；
+- 公網 IPv6 位址預設可達，必須防火牆攔截；
+- DDNS 憑證是秘密；用最小權限 token 並備份。
+
+<PageSources />

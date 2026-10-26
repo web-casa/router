@@ -32,7 +32,7 @@
 | 6 | Docker on OpenWrt：AdGuard Home、HA、NAS、资源与恢复（平台 E2，2026-10-26） | `software/docker-on-openwrt` 新增 | 高 | 高：VM 可做 E2；E3 需存储/USB | E2；存储/重启 E3 | 53 端口、host 网络、存储/内存限制；R1 | 4–5 天 |
 | 7 | U-Boot / TTL / 编程器 / 分区备份：刷坏后的最后一条路 | `recovery/backup-restore`、`firmware-upgrade` 是系统内恢复 | 高 | 低：E3 必须真机/编程器 | E3；无设备 E1 | R2；高风险；不要写未验证的针脚/电压 | 4–6 天 |
 | 8 | AP mesh / 漫游：软路由 + 多 AP 的接线与断线排查 | `network/ap-mode` 只有有线/无线 AP 基础 | 高 | 低：E3 需多 AP/Wi-Fi 硬件 | E3 | 802.11r/k/v、厂商 mesh 差异；R1 | 3–5 天 |
-| 9 | IPv6 / DDNS / CGNAT 远程访问：没有公网 IPv4 怎么办 | `network/ipv6` E2 partial；WireGuard 两页无 DDNS/CGNAT | 高 | 高：E2 可做 DDNS/WireGuard；E3 需真实 ISP | E2；CGNAT/IPv6 运营商 E3 | CGNAT、防火墙、DNS；R1 | 3–4 天 |
+| 9 | IPv6 / DDNS / CGNAT 远程访问：没有公网 IPv4 怎么办（诊断 E2，2026-10-26） | `remote-access/ipv6-ddns-cgnat` 新增 | 高 | 高：E2 可做 DDNS/WireGuard；E3 需真实 ISP | E2；CGNAT/IPv6 运营商 E3 | CGNAT、防火墙、DNS；R1 | 3–4 天 |
 | 10 | 固件选择与信任：官方 / ImmortalWrt / iStoreOS / 闭源驱动 / NSS | `which-openwrt`、`firmware-download`、feature 页有零散信息 | 高 | 高：E1 可先做；E3 按设备 | E1 + 设备 E3 | 不转载固件；不写“最强”；闭源驱动合规 | 3–4 天 |
 
 ## 优先级说明

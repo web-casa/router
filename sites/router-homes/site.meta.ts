@@ -175,6 +175,11 @@ const meta = {
           translations: { ja: 'WireGuard クライアント', 'zh-CN': 'WireGuard 客户端', 'zh-Hant': 'WireGuard 用戶端', es: 'Cliente WireGuard', de: 'WireGuard-Client', fr: 'Client WireGuard' },
           slug: 'remote-access/wireguard-client',
         },
+        {
+          label: 'IPv6 / DDNS / CGNAT',
+          translations: { ja: 'IPv6 / DDNS / CGNAT', 'zh-CN': 'IPv6 / DDNS / CGNAT', 'zh-Hant': 'IPv6 / DDNS / CGNAT', es: 'IPv6 / DDNS / CGNAT', de: 'IPv6 / DDNS / CGNAT', fr: 'IPv6 / DDNS / CGNAT' },
+          slug: 'remote-access/ipv6-ddns-cgnat',
+        },
       ],
     },
     {

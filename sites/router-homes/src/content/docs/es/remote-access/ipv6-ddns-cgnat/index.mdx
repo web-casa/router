@@ -1,0 +1,146 @@
+---
+title: "IPv6, DDNS y CGNAT: diagnostica el acceso remoto antes de abrir puertos"
+description: Compara WAN y dirección pública, detecta falta de IPv6 o CGNAT y elige DDNS, IPv6, WireGuard o un relay. Incluye fallos y límites de seguridad.
+pageType: network
+tested: true
+testedVersions: ['25.12.6']
+evidenceLevel: E2
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; WAN 192.168.50.14/24; IPv4 pública 39.182.91.87; sin IPv6 global, solo ULA LAN; DDNS y acceso remoto real sin prueba extremo a extremo'
+testRecipe: 'tests/recipes/ipv6-ddns-cgnat.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt ipv6 ddns', 'openwrt cgnat', 'ddns openwrt', 'sin ip publica openwrt', 'acceso remoto ipv6 openwrt']
+symptoms: ['WAN es privada', 'IP pública distinta de WAN', 'sin IPv6 tras activarlo', 'DDNS actualiza mal', 'no se llega al router desde fuera']
+sources:
+  - label: Configuración IPv6 de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/ipv6/configuration
+  - label: DDNS de OpenWrt
+    url: https://openwrt.org/docs/guide-user/services/ddns/client
+  - label: Firewall de OpenWrt
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+  - label: WireGuard
+    url: https://openwrt.org/docs/guide-user/services/vpn/wireguard
+sourceHash: 'a8e102a460d7aa40'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="PVE VM 200" tested={true} evidence="E2" />
+
+<TestRecord
+  status="partial"
+  environment="OpenWrt 25.12.6 x86 VM 200; WAN 192.168.50.14/24; IPv4 pública 39.182.91.87; sin IPv6 global, solo ULA LAN; DDNS y acceso remoto real sin prueba extremo a extremo"
+  recipe="tests/recipes/ipv6-ddns-cgnat.md"
+  result="Diagnóstico E2: WAN RFC1918 distinta de la IPv4 pública; sin IPv6/prefijo global, solo ULA; es indicio de NAT/CGNAT pero no prueba CGNAT. DDNS, IPv6 remoto y WireGuard por WAN siguen sin probar."
+  date="2026-10-26"
+/>
+
+> **Estado**: diagnóstico E2 en VM; DDNS, IPv6 remoto y CGNAT real son E1. WAN privada + IP pública distinta significa NAT en el camino, no necesariamente CGNAT.
+
+## 1. Comparar WAN, pública e IPv6
+
+```sh
+ip -4 addr show
+ip route
+ip -6 addr show
+ip -6 route show
+ifstatus wan
+curl -4 -sS https://ifconfig.me
+curl -6 -sS https://ifconfig.co
+```
+
+Registra WAN/gateway, IPv4 pública, IPv6 global/prefijo (no `fe80::`, no ULA), `ipv6-address`/`ipv6-prefix` y si hay otro NAT.
+
+Resultado del laboratorio: WAN `192.168.50.14/24`; pública `39.182.91.87`; sin IPv6 global; LAN solo ULA `fd2f:385b:7d0a::/60`. Prueba NAT y ausencia de IPv6 global, **no** CGNAT.
+
+## 2. Clasificar el camino
+
+| Observación | Camino probable | Acción |
+|---|---|---|
+| WAN pública = IP pública | IPv4 directa | DDNS + firewall/port forward |
+| WAN privada, pública distinta | NAT (posible CGNAT) | revisar upstream; IPv6/relay |
+| WAN en `100.64.0.0/10` | rango CGNAT | sin IPv4 entrante; IPv6/relay |
+| IPv6 global + prefijo | IPv6 | AAAA DDNS + firewall IPv6 |
+| Solo `fe80::`/ULA | sin IPv6 global | relay/VPS |
+
+No declares CGNAT solo porque la IP pública difiera; revisa el router upstream, el ISP o una prueba de puerto.
+
+## 3. Elegir diseño
+
+| Diseño | Funciona si | Coste/riesgo |
+|---|---|---|
+| DDNS + port forward | IPv4 pública e inbound permitido | servicio expuesto |
+| IPv6 + AAAA DDNS | prefijo global y cliente IPv6 | sin NAT; firewall estricto |
+| WireGuard en VPS | CGNAT/sin inbound; VPS accesible | coste del VPS |
+| Tailscale/ZeroTier | CGNAT | dependencia de terceros |
+| Túnel inverso | solo salida | proveedor/latencia |
+
+## 4. DDNS
+
+```sh
+apk update
+apk add ddns-scripts ddns-scripts-cloudflare
+```
+
+Ejemplo genérico:
+
+```sh
+uci set ddns.myddns=service
+uci set ddns.myddns.enabled='1'
+uci set ddns.myddns.service_name='cloudflare.com'
+uci set ddns.myddns.domain='router.example.com'
+uci set ddns.myddns.username='<token-or-user>'
+uci set ddns.myddns.password='<token>'
+uci set ddns.myddns.ip_source='network'
+uci set ddns.myddns.ip_network='wan'
+uci set ddns.myddns.interface='wan'
+uci set ddns.myddns.use_ipv6='0'
+uci commit ddns
+/etc/init.d/ddns enable
+/etc/init.d/ddns restart
+logread -f
+```
+
+Opciones varían por proveedor; usa token DNS mínimo; para IPv6 `use_ipv6='1'` con `wan_6`/prefijo, no ULA; comprueba TTL y DNS desde fuera. DDNS no crea el camino público.
+
+## 5. IPv6
+
+Confirma dirección/prefijo global; abre solo el servicio en firewall; AAAA al global, no ULA; sin NAT todo puerto permitido es alcanzable; el prefijo cambia al reconectar; clientes sin IPv6 no pueden usarlo.
+
+## 6. Verificar desde fuera
+
+```sh
+nslookup router.example.com
+curl -6 -sS http://[2001:db8::1]/
+nc -vz router.example.com 51820
+```
+
+DNS puede cachear; una prueba LAN no demuestra inbound; CGNAT compartido falla aunque DDNS sea correcto.
+
+## Matriz de fallos
+
+| Síntoma | Revisar | Causa |
+|---|---|---|
+| DDNS con IP privada | `ip_source`/interfaz | usa WAN, no fuente pública |
+| DDNS actualiza pero no llega | camino público, port forward, firewall | CGNAT; puerto cerrado; zone |
+| Sin IPv6 | WAN6, PD, ISP | sin prefijo; firewall; cliente |
+| IPv6 local sí, fuera no | global/ULA, firewall | AAAA a ULA; puerto bloqueado |
+| Cambia tras reconectar | intervalo DDNS, prefijo | registro/TTL |
+| WireGuard sin handshake | endpoint, UDP, firewall | CGNAT; puerto; relay |
+
+## E2 (2026-10-26)
+
+- WAN `192.168.50.14/24`, gateway `192.168.50.1`.
+- Pública `39.182.91.87`; NAT en el camino.
+- Sin IPv6 global; ULA `fd2f:385b:7d0a::/60`.
+- `curl -6` falla.
+- Sin probar: CGNAT real, DDNS, firewall IPv6/AAAA, WireGuard WAN, cliente externo.
+- Solo diagnóstico; sin afirmar acceso remoto.
+
+## Seguridad
+
+No expongas LuCI/SSH; usa claves; solo puerto/zone necesario; nada de DMZ/UPnP por defecto; IPv6 público requiere firewall; tokens DDNS con mínimo privilegio.
+
+<PageSources />
