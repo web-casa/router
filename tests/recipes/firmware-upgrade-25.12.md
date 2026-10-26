@@ -43,6 +43,13 @@ The SSH session drops during reboot; wait and reconnect. Do not power off.
 - `sqm` service was active with no instances because the test queue was disabled.
 - OpenClash was not reinstalled; cross-version plugin rebuild remains untested.
 
+## Cross-version SQM install (separate run)
+
+- Fresh 24.10.4 → 25.12.6 x86 VM 202; 24.10 `opkg update` timed out, so SQM was not preinstalled.
+- After upgrade, set the 25.12 apk feed to TUNA and installed `sqm-scripts` + `luci-app-sqm`.
+- Verified menu files, `/etc/init.d/sqm`, and default `/etc/config/sqm`.
+- This is install-after-upgrade, not a preexisting-package loss/reinstall.
+
 ## Post-check
 
 ```sh

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-26T15:27:11.645Z",
-  "base": "http://127.0.0.1:33163",
+  "generatedAt": "2026-10-26T15:56:48.944Z",
+  "base": "http://127.0.0.1:36005",
   "topK": 5,
   "positive": {
     "total": 116,
@@ -1052,6 +1052,11 @@
           {
             "url": "/en/getting-started/which-openwrt/",
             "title": "Which OpenWrt is this: official, ImmortalWrt, iStoreOS or vendor firmware?",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/recovery/firmware-upgrade/",
+            "title": "Firmware upgrade: keep config, rebuild packages, verify DNS/management",
             "excerpt": ""
           }
         ]
@@ -3340,7 +3345,7 @@
         "expectedUrls": [
           "/ja/recovery/firmware-upgrade/"
         ],
-        "rank": 3,
+        "rank": 2,
         "results": [
           {
             "url": "/ja/troubleshooting/no-internet/",
@@ -3348,13 +3353,13 @@
             "excerpt": ""
           },
           {
-            "url": "/ja/download/",
-            "title": "OpenWrtのダウンロードは、最初から正しく",
+            "url": "/ja/recovery/firmware-upgrade/",
+            "title": "ファームウェアのアップグレード: 設定を維持し、パッケージを再構築し、DNS/管理アクセスを確認する",
             "excerpt": ""
           },
           {
-            "url": "/ja/recovery/firmware-upgrade/",
-            "title": "ファームウェアのアップグレード: 設定を維持し、パッケージを再構築し、DNS/管理アクセスを確認する",
+            "url": "/ja/download/",
+            "title": "OpenWrtのダウンロードは、最初から正しく",
             "excerpt": ""
           },
           {

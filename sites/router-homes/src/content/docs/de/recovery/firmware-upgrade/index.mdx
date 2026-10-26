@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/installation/attended.sysupgrade
   - label: OpenWrt-Paketmanager
     url: https://openwrt.org/docs/guide-user/additional-software/apk
-sourceHash: '47bc9949ba950fac'
+sourceHash: '68fc05e1cab0c60c'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -190,7 +190,8 @@ Dieses Labor verwendete den Snapshot `pre-019`; nach der Aufzeichnung der Ergebn
 - `sysupgrade -v` meldete `Image metadata not present`, fuhr aber fort; SSH wurde geschlossen; VM startete neu.
 - Danach: 25.12.6 x86/64; Hostname, LAN `.2`, DHCP ignore behalten; HTTP 200, SSH und `nslookup` OK; `apk` zählt 182 Pakete.
 - Plugin-Neuinstallation nicht abgeschlossen; temporäre VM nach der Aufzeichnung zerstört, kein Snapshot-Rollback.
-- Nicht getestet: OpenClash-Neuinstallation, Plugin-Neuinstallation zwischen Versionen, echtes WLAN/PPPoE, Stromausfall.
+- SQM-Installation zwischen Versionen (separater Lauf): 24.10.4→25.12.6; `opkg update` auf 24.10 timeout, SQM nicht vorinstalliert; nach dem Upgrade `sqm-scripts` + `luci-app-sqm` aus dem 25.12-apk-Feed (TUNA) installiert; Menü, `/etc/init.d/sqm`, Default-`/etc/config/sqm` vorhanden. Das ist Installation nach dem Upgrade, kein Verlust/Neuinstallation.
+- Nicht getestet: OpenClash-Neuinstallation, Verlust/Neuinstallation bereits vorhandener Pakete zwischen Versionen, echtes WLAN/PPPoE, Stromausfall.
 
 - Recipe: `tests/recipes/firmware-upgrade-25.12.md`.
 
@@ -202,9 +203,9 @@ Dieses Labor verwendete den Snapshot `pre-019`; nach der Aufzeichnung der Ergebn
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust und SQM-Neuinstallation in gleicher Version bestätigt; OpenClash/übergreifend nicht; DNS/HTTP/SSH OK"
+  environment="OpenWrt 25.12.6 x86-VM 200 (gleiche Version) und VM 202 (24.10.4→25.12.6 versionsübergreifend); Konfiguration behalten; Pakete 239→182 (gleich) / 191→182 (übergreifend); SQM-Verlust/Neuinstallation in gleicher Version und SQM-Installation nach Upgrade zwischen Versionen bestätigt; OpenClash nicht; DNS/HTTP/SSH OK"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 teilweise: gleiche Version und 24.10.4→25.12.6 starteten; hostname/LAN/DHCP behalten; HTTP/SSH/DNS bestanden; gleiche Version 239→182 mit SQM/OpenClash verloren; SQM-Neuinstallation stellte Menü/Dienst/Konfiguration wieder her; übergreifend 191→182; OpenClash/übergreifend nicht abgeschlossen"
+  result="E2 teilweise: gleiche Version und 24.10.4→25.12.6 starteten; hostname/LAN/DHCP behalten; HTTP/SSH/DNS bestanden; gleiche Version SQM-Neuinstallation stellte Menü/Dienst/Konfiguration wieder her; separater Lauf installierte SQM nach Upgrade (kein vorheriger Verlust); OpenClash/vorherige Paket-Neuinstallation zwischen Versionen nicht abgeschlossen"
   date="2026-10-26"
 />
 

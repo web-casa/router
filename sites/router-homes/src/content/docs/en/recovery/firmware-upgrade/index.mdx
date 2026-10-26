@@ -191,8 +191,9 @@ This lab used snapshot `pre-019`; after recording results it was rolled back to 
 - Target: `openwrt-25.12.6-x86-64-generic-ext4-combined.img`; SHA-256 matched official.
 - `sysupgrade -v` printed `Image metadata not present` but proceeded; SSH closed; VM rebooted.
 - After: 25.12.6 x86/64; hostname, LAN `.2`, DHCP ignore kept; HTTP 200, SSH and `nslookup` worked; `apk` package count 182.
-- Package reinstall was not completed; the temporary VM was destroyed after recording, not rolled back from a snapshot.
-- Not tested: OpenClash reinstall, cross-version plugin reinstall, real Wi-Fi/PPPoE, power-loss recovery.
+- Package reinstall was not completed in the original run; that temporary VM was destroyed after recording, not rolled back from a snapshot.
+- Cross-version SQM install (separate run): fresh 24.10.4→25.12.6; 24.10 `opkg update` timed out, so SQM was not preinstalled; after upgrade, installed `sqm-scripts` + `luci-app-sqm` from the 25.12 apk feed (TUNA). Menu, `/etc/init.d/sqm`, and default `/etc/config/sqm` were present. This is install-after-upgrade, not a loss/reinstall.
+- Not tested: OpenClash reinstall, preexisting-package loss/reinstall on cross-version, real Wi-Fi/PPPoE, power-loss recovery.
 
 ## Sources and review
 
@@ -202,9 +203,9 @@ This lab used snapshot `pre-019`; after recording results it was rolled back to 
 
 <TestRecord
   status="partial"
-  environment="OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss verified same-version; DNS/HTTP/SSH OK"
+  environment="OpenWrt 25.12.6 x86 VM 200 (same-version) and VM 202 (24.10.4→25.12.6 cross-version); config kept; packages 239→182 (same) / 191→182 (cross); SQM loss/reinstall same-version and SQM install-after-upgrade cross-version verified; OpenClash not; DNS/HTTP/SSH OK"
   recipe="tests/recipes/firmware-upgrade-25.12.md"
-  result="E2 partial: same-version and 24.10.4→25.12.6 both booted; hostname/LAN/DHCP kept; HTTP/SSH/DNS passed; same-version packages 239→182 with SQM/OpenClash lost; SQM reinstall restored menu/service/config; cross-version packages 191→182; OpenClash/cross-version plugin rebuild not completed"
+  result="E2 partial: same-version and 24.10.4→25.12.6 both booted; hostname/LAN/DHCP kept; HTTP/SSH/DNS passed; same-version SQM reinstall restored menu/service/config; a separate cross-version run installed SQM after upgrade from apk (not preexisting loss); OpenClash and preexisting cross-version reinstall not completed"
   date="2026-10-26"
 />
 
