@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-26T05:27:14.326Z",
-  "base": "http://127.0.0.1:35655",
+  "generatedAt": "2026-10-26T06:30:38.337Z",
+  "base": "http://127.0.0.1:39799",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -160,6 +160,11 @@
             "excerpt": ""
           },
           {
+            "url": "/zh/software/docker-on-openwrt/",
+            "title": "OpenWrt 上的 Docker：安装、存储、网络与重启恢复",
+            "excerpt": ""
+          },
+          {
             "url": "/zh/software/openclash/",
             "title": "OpenClash 入门：兼容性、DNS 冲突与停用恢复",
             "excerpt": ""
@@ -172,11 +177,6 @@
           {
             "url": "/zh/getting-started/device-matrix/",
             "title": "2026 设备选择矩阵：x86、硬路由、N1 与运营商盒子",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/installation/proxmox/",
-            "title": "PVE 单网口安装 OpenWrt：旁路网关与内部 LAN 实验",
             "excerpt": ""
           }
         ]
@@ -461,6 +461,11 @@
           {
             "url": "/zh/software/package-sources/",
             "title": "软件源与国内镜像：apk 与 opkg 分开，别混 release/target/ABI",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/software/docker-on-openwrt/",
+            "title": "OpenWrt 上的 Docker：安装、存储、网络与重启恢复",
             "excerpt": ""
           }
         ]
@@ -811,6 +816,11 @@
             "excerpt": ""
           },
           {
+            "url": "/en/software/docker-on-openwrt/",
+            "title": "Docker on OpenWrt: install, storage, networking and reboot recovery",
+            "excerpt": ""
+          },
+          {
             "url": "/en/",
             "title": "OpenWrt, without losing your network",
             "excerpt": ""
@@ -818,11 +828,6 @@
           {
             "url": "/en/getting-started/device-matrix/",
             "title": "2026 device matrix: x86, hard routers, N1 and operator boxes",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/installation/proxmox/",
-            "title": "Install OpenWrt on a single-NIC Proxmox VE host",
             "excerpt": ""
           }
         ]
@@ -1394,6 +1399,11 @@
             "excerpt": ""
           },
           {
+            "url": "/zh-hant/software/docker-on-openwrt/",
+            "title": "OpenWrt 上的 Docker：安裝、儲存、網路與重啟復原",
+            "excerpt": ""
+          },
+          {
             "url": "/zh-hant/software/openclash/",
             "title": "OpenClash 基礎：相容性、DNS 衝突與乾淨停用",
             "excerpt": ""
@@ -1406,11 +1416,6 @@
           {
             "url": "/zh-hant/getting-started/device-matrix/",
             "title": "2026 裝置選擇矩陣：x86、硬路由、N1 與電信商盒子",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh-hant/installation/proxmox/",
-            "title": "在單網卡 Proxmox VE 主機上安裝 OpenWrt",
             "excerpt": ""
           }
         ]
@@ -1429,6 +1434,11 @@
           {
             "url": "/zh-hant/software/adguard-home/",
             "title": "AdGuard Home：從網頁介面到用戶端過濾",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh-hant/software/docker-on-openwrt/",
+            "title": "OpenWrt 上的 Docker：安裝、儲存、網路與重啟復原",
             "excerpt": ""
           },
           {
@@ -2086,13 +2096,13 @@
             "excerpt": ""
           },
           {
-            "url": "/es/recovery/firmware-upgrade/",
-            "title": "Actualización del firmware: conserva la configuración, reconstruye los paquetes y verifica DNS y administración",
+            "url": "/es/",
+            "title": "OpenWrt, sin perder tu red",
             "excerpt": ""
           },
           {
-            "url": "/es/",
-            "title": "OpenWrt, sin perder tu red",
+            "url": "/es/recovery/firmware-upgrade/",
+            "title": "Actualización del firmware: conserva la configuración, reconstruye los paquetes y verifica DNS y administración",
             "excerpt": ""
           },
           {
@@ -3090,13 +3100,13 @@
             "excerpt": ""
           },
           {
-            "url": "/fr/network/iptv-single-line/",
-            "title": "IPTV sur une seule ligne : VLAN, proxy IGMP et passthrough du décodeur",
+            "url": "/fr/wireless-vlan/guest-wifi/",
+            "title": "Wi-Fi invités : SSID séparé, VLAN, DHCP et isolation",
             "excerpt": ""
           },
           {
-            "url": "/fr/wireless-vlan/guest-wifi/",
-            "title": "Wi-Fi invités : SSID séparé, VLAN, DHCP et isolation",
+            "url": "/fr/network/iptv-single-line/",
+            "title": "IPTV sur une seule ligne : VLAN, proxy IGMP et passthrough du décodeur",
             "excerpt": ""
           }
         ]
@@ -3616,13 +3626,7 @@
           "/zh/getting-started/which-openwrt/"
         ],
         "rationale": "nonsense must not route to firmware identification",
-        "results": [
-          {
-            "url": "/zh/software/adguard-home/",
-            "title": "AdGuard Home：从后台到终端过滤验证",
-            "excerpt": ""
-          }
-        ],
+        "results": [],
         "passed": true
       },
       {
@@ -3652,6 +3656,11 @@
           {
             "url": "/en/software/adguard-home/",
             "title": "AdGuard Home: from web UI to client filtering",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/software/docker-on-openwrt/",
+            "title": "Docker on OpenWrt: install, storage, networking and reboot recovery",
             "excerpt": ""
           },
           {

@@ -1,0 +1,164 @@
+---
+title: "Docker auf OpenWrt: Installation, Speicher, Netzwerk und Recovery nach Neustart"
+description: dockerd auf OpenWrt installieren, Docker-Daten auf echten Speicher legen, Ports sicher veröffentlichen und den docker0/veth-Fehler nach einem Neustart beheben.
+pageType: app
+tested: true
+testedVersions: ['25.12.6', '29.6.1']
+evidenceLevel: E2
+testEnvironment: 'OpenWrt 25.12.6 x86 VM 200; Docker 29.6.1; hello-world/alpine/nginx; Volume und Port 8082; nach Neustart fehlte docker0, dockerd restart half; kein USB/SSD, AGH/HA/NAS oder echter Router'
+testRecipe: 'tests/recipes/docker-on-openwrt.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt docker', 'docker openwrt installieren', 'dockerd openwrt', 'openwrt docker0 missing', 'openwrt docker neustart']
+symptoms: ['docker nicht gefunden', 'dockerd startet nicht', 'docker0 nach Neustart weg', 'veth bridge device does not exist', 'Container-Port nicht erreichbar']
+sources:
+  - label: Docker auf OpenWrt
+    url: https://openwrt.org/docs/guide-user/virtualization/docker_host
+  - label: Docker-Daemon-Konfiguration
+    url: https://docs.docker.com/engine/daemon/
+  - label: Docker-Netzwerke
+    url: https://docs.docker.com/engine/network/
+  - label: OpenWrt-Firewall
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: 'e208f7bfd36dcbd7'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="PVE VM 200" tested={true} evidence="E2" />
+
+<TestRecord
+  status="partial"
+  environment="OpenWrt 25.12.6 x86 VM 200; Docker 29.6.1; hello-world/alpine/nginx; Volume und Port 8082; nach Neustart fehlte docker0, dockerd restart half; kein USB/SSD, AGH/HA/NAS oder echter Router"
+  recipe="tests/recipes/docker-on-openwrt.md"
+  result="E2: dockerd installiert; hello-world, Alpine-Volume und nginx 8082 liefen; nach Neustart fehlte docker0, Container scheiterten mit veth Device does not exist, dockerd restart brachte einen neuen Container zum Laufen."
+  date="2026-10-26"
+/>
+
+> **Status**: E2 für die Docker-Plattform auf einer VM. AdGuard Home, Home Assistant, NAS, USB/SSD und echter Router-Neustart sind E1. Kein Docker auf 16 MB/128 MB-Routern nur weil das Paket existiert.
+
+## Passt Docker hier?
+
+Docker braucht RAM (VM: 512 MB), Speicher (Root auf 2 GB erweitert), ein beschreibbares Data-Root (`/opt/docker`), Firewall-Regeln für veröffentlichte Ports und einen Plan für `docker0`/veth nach Neustart.
+
+## Installation
+
+```sh
+apk update
+apk add dockerd docker
+/etc/init.d/dockerd enable
+/etc/init.d/dockerd start
+docker info
+```
+
+Installiert: Docker `29.6.1` auf OpenWrt `25.12.6`. Das Paket zieht containerd, runc, kmods und ein großes dockerd; vorher Speicher prüfen.
+
+### Registry-Mirror (regional)
+
+Docker Hub lief in eine Zeitüberschreitung; ein Mirror half:
+
+```sh
+uci add_list dockerd.globals.registry_mirrors='https://docker.m.daocloud.io'
+uci commit dockerd
+/etc/init.d/dockerd restart
+```
+
+Keine allgemeine Empfehlung; vertrauenswürdigen Mirror nutzen und Digests prüfen.
+
+## Speicher
+
+```sh
+uci show dockerd
+docker info | grep -E 'Docker Root Dir|Storage Driver'
+df -h /opt
+```
+
+- `/opt/docker` auf echter Disk, USB-SSD oder NVMe, nicht auf kleinem Overlay;
+- Speicher vor Docker mounten;
+- `docker system df` prüfen und Unbenutztes löschen;
+- keine Daten auf ein FS, das beim Neustart verschwindet.
+
+Dieses Labor nutzte die 2-GB-Root, nicht USB/SSD: E1.
+
+## Netzwerk und Ports
+
+```sh
+ip link show docker0
+docker run --rm hello-world
+docker run --rm -v /tmp/docker-test:/data alpine \
+  sh -c 'echo hello > /data/hello && cat /data/hello'
+docker run -d --name rh-test-http -p 8082:80 nginx:alpine
+curl -sS http://127.0.0.1:8082
+```
+
+Ergebnisse: hello-world lief, Volume schrieb `/tmp/docker-test/hello`, nginx antwortete auf 8082. Auf echtem Router keine Ports standardmäßig ins WAN, Port 53 beachten, `host`-Netzwerk und Docker-Socket/API nicht exponieren.
+
+## Der wichtige Neustart-Fehler
+
+Nach `reboot` startete Docker, aber `docker0` fehlte:
+
+```sh
+ip link show docker0
+# Device "docker0" does not exist
+docker ps -a
+# rh-test-http Exited (255)
+docker start rh-test-http
+# failed to create endpoint ... veth... bridge docker0 failed:
+# Device does not exist
+```
+
+Auch ein neuer Container scheiterte. Recovery:
+
+```sh
+/etc/init.d/dockerd restart
+ip link show docker0
+docker run -d --name rh-test-http3 -p 8082:80 nginx:alpine
+curl -sS http://127.0.0.1:8082
+```
+
+Nach `dockerd restart` existierte `docker0`, der neue Container lief. **Nicht** bewiesen: `--restart unless-stopped` überlebt einen Neustart ohne Eingriff; tat es nicht.
+
+Folgen: `--restart` ersetzt keine `docker0`-Prüfung; Boot-Hook/Service-Reihenfolge ist gerätespezifisch; für Stromausfall-Festigkeit echten Neustart testen und überwachen.
+
+## Anwendungen (E1)
+
+Nicht getestet: AdGuard Home (53/host), Home Assistant (USB/host), NAS (Disks/Rechte), Downloads (I/O/VPN). Eine App nach der anderen.
+
+## Fehlermatrix
+
+| Symptom | Prüfen | Häufige Ursache |
+|---|---|---|
+| `docker: not found` | Paket/PATH | nur dockerd; docker fehlt |
+| dockerd startet nicht | logread, Disk, Config | Data-Root/kmod/Port |
+| Pull-Timeout | Registry/Mirror/DNS | Hub blockiert; Mirror down |
+| docker0 nach Reboot weg | ip link, Dienstreihenfolge | dockerd vor Netz/Bridge |
+| veth Device does not exist | docker0, dockerd restart | alte Bridge/Namespace |
+| Port nicht erreichbar | docker ps, Firewall | nicht veröffentlicht; WAN/Zone |
+| OOM | free, docker stats | zu wenig RAM |
+| Disk voll | df, docker system df | Images/Logs |
+
+## Recovery
+
+1. App/Container stoppen; Router erreichbar halten.
+2. `docker0` prüfen; dockerd neu starten.
+3. `docker ps -a` und Fehler prüfen.
+4. Speicher zuerst mounten.
+5. Kein blindes Prune auf Produktion.
+6. Wenn nicht nötig: `dockerd stop; dockerd disable`.
+
+## E2-Lauf (2026-10-26)
+
+- OpenWrt 25.12.6 x86 VM 200; Docker 29.6.1; containerd/runc.
+- Mirror `docker.m.daocloud.io`; hello-world OK.
+- Alpine-Volume und nginx 8082 OK.
+- Reboot: docker0 fehlt; Container scheitern mit veth Device does not exist.
+- `dockerd restart`: docker0 zurück; neuer nginx auf 8082 OK.
+- Nicht getestet: USB/SSD, AGH/HA/NAS, echter Router, Firewall-Exposition, Container-Autostart.
+
+## Quellen und Review
+
+Nur Plattform-E2; Apps/Speicher E1. Kein unabhängiger Reviewer. Docker ist große Angriffsfläche; Daemon und unnötige Ports nicht exponieren.
+
+<PageSources />

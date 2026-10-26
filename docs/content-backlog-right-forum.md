@@ -29,7 +29,7 @@
 | 3 | 2026 设备选择矩阵：x86、硬路由、N1、RAX3000M、运营商退网机（E1 初稿，2026-10-26） | `getting-started/device-matrix` 新增 | 高 | 中：E1 可先做；E3 需多台设备 | E1 规格 + E2 单机；E3 样机 | 价格/型号时效；不能写“最强” | 3–4 天 |
 | 4 | IPTV 单线复用：VLAN、IGMP/组播、旁路与回退（E1 初稿，2026-10-26） | `network/iptv-single-line` 新增 | 高 | 中：E2 可做 VLAN/IGMP 实验；E3 需 IPTV 线路 | E2 + E3 线路 | 运营商 VLAN 差异；不碰盗源/破解；R1 | 3–5 天 |
 | 5 | N1 / K2P / RAX3000M：刷机、U-Boot、救砖与原厂恢复 | 只有通用 recovery；无设备页 | 高 | 低：E3 必须真机；当前无设备 | E3 真机；无设备只能 E1 | R2；无独立评审只能官方来源/导航；砖机风险 | 5–7 天/机型 |
-| 6 | Docker on OpenWrt：AdGuard Home、HA、NAS、资源与恢复 | `software/adguard-home`、`openclash`、`sqm` 有单应用；无 Docker 平台页 | 高 | 高：VM 可做 E2；E3 需存储/USB | E2；存储/重启 E3 | 53 端口、host 网络、存储/内存限制；R1 | 4–5 天 |
+| 6 | Docker on OpenWrt：AdGuard Home、HA、NAS、资源与恢复（平台 E2，2026-10-26） | `software/docker-on-openwrt` 新增 | 高 | 高：VM 可做 E2；E3 需存储/USB | E2；存储/重启 E3 | 53 端口、host 网络、存储/内存限制；R1 | 4–5 天 |
 | 7 | U-Boot / TTL / 编程器 / 分区备份：刷坏后的最后一条路 | `recovery/backup-restore`、`firmware-upgrade` 是系统内恢复 | 高 | 低：E3 必须真机/编程器 | E3；无设备 E1 | R2；高风险；不要写未验证的针脚/电压 | 4–6 天 |
 | 8 | AP mesh / 漫游：软路由 + 多 AP 的接线与断线排查 | `network/ap-mode` 只有有线/无线 AP 基础 | 高 | 低：E3 需多 AP/Wi-Fi 硬件 | E3 | 802.11r/k/v、厂商 mesh 差异；R1 | 3–5 天 |
 | 9 | IPv6 / DDNS / CGNAT 远程访问：没有公网 IPv4 怎么办 | `network/ipv6` E2 partial；WireGuard 两页无 DDNS/CGNAT | 高 | 高：E2 可做 DDNS/WireGuard；E3 需真实 ISP | E2；CGNAT/IPv6 运营商 E3 | CGNAT、防火墙、DNS；R1 | 3–4 天 |

@@ -198,6 +198,11 @@ const meta = {
           slug: 'software/adguard-home',
         },
         {
+          label: 'Docker on OpenWrt',
+          translations: { ja: 'OpenWrt の Docker', 'zh-CN': 'OpenWrt Docker', 'zh-Hant': 'OpenWrt Docker', es: 'Docker en OpenWrt', de: 'Docker auf OpenWrt', fr: 'Docker sur OpenWrt' },
+          slug: 'software/docker-on-openwrt',
+        },
+        {
           label: 'SQM / CAKE',
           translations: { ja: 'SQM / CAKE', 'zh-CN': 'SQM / CAKE', 'zh-Hant': 'SQM / CAKE', es: 'SQM / CAKE', de: 'SQM / CAKE', fr: 'SQM / CAKE' },
           slug: 'software/sqm',
