@@ -1,0 +1,222 @@
+---
+title: "Puente ONT, PPPoE y VLAN: del fallo de marcado a una WAN funcional"
+description: Pon la ONT en puente, lleva las VLAN de internet e IPTV a OpenWrt, configura PPPoE y diagnostica PADO timeout, autenticación, VLAN y MTU sin perder el acceso de gestión.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Documentación oficial de OpenWrt/PPPoE/DSA e investigación de demanda del foro; sin ONT, línea de ISP ni IPTV reales en este laboratorio'
+testRecipe: 'tests/recipes/ont-bridge-pppoe.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt pppoe', 'puente ont openwrt', 'openwrt wan vlan', 'pppoe pado timeout', 'reutilización de línea única openwrt']
+symptoms: ['falla el marcado PPPoE', 'PADO timeout', 'sin internet tras puentear la ONT', 'IPTV funciona pero internet no', 'VLAN ID incorrecta']
+sources:
+  - label: Configuración de red de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: Protocolos de interfaz WAN (PPPoE)
+    url: https://openwrt.org/docs/guide-user/network/wan/wan_interface_protocols
+  - label: Tutorial DSA de OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: Firewall de OpenWrt
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: '1e4671e634b13549'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + router OpenWrt (sin probar)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Documentación oficial de OpenWrt/PPPoE/DSA e investigación de demanda del foro; sin ONT, línea de ISP ni IPTV reales en este laboratorio"
+  recipe="tests/recipes/ont-bridge-pppoe.md"
+  result="E1: puente ONT, VLAN, PPPoE, IPTV de línea única y recuperación documentados; sin línea real, no se afirma que funcione"
+  date="2026-10-26"
+/>
+
+> **Estado**: documentación E1. Los menús de la ONT, VLAN ID, credenciales PPPoE y comportamiento de IPTV dependen del ISP. Los ejemplos usan marcadores; no los trates como configuración verificada.
+
+## Resultado
+
+Al terminar deberías poder:
+
+- decidir si la ONT queda en modo router o en puente;
+- llevar internet e IPTV por un solo cable con VLAN;
+- configurar PPPoE con el dispositivo, MTU e IPv6 correctos;
+- distinguir PADO timeout, fallo de autenticación, VLAN incorrecta y fallo de DNS/MTU;
+- recuperar el acceso si el cambio te deja fuera.
+
+## Topología
+
+```text
+Línea del ISP
+  │
+  ▼
+ONT (puente)
+  │  un cable, VLAN etiquetadas (ejemplo: 41 internet, 45 IPTV)
+  ▼
+Puerto WAN de OpenWrt
+  ├── br-wan.41 → PPPoE → internet
+  └── br-wan.45 → IPTV (DHCP/estática, IGMP proxy si hace falta)
+  │
+  ▼
+LAN / Wi-Fi
+```
+
+Las VLAN son ejemplos. Los IDs reales salen del ISP, la configuración de la ONT o el router antiguo. No copies 41/45 sin comprobarlo.
+
+## Antes de cambiar nada
+
+<Step where="router-shell" title="Registra el estado que funciona y una vía de vuelta" expected="Puedes restaurar la configuración antigua y aún tienes consola.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall | grep -E "zone|forwarding"
+ip -d link show
+```
+
+- Anota modo WAN, VLAN ID, usuario PPPoE, MTU y MAC si el ISP la vincula.
+- Guarda la configuración de OpenWrt y, si la ONT lo permite, la suya.
+- Conserva consola serie o un router de repuesto conocido.
+- No cambies ONT y OpenWrt a la vez; un cambio por vez.
+
+</Step>
+
+## 1. Poner la ONT en puente
+
+El menú depende del fabricante y del ISP. El objetivo:
+
+- la ONT deja de hacer PPPoE/routing/DHCP de internet;
+- la VLAN de internet pasa al puerto WAN de OpenWrt;
+- IPTV conserva su VLAN;
+- sigues conociendo la dirección de gestión de la ONT.
+
+No publiques una receta universal de menús. Registra modelo/firmware y la ruta exacta de tu línea. Si el ISP controla la ONT, pídele el puente o los parámetros VLAN/PPPoE.
+
+## 2. Llevar las VLAN a OpenWrt
+
+El ejemplo asume un dispositivo DSA con puerto `wan` y dos VLAN etiquetadas. Comprueba los nombres con `ip -d link show`.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` significa etiquetada en el puerto WAN;
+- el otro extremo (ONT/switch) debe etiquetar las mismas VLAN;
+- en dispositivos no DSA/swconfig la sintaxis cambia; no copies DSA allí;
+- si el puerto WAN ya pertenece a otro bridge, no crees un bridge en conflicto.
+
+Verifica:
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 3. Configurar PPPoE
+
+```sh
+uci set network.wan=interface
+uci set network.wan.proto='pppoe'
+uci set network.wan.device='br-wan.41'
+uci set network.wan.username='<usuario-isp>'
+uci set network.wan.password='<clave-isp>'
+uci set network.wan.mtu='1492'
+uci set network.wan.keepalive='5 5'
+uci set network.wan.ipv6='1'
+uci commit network
+/etc/init.d/network reload
+```
+
+Notas:
+
+- 1492 es habitual en PPPoE sobre Ethernet; no adivines si el ISP exige otro valor;
+- `keepalive` reconecta tras una caída;
+- `ipv6='1'` solicita IPv6; el ISP debe delegar prefijo/RA;
+- si el ISP vincula MAC, clona la MAC WAN del router antiguo solo si entiendes la política;
+- no pongas PPPoE sobre un dispositivo WAN sin etiqueta si la ONT envía una VLAN.
+
+## 4. Verificar por capas
+
+<Step where="router-shell" title="Comprueba enlace, VLAN, sesión PPPoE y ruta" expected="Sabes qué capa falló, no solo “no hay internet”.">
+
+```sh
+ip -d link show br-wan
+bridge vlan show
+ubus call network.interface.wan status
+ifstatus wan
+logread -f
+ip addr show
+ip route
+ping -c 2 1.1.1.1
+nslookup openwrt.org
+```
+
+Busca:
+
+- PADO timeout / sin discovery → puente ONT, VLAN, cable, puerto ISP, MAC;
+- fallo de autenticación → usuario/clave/nombre de servicio;
+- PPPoE arriba sin internet → DNS, ruta, firewall/NAT, MTU;
+- IPv6 ausente → delegación/RA/DHCPv6, no siempre igual que IPv4.
+
+</Step>
+
+## 5. IPTV / línea única
+
+Si IPTV comparte el cable:
+
+- crea una interfaz propia para su VLAN (por ejemplo `br-wan.45`);
+- asígnala a la zona de firewall correcta; no la metas en WAN sin entender LAN/IGMP;
+- IGMP proxy/snooping es un servicio aparte; instalarlo no arregla el VLAN;
+- no mezcles IPTV e internet en un bridge sin etiquetas;
+- las listas/descifrado de IPTV quedan fuera; usa solo tu servicio legítimo.
+
+Enlaces: VLAN DSA en 023; Wi-Fi de invitados/VLAN en 024.
+
+## Matriz de fallos
+
+| Síntoma | Revisar primero | Causa común |
+|---|---|---|
+| PADO timeout | puente ONT, VLAN, cable, puerto ISP | VLAN ausente/incorrecta; ONT aún enruta; MAC vinculada |
+| Autenticación PPPoE | usuario/clave/servicio | error; MAC antigua; nombre de servicio incorrecto |
+| PPPoE arriba sin internet | DNS, ruta, firewall/NAT, MTU | DNS no entregado; sin ruta por defecto; MTU/MSS |
+| Internet sí, IPTV no | VLAN IPTV, IGMP, zona | VLAN sin etiqueta; falta IGMP proxy; zona incorrecta |
+| Sin IPv6 | WAN6, delegación, RA/DHCPv6 | ISP no delega; firewall; no se pide prefijo |
+| Sin acceso web tras el cambio | IP LAN, DHCP, bridge/VLAN | LAN cambió; DHCP apagado; VLAN cortó la gestión |
+
+## Recuperación
+
+1. Usa consola serie si se perdió la red.
+2. Restaura la configuración guardada de OpenWrt.
+3. Vuelve a modo router en la ONT o al router antiguo.
+4. Recupera primero la WAN antigua; cambia una variable por vez.
+5. Si no entras, usa failsafe y restaura la copia, no un reset a ciegas.
+
+## Estado E1
+
+- Solo documentación: no se probaron ONT, línea de ISP ni IPTV reales.
+- VLAN ID, menús, nombres de servicio y IPv6 varían por ISP; registra tus valores.
+- Solo pasa a E2 tras una prueba reproducible; las afirmaciones “funciona con este ISP” requieren E3.
+- Sin revisor independiente; no es una garantía para un ISP concreto.
+
+<PageSources />

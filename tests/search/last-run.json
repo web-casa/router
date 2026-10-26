@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-25T18:21:45.680Z",
-  "base": "http://127.0.0.1:43827",
+  "generatedAt": "2026-10-26T02:22:56.194Z",
+  "base": "http://127.0.0.1:42325",
   "topK": 5,
   "positive": {
     "total": 122,
@@ -76,13 +76,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/network/bypass-gateway/",
-            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
+            "url": "/zh/network/lan-address/",
+            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
             "excerpt": ""
           },
           {
-            "url": "/zh/network/lan-address/",
-            "title": "修改 LAN 地址并重新进入后台：新旧网段、DHCP 与恢复",
+            "url": "/zh/network/bypass-gateway/",
+            "title": "旁路网关：关 DHCP、指定网关/DNS 与客户端切换",
             "excerpt": ""
           }
         ]
@@ -2210,6 +2210,11 @@
             "excerpt": ""
           },
           {
+            "url": "/es/network/ont-bridge-pppoe/",
+            "title": "Puente ONT, PPPoE y VLAN: del fallo de marcado a una WAN funcional",
+            "excerpt": ""
+          },
+          {
             "url": "/es/wireless-vlan/guest-wifi/",
             "title": "Wi-Fi para invitados: SSID separado, VLAN, DHCP y aislamiento",
             "excerpt": ""
@@ -2622,6 +2627,11 @@
           {
             "url": "/de/features/dsa/",
             "title": "DSA in OpenWrt: Switch-Ports als Linux-Schnittstellen, VLANs auf br-lan",
+            "excerpt": ""
+          },
+          {
+            "url": "/de/network/ont-bridge-pppoe/",
+            "title": "ONT-Bridge, PPPoE und VLAN: vom Wählfehler zur funktionierenden WAN",
             "excerpt": ""
           },
           {
@@ -3082,6 +3092,11 @@
           {
             "url": "/fr/features/dsa/",
             "title": "DSA dans OpenWrt : les ports du commutateur comme interfaces Linux, VLAN sur br-lan",
+            "excerpt": ""
+          },
+          {
+            "url": "/fr/network/ont-bridge-pppoe/",
+            "title": "Pont ONT, PPPoE et VLAN : de l'échec de connexion à une WAN fonctionnelle",
             "excerpt": ""
           },
           {

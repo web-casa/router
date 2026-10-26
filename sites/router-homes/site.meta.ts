@@ -119,6 +119,11 @@ const meta = {
           slug: 'network/wan-connectivity',
         },
         {
+          label: 'ONT bridge + PPPoE',
+          translations: { ja: 'ONUブリッジ + PPPoE', 'zh-CN': '光猫桥接 + PPPoE', 'zh-Hant': '光貓橋接 + PPPoE', es: 'Puente ONT + PPPoE', de: 'ONT-Bridge + PPPoE', fr: 'Pont ONT + PPPoE' },
+          slug: 'network/ont-bridge-pppoe',
+        },
+        {
           label: 'Bypass gateway',
           translations: { ja: 'バイパスゲートウェイ', 'zh-CN': '旁路网关', 'zh-Hant': '旁路閘道', es: 'Puerta de enlace en paralelo', de: 'Bypass-Gateway', fr: 'Passerelle en dérivation' },
           slug: 'network/bypass-gateway',

@@ -1,0 +1,219 @@
+---
+title: 光猫桥接 + PPPoE + VLAN：从拨号失败到能上网
+description: 把光猫改为桥接，将上网和 IPTV VLAN 送到 OpenWrt，配置 PPPoE，并区分 PADO 超时、认证失败、VLAN 错误和 MTU/DNS 问题，同时保留管理入口。
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: '基于 OpenWrt/PPPoE/DSA 官方文档与论坛需求整理；没有真实光猫、运营商线路或 IPTV 业务'
+testRecipe: 'tests/recipes/ont-bridge-pppoe.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt pppoe', '光猫桥接 openwrt', 'openwrt wan vlan', 'pppoe pado timeout', 'openwrt 单线复用']
+symptoms: ['PPPoE 拨号失败', 'PADO 超时', '光猫桥接后没网', 'IPTV 有网但上不了网', 'VLAN ID 不对']
+sources:
+  - label: OpenWrt 网络配置
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt WAN 接口协议（PPPoE）
+    url: https://openwrt.org/docs/guide-user/network/wan/wan_interface_protocols
+  - label: OpenWrt DSA 入门
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt 防火墙
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="光猫 + OpenWrt 路由器（未实测）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="基于 OpenWrt/PPPoE/DSA 官方文档与论坛需求整理；没有真实光猫、运营商线路或 IPTV 业务"
+  recipe="tests/recipes/ont-bridge-pppoe.md"
+  result="E1：光猫桥接、VLAN、PPPoE、IPTV 单线复用和回退路径已整理；没有真实线路，不提供“已通”结论"
+  date="2026-10-26"
+/>
+
+> **状态**：E1 文档页。光猫菜单、VLAN ID、PPPoE 账号和 IPTV 行为都依赖运营商；示例使用占位值，不要把示例当成已验证配置。
+
+## 完成后你能确认什么
+
+- 光猫该保持路由模式还是改桥接；
+- 如何在一根网线上同时送上网和 IPTV VLAN；
+- PPPoE 该绑哪个设备、MTU 和 IPv6 怎么填；
+- 区分 PADO 超时、认证失败、VLAN 错误和 DNS/MTU 故障；
+- 改错后怎么恢复管理入口。
+
+## 拓扑
+
+```text
+运营商线路
+  │
+  ▼
+光猫（桥接）
+  │  一根网线，带 VLAN 标签（示例：41 上网，45 IPTV）
+  ▼
+OpenWrt WAN 口
+  ├── br-wan.41 → PPPoE → 上网
+  └── br-wan.45 → IPTV（DHCP/静态，按需 IGMP proxy）
+  │
+  ▼
+LAN / Wi-Fi
+```
+
+VLAN ID 只是示例。真实 ID 要从运营商、光猫配置或旧路由器的 WAN 设置里找，不要照抄 41/45。
+
+## 改之前先记录
+
+<Step where="router-shell" title="记录当前可用状态和回退路径" expected="能恢复旧路由器/光猫配置，并且还有控制台可用。">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall | grep -E "zone|forwarding"
+ip -d link show
+```
+
+- 记录旧路由器的 WAN 模式、VLAN ID、PPPoE 账号、MTU，以及运营商是否绑定 MAC；
+- 备份 OpenWrt 配置；光猫允许导出配置时也备份；
+- 保留串口/控制台，或准备一台已知可用的备用路由器；
+- 不要同时改光猫和 OpenWrt，一次只改一层。
+
+</Step>
+
+## 1. 把光猫改成桥接
+
+光猫菜单因厂商/运营商而异。目标是：
+
+- 光猫不再负责上网的 PPPoE/路由/DHCP；
+- 上网 VLAN 透传到 OpenWrt WAN 口；
+- 有 IPTV 时保留独立 VLAN；
+- 光猫管理地址仍然知道。
+
+不要写“所有光猫都点这几个菜单”的通用教程。记录你的厂商/型号/固件和实际菜单路径；运营商锁定的光猫，要求运营商改桥接或提供 VLAN/PPPoE 参数。
+
+## 2. 把 VLAN 送到 OpenWrt
+
+示例假设 DSA 设备有 `wan` 口和两个 tagged VLAN；端口名用 `ip -d link show` 核对。
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` 表示 WAN 口 tagged；
+- 光猫/交换机对端必须打同样的 VLAN；
+- 非 DSA/swconfig 设备的语法不同，不要直接套 DSA 配置；
+- WAN 口如果已经属于别的 bridge，不要再建冲突的 bridge。
+
+验证：
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 3. 配置 PPPoE
+
+```sh
+uci set network.wan=interface
+uci set network.wan.proto='pppoe'
+uci set network.wan.device='br-wan.41'
+uci set network.wan.username='<运营商账号>'
+uci set network.wan.password='<运营商密码>'
+uci set network.wan.mtu='1492'
+uci set network.wan.keepalive='5 5'
+uci set network.wan.ipv6='1'
+uci commit network
+/etc/init.d/network reload
+```
+
+说明：
+
+- PPPoE over Ethernet 常见 MTU 是 1492；运营商另有要求时不要猜；
+- `keepalive` 用于掉线重拨；
+- `ipv6='1'` 请求 IPv6，但运营商必须真的下发前缀/RA；
+- 运营商绑定 MAC 时，只有在理解策略后才克隆旧路由器 WAN MAC；
+- 光猫送 tagged VLAN 时，PPPoE 不能直接绑未打标签的 WAN 设备。
+
+## 4. 分层验证
+
+<Step where="router-shell" title="检查链路、VLAN、PPPoE 会话和路由" expected="知道是哪一层失败，而不是只说“没网”。">
+
+```sh
+ip -d link show br-wan
+bridge vlan show
+ubus call network.interface.wan status
+ifstatus wan
+logread -f
+ip addr show
+ip route
+ping -c 2 1.1.1.1
+nslookup openwrt.org
+```
+
+重点看：
+
+- `PADO timeout` / 没有 PPPoE discovery → 光猫桥接、VLAN、网线、ISP 端口、MAC 绑定；
+- 认证失败 → 账号/密码/服务名；
+- PPPoE 起来了但没网 → DNS、路由、防火墙/NAT、MTU；
+- IPv6 没有 → 前缀委派/RA/DHCPv6，不一定和 IPv4 同时正常。
+
+</Step>
+
+## 5. IPTV / 单线复用
+
+IPTV 和上网共用一根线时：
+
+- IPTV VLAN 单独建接口（例如 `br-wan.45`）；
+- 放进正确的 firewall zone；需要 LAN/IGMP 处理时不要盲目塞进 WAN；
+- IGMP proxy/snooping 是独立服务，装了它不等于 VLAN 就对了；
+- 不要把 IPTV 和上网混进同一个 untagged bridge；
+- IPTV 源/解密不在本页范围，只使用你自己的合法业务。
+
+交叉阅读：DSA VLAN 基础见 023；访客 Wi-Fi/VLAN 见 024。
+
+## 失败对照
+
+| 现象 | 先查 | 常见原因 |
+|---|---|---|
+| PADO 超时 | 光猫桥接、VLAN ID、网线、ISP 端口 | VLAN 缺失/错误；光猫还在路由；MAC 绑定 |
+| PPPoE 认证失败 | 账号/密码/服务名 | 输错；运营商绑定旧 MAC；服务名不对 |
+| PPPoE 起来但没网 | DNS、路由、防火墙/NAT、MTU | DNS 没下发；无默认路由；MSS/MTU 黑洞 |
+| 上网正常、IPTV 不行 | IPTV VLAN、IGMP、防火墙 zone | IPTV VLAN 没打标签；缺 IGMP proxy；zone 不对 |
+| IPv6 没有 | WAN6、前缀委派、RA/DHCPv6 | 运营商不下发；防火墙；没请求前缀 |
+| 改完进不去后台 | LAN IP、DHCP、bridge/VLAN | LAN 地址变了；DHCP 关了；VLAN 切断管理路径 |
+
+## 回退
+
+1. 网络路径断了就用串口/控制台；
+2. 恢复 OpenWrt 配置备份；
+3. 光猫改回路由模式，或换回旧路由器；
+4. 先恢复旧 WAN，再一次只改一个变量；
+5. 进不了系统时用 failsafe 恢复备份，不要盲目恢复出厂。
+
+## E1 状态
+
+- 本页只做文档整理，没有真实光猫、运营商线路或 IPTV 业务实测。
+- VLAN ID、光猫菜单、PPPoE 服务名和 IPv6 行为因运营商而异；记录你自己的值。
+- 只有在可复现实验或真实线路测试后才能升 E2；“某运营商可用”的关键结论需要 E3。
+- 没有独立评审人；不要把本页当成对某个运营商的保证。
+
+<PageSources />

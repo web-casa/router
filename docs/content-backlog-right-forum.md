@@ -24,7 +24,7 @@
 
 | # | 选题 | 现有覆盖 | 需求 | E3 可行性 | 建议证据 | 风险/依赖 | 估算 |
 |---|---|---|---|---|---|---|---|
-| 1 | 光猫桥接 + PPPoE + VLAN：从拨号失败到可上网 | `network/wan-connectivity` 仅 DHCP/PPPoE 概览；`wireless-vlan/dsa-vlan` 是通用 VLAN | 高 | 中：E2 可做 VLAN/PPPoE 实验；E3 需真实光猫/运营商 | E2 + E1 运营商差异；关键结论 E3 | ISP/ONT 差异大；改错会失联；R1 | 4–6 天 |
+| 1 | 光猫桥接 + PPPoE + VLAN：从拨号失败到可上网（E1 初稿，2026-10-26） | `network/wan-connectivity` 仅 DHCP/PPPoE 概览；`wireless-vlan/dsa-vlan` 是通用 VLAN | 高 | 中：E2 可做 VLAN/PPPoE 实验；E3 需真实光猫/运营商 | E2 + E1 运营商差异；关键结论 E3 | ISP/ONT 差异大；改错会失联；R1 | 4–6 天 |
 | 2 | 旁路由拓扑：主路由保留、网关/DNS/DHCP 与回退 | `network/bypass-gateway` 已有一版 E2 partial | 高 | 高：VM + netns 可做 E2；E3 用真实主路由 | E2；真实主路由 E3 | 网关/DNS/回退边界；R1 | 3–4 天 |
 | 3 | 2026 设备选择矩阵：x86、硬路由、N1、RAX3000M、运营商退网机 | `getting-started/which-openwrt` 是项目辨识，不是购买/选型矩阵 | 高 | 中：E1 可先做；E3 需多台设备 | E1 规格 + E2 单机；E3 样机 | 价格/型号时效；不能写“最强” | 3–4 天 |
 | 4 | IPTV 单线复用：VLAN、IGMP/组播、旁路与回退 | 无专门页面 | 高 | 中：E2 可做 VLAN/IGMP 实验；E3 需 IPTV 线路 | E2 + E3 线路 | 运营商 VLAN 差异；不碰盗源/破解；R1 | 3–5 天 |

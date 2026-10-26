@@ -1,0 +1,222 @@
+---
+title: "Pont ONT, PPPoE et VLAN : de l'échec de connexion à une WAN fonctionnelle"
+description: Passer l'ONT en pont, amener les VLAN internet et IPTV à OpenWrt, configurer PPPoE et diagnostiquer PADO timeout, authentification, VLAN et MTU sans perdre l'accès de gestion.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: "Documentation officielle OpenWrt/PPPoE/DSA et analyse de la demande du forum ; pas d'ONT, de ligne FAI ni d'IPTV réelle dans ce laboratoire"
+testRecipe: 'tests/recipes/ont-bridge-pppoe.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt pppoe', 'pont ont openwrt', 'openwrt wan vlan', 'pppoe pado timeout', 'réutilisation de ligne unique openwrt']
+symptoms: ['échec de connexion PPPoE', 'PADO timeout', 'pas internet après le pont ONT', 'IPTV fonctionne mais pas internet', 'mauvais ID VLAN']
+sources:
+  - label: Configuration réseau OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: Protocoles d interface WAN (PPPoE)
+    url: https://openwrt.org/docs/guide-user/network/wan/wan_interface_protocols
+  - label: Tutoriel DSA OpenWrt
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: Pare-feu OpenWrt
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: '1e4671e634b13549'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + routeur OpenWrt (non testé)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Documentation officielle OpenWrt/PPPoE/DSA et analyse de la demande du forum ; pas d'ONT, de ligne FAI ni d'IPTV réelle dans ce laboratoire"
+  recipe="tests/recipes/ont-bridge-pppoe.md"
+  result="E1 : pont ONT, VLAN, PPPoE, IPTV sur ligne unique et récupération documentés ; sans ligne réelle, aucune affirmation « ça marche »"
+  date="2026-10-26"
+/>
+
+> **État** : documentation E1. Menus ONT, ID VLAN, identifiants PPPoE et comportement IPTV dépendent du FAI. Les exemples sont des valeurs fictives ; ne les traitez pas comme une configuration vérifiée.
+
+## Résultat
+
+À la fin, vous devriez pouvoir :
+
+- décider si l'ONT reste en mode routeur ou passe en pont ;
+- transporter internet et IPTV sur un seul câble avec des VLAN ;
+- configurer PPPoE avec le bon périphérique, MTU et IPv6 ;
+- distinguer PADO timeout, échec d'authentification, mauvais VLAN et problème DNS/MTU ;
+- récupérer l'accès si la modification vous coupe.
+
+## Topologie
+
+```text
+Ligne FAI
+  │
+  ▼
+ONT (pont)
+  │  un câble, VLAN taggués (exemple : 41 internet, 45 IPTV)
+  ▼
+Port WAN d'OpenWrt
+  ├── br-wan.41 → PPPoE → internet
+  └── br-wan.45 → IPTV (DHCP/statique, proxy IGMP si besoin)
+  │
+  ▼
+LAN / Wi-Fi
+```
+
+Les VLAN sont des exemples. Les vrais ID viennent du FAI, de la configuration de l'ONT ou de l'ancien routeur. Ne copiez pas 41/45 sans vérifier.
+
+## Avant de changer
+
+<Step where="router-shell" title="Noter l'état qui fonctionne et un chemin de retour" expected="Vous pouvez restaurer l'ancienne configuration et avez encore une console.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall | grep -E "zone|forwarding"
+ip -d link show
+```
+
+- Notez le mode WAN, l'ID VLAN, l'utilisateur PPPoE, le MTU et la MAC si le FAI la lie.
+- Sauvegardez la configuration OpenWrt et, si l'ONT le permet, la sienne.
+- Gardez une console série ou un routeur de secours connu.
+- Ne changez pas l'ONT et OpenWrt en même temps ; une modification à la fois.
+
+</Step>
+
+## 1. Passer l'ONT en pont
+
+Le menu dépend du fabricant et du FAI. Objectif :
+
+- l'ONT ne fait plus PPPoE/routage/DHCP pour internet ;
+- le VLAN internet arrive au port WAN d'OpenWrt ;
+- IPTV garde son VLAN ;
+- l'adresse de gestion de l'ONT reste connue.
+
+Ne publiez pas de recette universelle « cliquez ces menus ». Notez le modèle/firmware et le chemin exact de votre ligne. Si le FAI contrôle l'ONT, demandez le pont ou les paramètres VLAN/PPPoE.
+
+## 2. Amener les VLAN à OpenWrt
+
+L'exemple suppose un appareil DSA avec port `wan` et deux VLAN taggués. Vérifiez les noms avec `ip -d link show`.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` signifie taggué sur le port WAN ;
+- l'autre extrémité (ONT/switch) doit tagguer les mêmes VLAN ;
+- sur un appareil non DSA/swconfig, la syntaxe diffère ; ne copiez pas DSA ;
+- si le port WAN appartient déjà à un autre bridge, n'en créez pas un second en conflit.
+
+Vérifier :
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 3. Configurer PPPoE
+
+```sh
+uci set network.wan=interface
+uci set network.wan.proto='pppoe'
+uci set network.wan.device='br-wan.41'
+uci set network.wan.username='<utilisateur-fai>'
+uci set network.wan.password='<mot-de-passe-fai>'
+uci set network.wan.mtu='1492'
+uci set network.wan.keepalive='5 5'
+uci set network.wan.ipv6='1'
+uci commit network
+/etc/init.d/network reload
+```
+
+Notes :
+
+- 1492 est courant en PPPoE over Ethernet ; ne devinez pas si le FAI impose autre chose ;
+- `keepalive` reconnecte après une coupure ;
+- `ipv6='1'` demande IPv6 ; le FAI doit déléguer préfixe/RA ;
+- si le FAI lie la MAC, clonez celle de l'ancien routeur seulement si la politique est claire ;
+- ne mettez pas PPPoE sur un périphérique WAN non taggué si l'ONT envoie un VLAN.
+
+## 4. Vérifier par couches
+
+<Step where="router-shell" title="Vérifier lien, VLAN, session PPPoE et route" expected="Vous savez quelle couche échoue, pas seulement « pas internet ».">
+
+```sh
+ip -d link show br-wan
+bridge vlan show
+ubus call network.interface.wan status
+ifstatus wan
+logread -f
+ip addr show
+ip route
+ping -c 2 1.1.1.1
+nslookup openwrt.org
+```
+
+Cherchez :
+
+- PADO timeout / pas de discovery → pont ONT, VLAN, câble, port FAI, MAC ;
+- échec d'authentification → utilisateur/mot de passe/service ;
+- PPPoE établi sans internet → DNS, route, pare-feu/NAT, MTU ;
+- IPv6 absent → délégation/RA/DHCPv6, pas toujours lié à IPv4.
+
+</Step>
+
+## 5. IPTV / ligne unique
+
+Si IPTV partage le câble :
+
+- créez une interface dédiée au VLAN IPTV (par exemple `br-wan.45`) ;
+- mettez-la dans la bonne zone de pare-feu ; pas dans WAN sans comprendre LAN/IGMP ;
+- IGMP proxy/snooping est un service séparé ; l'installer ne corrige pas le VLAN ;
+- ne mélangez pas IPTV et internet dans un bridge non taggué ;
+- les sources/déchiffrement IPTV sont hors scope ; utilisez seulement votre service légitime.
+
+Liens : VLAN DSA en 023 ; Wi-Fi invité/VLAN en 024.
+
+## Matrice des pannes
+
+| Symptôme | Vérifier d'abord | Cause fréquente |
+|---|---|---|
+| PADO timeout | pont ONT, VLAN, câble, port FAI | VLAN absent/faux ; ONT route encore ; MAC liée |
+| Authentification PPPoE | utilisateur/mot de passe/service | faute ; ancienne MAC ; mauvais nom de service |
+| PPPoE établi, pas internet | DNS, route, pare-feu/NAT, MTU | DNS absent ; pas de route par défaut ; MTU/MSS |
+| Internet oui, IPTV non | VLAN IPTV, IGMP, zone | VLAN non taggué ; proxy IGMP absent ; mauvaise zone |
+| Pas d'IPv6 | WAN6, délégation, RA/DHCPv6 | FAI ne délègue pas ; pare-feu ; préfixe non demandé |
+| Plus d'interface web | IP LAN, DHCP, bridge/VLAN | LAN déplacé ; DHCP coupé ; VLAN coupe la gestion |
+
+## Récupération
+
+1. Utilisez la console série si le réseau est perdu.
+2. Restaurez la sauvegarde OpenWrt.
+3. Remettez l'ONT en mode routeur ou l'ancien routeur.
+4. Rétablissez d'abord l'ancienne WAN ; une variable à la fois.
+5. Si vous n'entrez plus : failsafe et sauvegarde, pas de reset aveugle.
+
+## État E1
+
+- Documentation seule : aucune ONT, ligne FAI ou IPTV réelle testée.
+- ID VLAN, menus, noms de service et IPv6 varient selon le FAI ; notez vos valeurs.
+- Passer à E2 seulement après un test reproductible ; « fonctionne chez ce FAI » exige E3.
+- Pas de relecteur indépendant ; pas de garantie pour un FAI précis.
+
+<PageSources />

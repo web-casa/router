@@ -1,0 +1,220 @@
+---
+title: "ONUブリッジ、PPPoE、VLAN：ダイヤル失敗からWAN開通まで"
+description: ONUをブリッジにし、インターネットとIPTVのVLANをOpenWrtへ通し、PPPoEを設定する。PADOタイムアウト、認証失敗、VLAN、MTUの切り分けと管理アクセスの復旧まで扱う。
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'OpenWrt/PPPoE/DSA公式ドキュメントとフォーラム需要調査。実機のONU、ISP回線、IPTVサービスはない'
+testRecipe: 'tests/recipes/ont-bridge-pppoe.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt pppoe', 'onu bridge openwrt', 'openwrt wan vlan', 'pppoe pado timeout', 'openwrt 単線共用']
+symptoms: ['PPPoEダイヤル失敗', 'PADOタイムアウト', 'ONUブリッジ後にインターネットなし', 'IPTVは動くがインターネット不可', 'VLAN IDが違う']
+sources:
+  - label: OpenWrt ネットワーク設定
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt WANインターフェースプロトコル（PPPoE）
+    url: https://openwrt.org/docs/guide-user/network/wan/wan_interface_protocols
+  - label: OpenWrt DSAチュートリアル
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt ファイアウォール
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: '1e4671e634b13549'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONU + OpenWrtルーター（未検証）" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="OpenWrt/PPPoE/DSA公式ドキュメントとフォーラム需要調査。実機のONU、ISP回線、IPTVサービスはない"
+  recipe="tests/recipes/ont-bridge-pppoe.md"
+  result="E1: ONUブリッジ、VLAN、PPPoE、IPTV単線共用、復旧を整理。実回線がないため「開通した」とは主張しない"
+  date="2026-10-26"
+/>
+
+> **状態**: E1ドキュメント。ONUのメニュー、VLAN ID、PPPoE認証情報、IPTVの挙動はISP依存です。例はプレースホルダーであり、検証済み設定ではありません。
+
+## 完了後に分かること
+
+- ONUをルーターモードのままにするか、ブリッジにするか；
+- 1本のケーブルでインターネットとIPTVのVLANを通す方法；
+- PPPoEのデバイス、MTU、IPv6の設定；
+- PADOタイムアウト、認証失敗、VLAN不一致、DNS/MTU問題の区別；
+- 設定で管理アクセスを失った場合の復旧。
+
+## トポロジー
+
+```text
+ISP回線
+  │
+  ▼
+ONU（ブリッジ）
+  │  1本のケーブル、VLANタグ（例: 41 インターネット、45 IPTV）
+  ▼
+OpenWrt WANポート
+  ├── br-wan.41 → PPPoE → インターネット
+  └── br-wan.45 → IPTV（DHCP/静的、必要ならIGMPプロキシ）
+  │
+  ▼
+LAN / Wi-Fi
+```
+
+VLAN IDは例です。実際のIDはISP、ONU設定、旧ルーターのWAN設定から確認してください。41/45をそのまま使わないでください。
+
+## 変更前の記録
+
+<Step where="router-shell" title="動作中の状態と戻り道を記録する" expected="旧設定に戻せて、コンソールもまだ使える。">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall | grep -E "zone|forwarding"
+ip -d link show
+```
+
+- 旧ルーターのWANモード、VLAN ID、PPPoEユーザー、MTU、ISPのMAC縛りを記録する。
+- OpenWrt設定をバックアップし、ONUが許可するならONU設定も保存する。
+- シリアルコンソールか、動作確認済みの予備ルーターを用意する。
+- ONUとOpenWrtを同時に変えない。1回に1層だけ変更する。
+
+</Step>
+
+## 1. ONUをブリッジにする
+
+メニューはメーカーとISPで異なります。目的は：
+
+- ONUがインターネットのPPPoE/ルーティング/DHCPをやめる；
+- インターネットVLANをOpenWrtのWANポートへ通す；
+- IPTVがある場合は専用VLANを残す；
+- ONUの管理アドレスは把握したままにする。
+
+「このメニューを押す」という万能手順は書きません。型番/ファームウェアと実際のメニュー経路を記録してください。ISP管理のONUなら、ISPにブリッジ化またはVLAN/PPPoEパラメータを依頼します。
+
+## 2. VLANをOpenWrtへ通す
+
+例は`wan`ポートと2つのタグVLANを持つDSA機器を想定しています。名前は`ip -d link show`で確認してください。
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t`はWANポートでタグ付きの意味；
+- ONU/スイッチ側も同じVLANをタグ付けする必要がある；
+- 非DSA/swconfig機器では構文が違う。DSA設定をそのまま貼らない；
+- WANポートが既に別のブリッジに属しているなら、競合するブリッジを作らない。
+
+確認：
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 3. PPPoEを設定する
+
+```sh
+uci set network.wan=interface
+uci set network.wan.proto='pppoe'
+uci set network.wan.device='br-wan.41'
+uci set network.wan.username='<isp-user>'
+uci set network.wan.password='<isp-password>'
+uci set network.wan.mtu='1492'
+uci set network.wan.keepalive='5 5'
+uci set network.wan.ipv6='1'
+uci commit network
+/etc/init.d/network reload
+```
+
+注意：
+
+- PPPoE over EthernetのMTUは1492が一般的。ISP指定があれば推測しない；
+- `keepalive`は切断後の再接続；
+- `ipv6='1'`はIPv6を要求するが、ISPがプレフィックス/RAを配布する必要がある；
+- ISPがMACを縛る場合、ポリシーを理解してから旧ルーターのWAN MACをクローンする；
+- ONUがタグVLANを送る場合、タグなしWANデバイスにPPPoEを載せない。
+
+## 4. 層ごとに確認する
+
+<Step where="router-shell" title="リンク、VLAN、PPPoEセッション、ルートを確認する" expected="「ネットがない」ではなく、どの層で失敗したか分かる。">
+
+```sh
+ip -d link show br-wan
+bridge vlan show
+ubus call network.interface.wan status
+ifstatus wan
+logread -f
+ip addr show
+ip route
+ping -c 2 1.1.1.1
+nslookup openwrt.org
+```
+
+見るポイント：
+
+- PADO timeout / discoveryなし → ONUブリッジ、VLAN、ケーブル、ISPポート、MAC縛り；
+- 認証失敗 → ユーザー/パスワード/サービス名；
+- PPPoEは上がるがネットなし → DNS、ルート、ファイアウォール/NAT、MTU；
+- IPv6なし → プレフィックス委譲/RA/DHCPv6。IPv4とは別に失敗することがある。
+
+</Step>
+
+## 5. IPTV / 単線共用
+
+IPTVが同じケーブルを使う場合：
+
+- IPTV VLAN専用のインターフェースを作る（例: `br-wan.45`）；
+- 正しいファイアウォールゾーンに入れる。LAN/IGMPが必要ならWANへ盲目的に入れない；
+- IGMPプロキシ/snoopingは別サービス。入れただけではVLANは直らない；
+- IPTVとインターネットをタグなしブリッジに混ぜない；
+- IPTVのソース/復号は対象外。自分の合法なサービスだけを使う。
+
+関連：DSA VLANの基礎は023、ゲストWi-Fi/VLANは024。
+
+## 障害マトリクス
+
+| 症状 | 最初に確認 | よくある原因 |
+|---|---|---|
+| PADOタイムアウト | ONUブリッジ、VLAN ID、ケーブル、ISPポート | VLAN欠落/誤り；ONUがまだルーティング；MAC縛り |
+| PPPoE認証失敗 | ユーザー/パスワード/サービス名 | 入力ミス；旧MAC縛り；サービス名違い |
+| PPPoEは上がるがネットなし | DNS、ルート、ファイアウォール/NAT、MTU | DNS未配布；デフォルトルートなし；MSS/MTUブラックホール |
+| インターネットOK、IPTV不可 | IPTV VLAN、IGMP、ゾーン | VLANタグなし；IGMPプロキシなし；ゾーン誤り |
+| IPv6なし | WAN6、プレフィックス委譲、RA/DHCPv6 | ISPが委譲しない；ファイアウォール；プレフィックス要求なし |
+| 変更後にWeb UIへ入れない | LAN IP、DHCP、ブリッジ/VLAN | LAN移動；DHCP停止；VLANが管理経路を切断 |
+
+## 復旧
+
+1. ネットワーク経路が切れたらシリアルコンソールを使う。
+2. OpenWrt設定バックアップを戻す。
+3. ONUをルーターモードに戻すか、旧ルーターに戻す。
+4. まず旧WANを復旧し、1変数ずつ変更する。
+5. 入れない場合はfailsafeでバックアップを戻す。盲目的な工場出荷リセットはしない。
+
+## E1の状態
+
+- ドキュメントのみ。実機のONU、ISP回線、IPTVは未検証。
+- VLAN ID、メニュー、サービス名、IPv6はISPごとに異なる。自分の値を記録する。
+- 再現可能な実験/実回線テスト後にE2へ。「このISPで動く」はE3が必要。
+- 独立レビュアーなし。特定ISPへの保証ではない。
+
+<PageSources />

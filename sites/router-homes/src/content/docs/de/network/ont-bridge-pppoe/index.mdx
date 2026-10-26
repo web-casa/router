@@ -1,0 +1,222 @@
+---
+title: "ONT-Bridge, PPPoE und VLAN: vom Wählfehler zur funktionierenden WAN"
+description: ONT bridgen, Internet- und IPTV-VLANs zu OpenWrt bringen, PPPoE konfigurieren und PADO-Timeout, Authentifizierung, VLAN- und MTU-Fehler diagnostizieren, ohne den Managementzugang zu verlieren.
+pageType: network
+tested: false
+testedVersions: ['25.12.6']
+evidenceLevel: E1
+testEnvironment: 'Offizielle OpenWrt/PPPoE/DSA-Dokumentation und Forum-Bedarfsanalyse; keine echte ONT, ISP-Leitung oder IPTV-Dienst im Labor'
+testRecipe: 'tests/recipes/ont-bridge-pppoe.md'
+lastVerifiedAt: '2026-10-26'
+aliases: ['openwrt pppoe', 'ont bridge openwrt', 'openwrt wan vlan', 'pppoe pado timeout', 'single line reuse openwrt']
+symptoms: ['PPPoE-Einwahl schlägt fehl', 'PADO timeout', 'kein Internet nach ONT-Bridge', 'IPTV geht, Internet nicht', 'falsche VLAN ID']
+sources:
+  - label: OpenWrt Netzwerkkonfiguration
+    url: https://openwrt.org/docs/guide-user/network/network_configuration
+  - label: OpenWrt WAN-Protokolle (PPPoE)
+    url: https://openwrt.org/docs/guide-user/network/wan/wan_interface_protocols
+  - label: OpenWrt DSA-Tutorial
+    url: https://openwrt.org/docs/guide-user/network/dsa/dsa-mini-tutorial
+  - label: OpenWrt Firewall
+    url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
+sourceHash: '1e4671e634b13549'
+---
+
+import EnvCard from '@components/EnvCard.astro';
+import Step from '@components/Step.astro';
+import TestRecord from '@components/TestRecord.astro';
+import PageSources from '@components/PageSources.astro';
+
+<EnvCard firmware="OpenWrt" version="25.12.6" packageManager="apk" device="ONT + OpenWrt-Router (ungetestet)" tested={false} evidence="E1" />
+
+<TestRecord
+  status="planned"
+  environment="Offizielle OpenWrt/PPPoE/DSA-Dokumentation und Forum-Bedarfsanalyse; keine echte ONT, ISP-Leitung oder IPTV-Dienst im Labor"
+  recipe="tests/recipes/ont-bridge-pppoe.md"
+  result="E1: ONT-Bridge, VLAN, PPPoE, IPTV-Einzelleitung und Recovery dokumentiert; ohne echte Leitung keine „funktioniert“-Behauptung"
+  date="2026-10-26"
+/>
+
+> **Status**: E1-Dokumentation. ONT-Menüs, VLAN IDs, PPPoE-Zugangsdaten und IPTV-Verhalten sind ISP-spezifisch. Die Beispiele nutzen Platzhalter; keine verifizierte Konfiguration.
+
+## Ergebnis
+
+Danach solltest du:
+
+- entscheiden können, ob die ONT im Router- oder Bridge-Modus bleibt;
+- Internet und IPTV über ein Kabel mit VLANs führen;
+- PPPoE mit richtigem Gerät, MTU und IPv6 konfigurieren;
+- PADO-Timeout, Authentifizierungsfehler, VLAN-Fehler und DNS/MTU-Probleme unterscheiden;
+- den Zugang wiederherstellen, wenn die Änderung dich aussperrt.
+
+## Topologie
+
+```text
+ISP-Leitung
+  │
+  ▼
+ONT (Bridge)
+  │  ein Kabel, getaggte VLANs (Beispiel: 41 Internet, 45 IPTV)
+  ▼
+OpenWrt WAN-Port
+  ├── br-wan.41 → PPPoE → Internet
+  └── br-wan.45 → IPTV (DHCP/statisch, ggf. IGMP-Proxy)
+  │
+  ▼
+LAN / Wi-Fi
+```
+
+VLAN IDs sind Beispiele. Die echten IDs kommen vom ISP, aus der ONT-Konfiguration oder vom alten Router. 41/45 nicht blind kopieren.
+
+## Vor der Änderung
+
+<Step where="router-shell" title="Funktionierenden Zustand und Rückweg dokumentieren" expected="Du kannst die alte Konfiguration wiederherstellen und hast noch eine Konsole.">
+
+```sh
+cat /etc/openwrt_release
+uci show network
+uci show firewall | grep -E "zone|forwarding"
+ip -d link show
+```
+
+- WAN-Modus, VLAN ID, PPPoE-Benutzer, MTU und MAC des alten Routers notieren, falls der ISP MAC bindet.
+- OpenWrt-Konfiguration sichern; ONT-Konfiguration exportieren, wenn erlaubt.
+- Serielle Konsole oder einen bekannten Ersatzrouter bereithalten.
+- ONT und OpenWrt nicht gleichzeitig ändern; eine Änderung pro Schritt.
+
+</Step>
+
+## 1. ONT in den Bridge-Modus
+
+Das Menü hängt von Hersteller und ISP ab. Ziel:
+
+- ONT macht kein PPPoE/Routing/DHCP für Internet mehr;
+- Internet-VLAN wird zum OpenWrt-WAN-Port durchgereicht;
+- IPTV behält sein eigenes VLAN;
+- Management-Adresse der ONT bleibt bekannt.
+
+Keine universelle „diese Menüs klicken“-Anleitung veröffentlichen. Modell/Firmware und den genauen Pfad dokumentieren. Bei ISP-verwalteter ONT den ISP um Bridge oder VLAN/PPPoE-Parameter bitten.
+
+## 2. VLANs zu OpenWrt bringen
+
+Das Beispiel nimmt ein DSA-Gerät mit `wan`-Port und zwei getaggten VLANs an. Namen mit `ip -d link show` prüfen.
+
+```sh
+uci set network.brwan=device
+uci set network.brwan.name='br-wan'
+uci set network.brwan.type='bridge'
+uci add_list network.brwan.ports='wan'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='41'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci add network bridge-vlan
+uci set network.@bridge-vlan[-1].device='br-wan'
+uci set network.@bridge-vlan[-1].vlan='45'
+uci add_list network.@bridge-vlan[-1].ports='wan:t'
+
+uci commit network
+/etc/init.d/network reload
+```
+
+- `wan:t` bedeutet getaggt am WAN-Port;
+- ONT/Switch-Gegenseite muss dieselben VLANs taggen;
+- bei Nicht-DSA/swconfig-Geräten ist die Syntax anders; DSA nicht dorthin kopieren;
+- wenn der WAN-Port bereits zu einer anderen Bridge gehört, keine konkurrierende Bridge bauen.
+
+Prüfen:
+
+```sh
+bridge vlan show
+ip -d link show br-wan
+```
+
+## 3. PPPoE konfigurieren
+
+```sh
+uci set network.wan=interface
+uci set network.wan.proto='pppoe'
+uci set network.wan.device='br-wan.41'
+uci set network.wan.username='<isp-benutzer>'
+uci set network.wan.password='<isp-passwort>'
+uci set network.wan.mtu='1492'
+uci set network.wan.keepalive='5 5'
+uci set network.wan.ipv6='1'
+uci commit network
+/etc/init.d/network reload
+```
+
+Hinweise:
+
+- 1492 ist bei PPPoE over Ethernet üblich; nicht raten, wenn der ISP etwas anderes verlangt;
+- `keepalive` verbindet nach einem Abbruch neu;
+- `ipv6='1'` fordert IPv6 an; der ISP muss Prefix/RA delegieren;
+- bei MAC-Bindung nur die WAN-MAC des alten Routers klonen, wenn die Policy klar ist;
+- PPPoE nicht auf ein ungetaggtes WAN-Gerät legen, wenn die ONT ein VLAN sendet.
+
+## 4. Schichtweise prüfen
+
+<Step where="router-shell" title="Link, VLAN, PPPoE-Session und Route prüfen" expected="Du weißt, welche Schicht fehlt, nicht nur „kein Internet“.">
+
+```sh
+ip -d link show br-wan
+bridge vlan show
+ubus call network.interface.wan status
+ifstatus wan
+logread -f
+ip addr show
+ip route
+ping -c 2 1.1.1.1
+nslookup openwrt.org
+```
+
+Achte auf:
+
+- PADO timeout / keine Discovery → ONT-Bridge, VLAN, Kabel, ISP-Port, MAC-Bindung;
+- Authentifizierung → Benutzer/Passwort/Servicename;
+- PPPoE oben, kein Internet → DNS, Route, Firewall/NAT, MTU;
+- kein IPv6 → Prefix-Delegation/RA/DHCPv6, nicht immer identisch mit IPv4.
+
+</Step>
+
+## 5. IPTV / Einzelleitung
+
+Wenn IPTV dasselbe Kabel nutzt:
+
+- eigenes Interface für das IPTV-VLAN (z. B. `br-wan.45`);
+- in die richtige Firewall-Zone; nicht blind in WAN, wenn LAN/IGMP nötig ist;
+- IGMP-Proxy/Snooping ist ein eigener Dienst; installiert zu sein heißt nicht, dass das VLAN stimmt;
+- IPTV und Internet nicht in eine ungetaggte Bridge mischen;
+- IPTV-Quellen/Entschlüsselung sind außerhalb dieser Seite; nur den eigenen legitimen Dienst nutzen.
+
+Querverweise: DSA-VLAN-Grundlagen in 023; Gast-Wi-Fi/VLAN in 024.
+
+## Fehlermatrix
+
+| Symptom | Zuerst prüfen | Häufige Ursache |
+|---|---|---|
+| PADO timeout | ONT-Bridge, VLAN ID, Kabel, ISP-Port | VLAN fehlt/falsch; ONT routet noch; MAC-Bindung |
+| PPPoE-Auth fehlgeschlagen | Benutzer/Passwort/Service | Tippfehler; alte MAC gebunden; falscher Servicename |
+| PPPoE oben, kein Internet | DNS, Route, Firewall/NAT, MTU | DNS fehlt; keine Default-Route; MSS/MTU-Blackhole |
+| Internet ja, IPTV nein | IPTV-VLAN, IGMP, Zone | VLAN nicht getaggt; IGMP-Proxy fehlt; falsche Zone |
+| Kein IPv6 | WAN6, Prefix-Delegation, RA/DHCPv6 | ISP delegiert nicht; Firewall; kein Prefix angefordert |
+| Kein Web-UI nach Änderung | LAN-IP, DHCP, Bridge/VLAN | LAN verschoben; DHCP aus; VLAN kappt Management |
+
+## Recovery
+
+1. Serielle Konsole nutzen, wenn der Netzweg weg ist.
+2. OpenWrt-Konfigurationsbackup zurückspielen.
+3. ONT zurück in den Router-Modus oder alten Router anschließen.
+4. Zuerst die alte WAN wiederherstellen; dann eine Variable pro Schritt.
+5. Wenn du nicht hineinkommst: Failsafe und Backup, kein blinder Factory-Reset.
+
+## E1-Status
+
+- Nur Dokumentation: keine echte ONT, ISP-Leitung oder IPTV getestet.
+- VLAN IDs, Menüs, Servicenamen und IPv6 variieren je ISP; eigene Werte dokumentieren.
+- Erst nach reproduzierbarem Test E2; „funktioniert bei diesem ISP“ braucht E3.
+- Kein unabhängiger Reviewer; keine Garantie für einen bestimmten ISP.
+
+<PageSources />
