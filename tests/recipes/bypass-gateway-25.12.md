@@ -2,7 +2,7 @@
 
 ## Status
 
-E2 partial, run 2026-10-20. WAN-enabled bypass (LAN + WAN) verified for DHCP-off, static gateway/DNS, DNS switch and dead-gateway rollback; pure one-arm bypass not tested.
+E2 partial, run 2026-10-20; page reviewed 2026-10-26. WAN-enabled bypass (LAN + WAN) verified for DHCP-off, static gateway/DNS, DNS switch and dead-gateway rollback. One-arm same-LAN NAT, routed return path and separate client subnet are E1 and not lab-tested.
 
 ## Environment
 
@@ -55,6 +55,13 @@ E2 partial, run 2026-10-20. WAN-enabled bypass (LAN + WAN) verified for DHCP-off
    ping -c 2 1.1.1.1
    ip route replace default via 192.168.1.2
    ```
+
+## Topology variants
+
+- One-arm, same LAN, bypass NAT: bypass forwards/NATs; main router sees `.2` as source.
+- One-arm, same LAN, no NAT: main router sees the client and can return on-link; bypass must forward.
+- One-arm, separate client subnet: main router needs a route to the client subnet via the bypass.
+- WAN-enabled gateway: tested here; bypass NATs LAN to WAN.
 
 ## Pass criteria
 

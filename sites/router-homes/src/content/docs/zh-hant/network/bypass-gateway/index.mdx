@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: '具備 WAN 的旁路 E2：LAN 192.168.1.2/24，DHCP 關閉，WAN 192.168.50.5/24；靜態用戶端 192.168.1.100；純單臂旁路未測試'
+testEnvironment: '具備 WAN 的旁路 E2：LAN 192.168.1.2/24，DHCP 關閉，WAN 192.168.50.5/24；靜態用戶端 192.168.1.100；單臂拓撲與返回路徑為 E1（未實測）'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt 旁路閘道', 'openwrt 旁路由', '旁路由 dhcp', 'openwrt 更改閘道']
 symptoms: ['旁路由導致無法上網', '如何設定用戶端閘道', '旁路 DHCP 衝突']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: OpenWrt 橋接／中繼
     url: https://openwrt.org/docs/guide-user/network/network_configuration
-sourceHash: '111105920d4777d6'
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -44,7 +44,24 @@ import PageSources from '@components/PageSources.astro';
 
 沒有說明是否具備 WAN、由誰提供 DHCP，就不要說「旁路可用」。
 
-## 實驗拓樸
+## 拓撲選擇
+
+| 拓撲 | 旁路介面 | DHCP | 返回路徑 | 適用 |
+|---|---|---|---|---|
+| 單臂，同 LAN，旁路 NAT | 僅 LAN，`192.168.1.2/24` | 關閉 | 旁路 NAT 到主路由器 | 主路由器不能加路由 |
+| 單臂，獨立用戶端網段 | 僅 LAN，旁路 `.2` + 用戶端網段 | 關閉 | 主路由器把用戶端網段路由到 `.2` | 你能控制主路由器 |
+| 具備 WAN 的閘道 | LAN + WAN | 關閉或上游 | 旁路 NAT LAN→WAN | 本頁 E2 |
+| 透明橋 | 橋接，無 L3 | 上游 | 無 | 不是旁路，別混用概念 |
+
+兩種單臂的失敗點不同：
+
+- **同 LAN，旁路 NAT**：主路由器看到的是旁路的來源位址；用戶端閘道/DNS 指向 `.2`。旁路必須轉發並 NAT，主路由器要允許這部分流量。
+- **同 LAN，不 NAT**：主路由器看到真實用戶端，能在同一 L2 返回；旁路必須轉發，主路由器防火牆要允許用戶端流量。用戶端網段本來就在鏈路上時，不要再加返回路由。
+- **獨立用戶端網段**：主路由器需要類似 `192.168.2.0/24 via 192.168.1.2` 的路由；沒有它，回包會走主路由器預設閘道而失敗。
+- **不要同時做旁路 NAT 和返回路由**，除非你明確要雙重 NAT。
+
+單臂沒有 WAN 介面。不要把下面的帶 WAN 步驟直接套到單臂上。
+
 
 ```text
 Upstream 192.168.50.1
@@ -225,9 +242,9 @@ ip route replace default via 192.168.1.2
 
 <TestRecord
   status="partial"
-  environment="具備 WAN 的旁路 E2：LAN 192.168.1.2/24，DHCP 關閉，WAN 192.168.50.5/24；靜態用戶端 192.168.1.100；純單臂旁路未測試"
+  environment="具備 WAN 的旁路 E2：LAN 192.168.1.2/24，DHCP 關閉，WAN 192.168.50.5/24；靜態用戶端 192.168.1.100；單臂拓撲與返回路徑為 E1（未實測）"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 部分驗證：DHCP 關閉時用戶端取不到租約；靜態閘道／DNS .2 可正常 ping 公網與解析 DNS；DNS 1.1.1.1 可用；失效閘道 .250 使公網存取中斷，恢復 .2 後復原。"
+  result="E2 部分驗證：具備 WAN 的旁路在 DHCP 關閉、靜態閘道/DNS 下可用；單臂同 LAN NAT、路由返回路徑與獨立用戶端網段仍為 E1。"
   date="2026-10-20"
 />
 

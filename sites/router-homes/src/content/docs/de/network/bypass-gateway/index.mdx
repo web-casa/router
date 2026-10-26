@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'E2 für Bypass mit WAN: LAN 192.168.1.2/24, DHCP aus, WAN 192.168.50.5/24; statischer Client 192.168.1.100; reiner One-Arm-Bypass nicht getestet'
+testEnvironment: 'E2 für Bypass mit WAN: LAN 192.168.1.2/24, DHCP aus, WAN 192.168.50.5/24; statischer Client 192.168.1.100; One-Arm-Topologie und Rückwege sind E1 (nicht getestet)'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt bypass gateway', 'openwrt bypass router', 'bypass router dhcp', 'openwrt gateway change', 'openwrt Bypass-Router', 'openwrt Gateway ändern']
 symptoms: ['Bypass-Router unterbricht das Internet', 'Client-Gateway einstellen', 'Bypass DHCP-Konflikt']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: OpenWrt Bridging/Relay
     url: https://openwrt.org/docs/guide-user/network/network_configuration
-sourceHash: '111105920d4777d6'
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -44,7 +44,24 @@ Beide können „Clients über OpenWrt leiten“, aber die Fehlerquellen untersc
 
 Sagen Sie nicht „der Bypass funktioniert“, ohne anzugeben, ob er ein WAN hat und wer DHCP anbietet.
 
-## Testtopologie
+## Topologie wählen
+
+| Topologie | Bypass-Schnittstellen | DHCP | Rückweg | Wann |
+|---|---|---|---|---|
+| One-Arm, gleiche LAN, NAT | nur LAN, `192.168.1.2/24` | aus | Bypass NATet zum Hauptrouter | Hauptrouter kann keine Routen setzen |
+| One-Arm, eigenes Client-Subnetz | nur LAN, Bypass `.2` + Client-Subnetz | aus | Hauptrouter routet Client-Subnetz über `.2` | du kontrollierst den Hauptrouter |
+| Gateway mit WAN | LAN + WAN | aus oder upstream | Bypass NATet LAN→WAN | E2 dieser Seite |
+| Transparente Bridge | Bridge, kein L3 | upstream | keiner | kein Bypass; Begriffe nicht mischen |
+
+Die zwei One-Arm-Varianten scheitern unterschiedlich:
+
+- **Gleiche LAN, Bypass-NAT**: Der Hauptrouter sieht den Bypass als Quelle; Clients nutzen `.2` als Gateway/DNS. Der Bypass muss weiterleiten und NATen; der Hauptrouter muss es erlauben.
+- **Gleiche LAN, kein NAT**: Der Hauptrouter sieht den echten Client und kann im selben L2 antworten; der Bypass muss weiterleiten, die Firewall des Hauptrouters den Verkehr erlauben. Keine Rückroute für ein bereits lokales Subnetz hinzufügen.
+- **Eigenes Client-Subnetz**: Der Hauptrouter braucht eine Route wie `192.168.2.0/24 via 192.168.1.2`; sonst gehen Antworten über sein Default-Gateway verloren.
+- **Bypass-NAT und Rückroute nicht kombinieren**, außer du willst bewusst doppeltes NAT.
+
+One-Arm hat kein WAN-Interface. Die WAN-Schritte unten nicht einfach als One-Arm verkaufen.
+
 
 ```text
 Upstream 192.168.50.1
@@ -225,9 +242,9 @@ Es stand kein Hauptrouter im Testaufbau zur Verfügung, daher ist dieser Teil **
 
 <TestRecord
   status="partial"
-  environment="E2 für Bypass mit WAN: LAN 192.168.1.2/24, DHCP aus, WAN 192.168.50.5/24; statischer Client 192.168.1.100; reiner One-Arm-Bypass nicht getestet"
+  environment="E2 für Bypass mit WAN: LAN 192.168.1.2/24, DHCP aus, WAN 192.168.50.5/24; statischer Client 192.168.1.100; One-Arm-Topologie und Rückwege sind E1 (nicht getestet)"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 partiell: Bei deaktiviertem DHCP erhielt der Client keine Lease; statisches Gateway/DNS .2 ergab funktionierenden öffentlichen Ping und DNS; DNS 1.1.1.1 funktionierte; ein ausgefallenes Gateway .250 unterbrach den öffentlichen Zugriff und die Wiederherstellung von .2 behob das."
+  result="E2 partiell: Bypass mit WAN funktionierte mit DHCP aus und statischem Gateway/DNS; One-Arm mit NAT im selben LAN, Rückroute und getrenntem Client-Subnetz bleiben E1."
   date="2026-10-20"
 />
 

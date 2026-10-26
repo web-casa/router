@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: '带 WAN 的旁路网关 E2：LAN 192.168.1.2/24，DHCP 关闭，WAN 192.168.50.5/24；客户端静态 192.168.1.100；纯单臂旁路未测'
+testEnvironment: '带 WAN 的旁路网关 E2：LAN 192.168.1.2/24，DHCP 关闭，WAN 192.168.50.5/24；客户端静态 192.168.1.100；单臂拓扑和返回路径为 E1（未实测）'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt 旁路网关', 'openwrt 旁路由', '旁路由 dhcp', 'openwrt 网关指向']
 symptoms: ['旁路由改了没网', '客户端网关怎么设', '旁路由 DHCP 冲突']
 sources:
@@ -19,6 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: OpenWrt bridging/relay
     url: https://openwrt.org/docs/guide-user/network/network_configuration
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -43,7 +44,24 @@ import PageSources from '@components/PageSources.astro';
 
 不要混着写“旁路由已成功”，却没说是否有 WAN、谁做 DHCP。
 
-## 本实验拓扑
+## 拓扑选择
+
+| 拓扑 | 旁路由接口 | DHCP | 返回路径 | 适用 |
+|---|---|---|---|---|
+| 单臂，同 LAN，旁路由 NAT | 仅 LAN，`192.168.1.2/24` | 关闭 | 旁路由 NAT 到主路由 | 主路由不能加路由 |
+| 单臂，独立客户端网段 | 仅 LAN，旁路由 `.2` + 客户端网段 | 关闭 | 主路由把客户端网段路由到 `.2` | 你能控制主路由 |
+| 带 WAN 的二级网关 | LAN + WAN | 关闭或上游 | 旁路由 NAT LAN→WAN | 本页 E2 |
+| 透明桥 | 桥接，无 L3 | 上游 | 无 | 不是旁路由，别混用概念 |
+
+两种单臂的失败点不同：
+
+- **同 LAN，旁路由 NAT**：主路由看到的是旁路由的源地址；客户端网关/DNS 指向 `.2`。旁路由必须转发并 NAT，主路由要允许这部分流量。
+- **同 LAN，不 NAT**：主路由看到真实客户端，能在同一 L2 返回；旁路由必须转发，主路由防火墙要允许客户端流量。客户端网段本来就在链路上时，不要再加返回路由。
+- **独立客户端网段**：主路由需要类似 `192.168.2.0/24 via 192.168.1.2` 的路由；没有它，回包会走主路由默认网关而失败。
+- **不要同时做旁路由 NAT 和返回路由**，除非你明确要双重 NAT。
+
+单臂没有 WAN 接口。不要把下面的带 WAN 步骤直接套到单臂上。
+
 
 ```text
 上游 192.168.50.1
@@ -224,9 +242,9 @@ ip route replace default via 192.168.1.2
 
 <TestRecord
   status="partial"
-  environment="带 WAN 的旁路网关 E2：LAN 192.168.1.2/24，DHCP 关闭，WAN 192.168.50.5/24；客户端静态 192.168.1.100；纯单臂旁路未测"
+  environment="带 WAN 的旁路网关 E2：LAN 192.168.1.2/24，DHCP 关闭，WAN 192.168.50.5/24；客户端静态 192.168.1.100；单臂拓扑和返回路径为 E1（未实测）"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 partial：DHCP 关闭后客户端拿不到租约；静态客户端网关/DNS 指向 .2 时公网 ping、DNS 正常；DNS 切到 1.1.1.1 正常；改死网关 .250 公网失败，恢复 .2 正常"
+  result="E2 partial：带 WAN 旁路由在 DHCP 关闭、静态网关/DNS 下可用；单臂同 LAN NAT、路由返回路径和独立客户端网段仍为 E1。"
   date="2026-10-20"
 />
 

@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'WAN 付きバイパスの E2: LAN 192.168.1.2/24、DHCP オフ、WAN 192.168.50.5/24。静的クライアント 192.168.1.100。純粋なワンアームバイパスは未検証'
+testEnvironment: 'WAN 付きバイパスの E2: LAN 192.168.1.2/24、DHCP オフ、WAN 192.168.50.5/24。静的クライアント 192.168.1.100。ワンアームのトポロジーと戻り経路はE1（未検証）'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt bypass gateway', 'openwrt bypass router', 'bypass router dhcp', 'openwrt gateway change', 'openwrt バイパスルーター', 'openwrt サブルーター 設定', 'openwrt dhcp 無効 ゲートウェイ']
 symptoms: ['バイパスルーターでインターネットに接続できなくなる', 'クライアントのゲートウェイの設定方法', 'バイパスで DHCP が競合する']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: OpenWrt ブリッジ/リレー
     url: https://openwrt.org/docs/guide-user/network/network_configuration
-sourceHash: '111105920d4777d6'
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -44,7 +44,24 @@ import PageSources from '@components/PageSources.astro';
 
 WAN の有無と DHCP を誰が提供するかを示さずに、「バイパスが動作する」と言わないでください。
 
-## 検証環境のトポロジー
+## トポロジーの選択
+
+| トポロジー | バイパスのインターフェース | DHCP | 戻り経路 | 使う場面 |
+|---|---|---|---|---|
+| ワンアーム、同一LAN、NAT | LANのみ、`192.168.1.2/24` | オフ | バイパスがメインルーターへNAT | メインルーターにルートを追加できない |
+| ワンアーム、別クライアント網 | LANのみ、バイパス `.2` + クライアント網 | オフ | メインルーターがクライアント網を `.2` 経由でルート | メインルーターを制御できる |
+| WAN付きゲートウェイ | LAN + WAN | オフまたは上流 | バイパスがLAN→WANをNAT | このページのE2 |
+| トランスペアレントブリッジ | ブリッジ、L3なし | 上流 | なし | バイパスではない。用語を混ぜない |
+
+ワンアームの2方式は失敗点が違います：
+
+- **同一LAN、バイパスNAT**：メインルーターから見た送信元はバイパス。クライアントは `.2` をゲートウェイ/DNSにする。バイパスは転送とNATが必要で、メインルーターが許可する必要がある。
+- **同一LAN、NATなし**：メインルーターは実クライアントを見て同一L2で返せる。バイパスは転送し、メインルーターのファイアウォールがクライアントを許可する必要がある。すでにリンク上の網に戻りルートを追加しない。
+- **別クライアント網**：メインルーターに `192.168.2.0/24 via 192.168.1.2` のようなルートが必要。ないと応答がデフォルトゲートウェイへ行き失敗する。
+- **バイパスNATと戻りルートを併用しない**。意図的な二重NAT以外。
+
+ワンアームにWANインターフェースはありません。下のWAN付き手順をワンアームとして流用しないでください。
+
 
 ```text
 Upstream 192.168.50.1
@@ -225,9 +242,9 @@ LAN のみで WAN なしの構成:
 
 <TestRecord
   status="partial"
-  environment="WAN 付きバイパスの E2: LAN 192.168.1.2/24、DHCP オフ、WAN 192.168.50.5/24。静的クライアント 192.168.1.100。純粋なワンアームバイパスは未検証"
+  environment="WAN付きバイパスE2: LAN 192.168.1.2/24、DHCPオフ、WAN 192.168.50.5/24。静的クライアント 192.168.1.100。ワンアームのトポロジーと戻り経路はE1（未検証）"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 部分的: DHCP オフでクライアントはリースを取得できず、静的ゲートウェイ/DNS .2 でパブリック ping と DNS が動作。DNS 1.1.1.1 は動作し、存在しないゲートウェイ .250 ではパブリックアクセスが不通になり、.2 に戻すと復旧した。"
+  result="E2部分的: WAN付きバイパスはDHCPオフと静的ゲートウェイ/DNSで動作。同一LANのワンアームNAT、戻りルート、別クライアント網はE1のまま。"
   date="2026-10-20"
 />
 

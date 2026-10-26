@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'E2 de bypass con WAN: LAN 192.168.1.2/24, DHCP desactivado, WAN 192.168.50.5/24; cliente estático 192.168.1.100; bypass puro de un solo brazo sin probar'
+testEnvironment: 'E2 de bypass con WAN: LAN 192.168.1.2/24, DHCP desactivado, WAN 192.168.50.5/24; cliente estático 192.168.1.100; topología de un brazo y rutas de retorno son E1 (no probadas)'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt bypass gateway', 'openwrt bypass router', 'bypass router dhcp', 'openwrt gateway change', 'router bypass openwrt', 'cambiar puerta de enlace openwrt']
 symptoms: ['el router bypass rompe internet', 'cómo configurar la puerta de enlace del cliente', 'conflicto de DHCP en bypass']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: Bridging/relay de OpenWrt
     url: https://openwrt.org/docs/guide-user/network/network_configuration
-sourceHash: '111105920d4777d6'
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -44,7 +44,24 @@ Ambos pueden «enviar a los clientes a través de OpenWrt», pero los puntos de 
 
 No digas «el bypass funciona» sin decir si tiene WAN y quién da el DHCP.
 
-## Topología del laboratorio
+## Elección de topología
+
+| Topología | Interfaces del bypass | DHCP | Ruta de retorno | Cuándo |
+|---|---|---|---|---|
+| Un brazo, misma LAN, NAT | solo LAN, `192.168.1.2/24` | off | el bypass hace NAT hacia el router principal | el router principal no puede añadir rutas |
+| Un brazo, subred de clientes separada | solo LAN, bypass `.2` + subred de clientes | off | el router principal enruta la subred vía `.2` | controlas el router principal |
+| Puerta de enlace con WAN | LAN + WAN | off o upstream | bypass NAT LAN→WAN | E2 de esta página |
+| Puente transparente | bridge, sin L3 | upstream | ninguna | no es un bypass; no mezclar términos |
+
+Las dos variantes de un brazo fallan distinto:
+
+- **Misma LAN, bypass NAT**: el router principal ve al bypass como origen; los clientes usan `.2` como gateway/DNS. El bypass debe reenviar y hacer NAT; el router principal debe permitirlo.
+- **Misma LAN, sin NAT**: el router principal ve al cliente real y puede responder por el mismo L2; el bypass debe reenviar y el firewall del router principal debe permitir el tráfico. No añadas una ruta de retorno para una subred que ya está en el enlace.
+- **Subred de clientes separada**: el router principal necesita una ruta como `192.168.2.0/24 via 192.168.1.2`; sin ella, las respuestas salen por su gateway por defecto y fallan.
+- **No combines NAT del bypass y ruta de retorno** salvo que quieras doble NAT.
+
+Un brazo no tiene interfaz WAN. No copies los pasos con WAN y los llames un brazo.
+
 
 ```text
 Upstream 192.168.50.1
@@ -225,9 +242,9 @@ No había un router principal de laboratorio, por lo que esta parte es **E1**, n
 
 <TestRecord
   status="partial"
-  environment="E2 de bypass con WAN: LAN 192.168.1.2/24, DHCP desactivado, WAN 192.168.50.5/24; cliente estático 192.168.1.100; bypass puro de un solo brazo sin probar"
+  environment="E2 de bypass con WAN: LAN 192.168.1.2/24, DHCP desactivado, WAN 192.168.50.5/24; cliente estático 192.168.1.100; topología de un brazo y rutas de retorno son E1 (no probadas)"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 parcial: con DHCP desactivado el cliente no recibió asignación; la puerta de enlace/DNS estáticos .2 dieron ping público y DNS funcionales; el DNS 1.1.1.1 funcionó; la puerta de enlace caída .250 interrumpió el acceso público y al restaurar .2 se recuperó."
+  result="E2 parcial: el bypass con WAN funcionó con DHCP off y gateway/DNS estáticos; un brazo con NAT en la misma LAN, ruta de retorno y subred separada siguen en E1."
   date="2026-10-20"
 />
 

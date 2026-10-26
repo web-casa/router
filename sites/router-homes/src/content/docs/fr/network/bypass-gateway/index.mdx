@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'Contournement avec WAN E2 : LAN 192.168.1.2/24, DHCP désactivé, WAN 192.168.50.5/24 ; client statique 192.168.1.100 ; contournement pur à un bras non testé'
+testEnvironment: 'Contournement avec WAN E2 : LAN 192.168.1.2/24, DHCP désactivé, WAN 192.168.50.5/24 ; client statique 192.168.1.100 ; topologie à un bras et chemins de retour en E1 (non testés)'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt bypass gateway', 'openwrt bypass router', 'bypass router dhcp', 'openwrt gateway change', 'openwrt passerelle en contournement', 'openwrt routeur bypass']
 symptoms: ['le routeur bypass coupe internet', 'comment définir la passerelle du client', 'conflit DHCP avec le bypass']
 sources:
@@ -19,7 +19,7 @@ sources:
     url: https://openwrt.org/docs/guide-user/firewall/firewall_configuration
   - label: Pont/relais d'OpenWrt
     url: https://openwrt.org/docs/guide-user/network/network_configuration
-sourceHash: '111105920d4777d6'
+sourceHash: '93edd5ad0e08d89e'
 ---
 
 import EnvCard from '@components/EnvCard.astro';
@@ -44,7 +44,24 @@ Les deux peuvent « faire passer les clients par OpenWrt », mais les points d
 
 Ne dites pas « le contournement fonctionne » sans préciser s'il a un WAN et qui sert le DHCP.
 
-## Topologie du laboratoire
+## Choisir la topologie
+
+| Topologie | Interfaces du contournement | DHCP | Chemin de retour | Quand |
+|---|---|---|---|---|
+| Un bras, même LAN, NAT | LAN seul, `192.168.1.2/24` | off | le contournement NAT vers le routeur principal | le routeur principal ne peut pas ajouter de routes |
+| Un bras, sous-réseau client séparé | LAN seul, contournement `.2` + sous-réseau client | off | le routeur principal route le sous-réseau via `.2` | vous contrôlez le routeur principal |
+| Passerelle avec WAN | LAN + WAN | off ou upstream | NAT LAN→WAN du contournement | E2 de cette page |
+| Pont transparent | bridge, sans L3 | upstream | aucun | ce n'est pas un contournement ; ne pas mélanger |
+
+Les deux variantes à un bras échouent différemment :
+
+- **Même LAN, NAT du contournement** : le routeur principal voit le contournement comme source ; les clients utilisent `.2` en passerelle/DNS. Le contournement doit transmettre et NATer ; le routeur principal doit l'autoriser.
+- **Même LAN, sans NAT** : le routeur principal voit le vrai client et peut répondre sur le même L2 ; le contournement doit transmettre et le pare-feu du routeur principal autoriser le trafic. N'ajoutez pas de route de retour pour un sous-réseau déjà sur le lien.
+- **Sous-réseau client séparé** : le routeur principal a besoin d'une route comme `192.168.2.0/24 via 192.168.1.2` ; sinon les réponses partent par sa passerelle par défaut et échouent.
+- **Ne combinez pas NAT du contournement et route de retour**, sauf double NAT voulu.
+
+Un bras n'a pas d'interface WAN. Ne copiez pas les étapes avec WAN en les appelant « un bras ».
+
 
 ```text
 Upstream 192.168.50.1
@@ -225,9 +242,9 @@ Aucun laboratoire avec routeur principal n'était disponible, cette partie est d
 
 <TestRecord
   status="partial"
-  environment="Contournement avec WAN E2 : LAN 192.168.1.2/24, DHCP désactivé, WAN 192.168.50.5/24 ; client statique 192.168.1.100 ; contournement pur à un bras non testé"
+  environment="Contournement avec WAN E2 : LAN 192.168.1.2/24, DHCP désactivé, WAN 192.168.50.5/24 ; client statique 192.168.1.100 ; topologie à un bras et chemins de retour en E1 (non testés)"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 partiel : avec le DHCP désactivé, le client n'a obtenu aucun bail ; la passerelle/DNS statiques .2 ont donné un ping public et un DNS fonctionnels ; le DNS 1.1.1.1 fonctionnait ; une passerelle inexistante .250 a coupé l'accès public et le retour à .2 l'a rétabli."
+  result="E2 partiel : le contournement avec WAN fonctionnait avec DHCP off et passerelle/DNS statiques ; un bras avec NAT sur le même LAN, route de retour et sous-réseau séparé restent en E1."
   date="2026-10-20"
 />
 

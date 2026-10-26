@@ -5,9 +5,9 @@ pageType: network
 tested: true
 testedVersions: ['25.12.6']
 evidenceLevel: E2
-testEnvironment: 'WAN-enabled bypass E2: LAN 192.168.1.2/24, DHCP off, WAN 192.168.50.5/24; static client 192.168.1.100; pure one-arm bypass untested'
+testEnvironment: 'WAN-enabled bypass E2: LAN 192.168.1.2/24, DHCP off, WAN 192.168.50.5/24; static client 192.168.1.100; one-arm topology and return paths are E1 (not lab-tested)'
 testRecipe: 'tests/recipes/bypass-gateway-25.12.md'
-lastVerifiedAt: '2026-10-20'
+lastVerifiedAt: '2026-10-26'
 aliases: ['openwrt bypass gateway', 'openwrt bypass router', 'bypass router dhcp', 'openwrt gateway change']
 symptoms: ['bypass router breaks internet', 'how to set client gateway', 'bypass DHCP conflict']
 sources:
@@ -42,6 +42,25 @@ Both can “send clients through OpenWrt”, but failure points differ:
 - WAN-enabled: OpenWrt gets its own WAN address and NATs LAN clients; this is the lab mode.
 
 Do not say “bypass works” without saying whether it has WAN and who does DHCP.
+
+## Topology choices
+
+| Topology | Bypass interfaces | DHCP | Return path | Use when |
+|---|---|---|---|---|
+| One-arm, same LAN, bypass NAT | LAN only, `192.168.1.2/24` | off | bypass NATs to the main router | main router cannot add routes |
+| One-arm, separate client subnet | LAN only, bypass `.2` plus client subnet | off | main router routes client subnet via `.2` | you control the main router |
+| WAN-enabled second gateway | LAN + WAN | off or upstream | bypass NATs LAN→WAN | tested E2 here |
+| Transparent bridge | bridge, no L3 | upstream | none | not a bypass; avoid mixing terms |
+
+The two one-arm variants fail differently:
+
+- **Same LAN, bypass NAT**: the main router sees the bypass as the source; clients use `.2` as gateway/DNS. The bypass must forward and NAT; the main router must allow that traffic.
+- **Same LAN, no NAT**: the main router sees the real client and can return on the same L2; the bypass must forward, and the main router firewall must allow client traffic. Do not add a return route for a subnet that is already on-link.
+- **Separate client subnet**: the main router needs a route such as `192.168.2.0/24 via 192.168.1.2`; without it, replies go to the main router's default gateway and die.
+- **Do not combine bypass NAT and a return route** unless you intentionally want double NAT.
+
+One-arm has no WAN interface. Do not copy the WAN-enabled steps below and call it one-arm.
+
 
 ## Lab topology
 
@@ -167,7 +186,7 @@ LAN-only, no WAN:
 - enable forwarding; the main router needs a return route, or the bypass NATs LAN traffic;
 - the main router firewall must allow client→internet forwarding.
 
-No main-router lab was available, so this part is **E1**, not E2; verify against your router/firewall.
+No main-router lab was available, so this part is **E1**, not E2; verify against your router/firewall. The topology table above separates same-LAN NAT, routed return path and separate client subnet; do not collapse them into one “bypass” recipe.
 
 ## Common failures
 
@@ -224,9 +243,9 @@ No main-router lab was available, so this part is **E1**, not E2; verify against
 
 <TestRecord
   status="partial"
-  environment="WAN-enabled bypass E2: LAN 192.168.1.2/24, DHCP off, WAN 192.168.50.5/24; static client 192.168.1.100; pure one-arm bypass untested"
+  environment="WAN-enabled bypass E2: LAN 192.168.1.2/24, DHCP off, WAN 192.168.50.5/24; static client 192.168.1.100; one-arm topology and return paths are E1 (not lab-tested)"
   recipe="tests/recipes/bypass-gateway-25.12.md"
-  result="E2 partial: with DHCP off the client got no lease; static gateway/DNS .2 gave working public ping and DNS; DNS 1.1.1.1 worked; a dead gateway .250 broke public access and restoring .2 recovered."
+  result="E2 partial: WAN-enabled bypass worked with DHCP off and static gateway/DNS; one-arm same-LAN NAT, routed return path and separate client subnet remain E1."
   date="2026-10-20"
 />
 
