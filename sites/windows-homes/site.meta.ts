@@ -551,6 +551,37 @@ const meta = {
           ],
         },
         {
+          label: 'Security',
+          translations: zh('安全'),
+          items: [
+            {
+              label: 'Security baseline',
+              translations: zh('安全基线'),
+              slug: 'server/security/baseline',
+            },
+            {
+              label: 'Security headers',
+              translations: zh('安全响应头'),
+              slug: 'server/security/headers',
+            },
+            {
+              label: 'WAF',
+              translations: zh('WAF'),
+              slug: 'server/security/waf',
+            },
+            {
+              label: 'Authentication',
+              translations: zh('认证'),
+              slug: 'server/security/auth',
+            },
+            {
+              label: 'Least privilege',
+              translations: zh('最小权限'),
+              slug: 'server/security/least-privilege',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [
