@@ -337,6 +337,27 @@ const meta = {
           ],
         },
         {
+          label: 'Web hosting',
+          translations: zh('Web 托管'),
+          items: [
+            {
+              label: 'IIS install',
+              translations: zh('IIS 安装'),
+              slug: 'server/web/iis-install',
+            },
+            {
+              label: 'Sites & applications',
+              translations: zh('站点与应用'),
+              slug: 'server/web/iis-sites',
+            },
+            {
+              label: 'App pools & permissions',
+              translations: zh('应用池与权限'),
+              slug: 'server/web/iis-app-pools',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [
