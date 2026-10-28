@@ -7,7 +7,7 @@ description: 面向学生与 homelab 的 Windows Server 2025：版本、许可�
 
 <p class="area-lede">先在 PVE 上跑起来、安全地弄坏、再从模板重建。学角色，也学许可。</p>
 
-<p class="wh-hub-meta"><span>14 篇指南</span> · Windows Server 2025 · E1 许可 + E2 实验室</p>
+<p class="wh-hub-meta"><span>51 篇托管指南</span> · Windows Server 2025 · E1 文档 + E2 实验室</p>
 
 <section class="wh-section">
   <div class="wh-section-head">
@@ -111,7 +111,47 @@ description: 面向学生与 homelab 的 Windows Server 2025：版本、许可�
 
 <section>
   <div class="wh-section-head">
-    <p class="wh-kicker">Phase 1 · IIS 托管</p>
+    <p class="wh-kicker">托管 · 51 篇</p>
+    <h2>把真实 Web 应用跑在 Windows 上</h2>
+    <p>五条主线：Web 服务器、运行时版本、TLS 与流量、安全运维、可靠性交付。英文为源，每篇都有中文镜像。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/server/web/iis-install/">
+      <span class="wh-type">18 篇</span>
+      <h3>Web 服务器：IIS、Nginx、Apache、Caddy、HTTP/3</h3>
+      <p>站点、应用池、绑定、重写、ARR、PHP/FastCGI、日志、请求限制、TLS、HTTP/3 边界。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/runtimes/php-multi-version/">
+      <span class="wh-type">14 篇</span>
+      <h3>运行时版本：PHP、Java、Node、Python、.NET、Go</h3>
+      <p>多版本并存、按应用固定、Tomcat 多实例、服务化、WSGI、反代与 EOL。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/tls/certificates/">
+      <span class="wh-type">6 篇</span>
+      <h3>TLS 与流量</h3>
+      <p>DNS、win-acme、Schannel、HTTP/2、压缩、反代头与大文件限制。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/security/baseline/">
+      <span class="wh-type">9 篇</span>
+      <h3>安全运维</h3>
+      <p>基线、响应头、WAF、认证、最小权限、上传安全、日志、补丁与事件响应。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/ops/perfmon/">
+      <span class="wh-type">4 篇</span>
+      <h3>可靠性与交付</h3>
+      <p>PerfMon 计数器、健康检查、反代高可用、制品/DSC/容器交付。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section>
+  <div class="wh-section-head">
+    <p class="wh-kicker">从这里开始 · IIS 托管</p>
     <h2>在 IIS 上跑真实 Web 应用</h2>
     <p>角色安装、站点模型、应用池权限、绑定、PHP FastCGI，以及能解释 500 的日志。</p>
   </div>

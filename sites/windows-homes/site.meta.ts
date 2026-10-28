@@ -602,6 +602,32 @@ const meta = {
           ],
         },
         {
+          label: 'Operations',
+          translations: zh('运维'),
+          items: [
+            {
+              label: 'Performance counters',
+              translations: zh('性能计数器'),
+              slug: 'server/ops/perfmon',
+            },
+            {
+              label: 'Health checks',
+              translations: zh('健康检查'),
+              slug: 'server/ops/health',
+            },
+            {
+              label: 'Reverse proxy HA',
+              translations: zh('反代高可用'),
+              slug: 'server/ops/ha',
+            },
+            {
+              label: 'Deploy, DSC & containers',
+              translations: zh('部署、DSC 与容器'),
+              slug: 'server/ops/deploy',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [

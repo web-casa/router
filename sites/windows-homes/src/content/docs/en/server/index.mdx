@@ -7,7 +7,7 @@ description: "Windows Server 2025 for students and homelabs: editions, licensing
 
 <p class="area-lede">Build it on PVE, break it safely, rebuild it from a template. Learn the role and the licence, not just the next-next-finish.</p>
 
-<p class="wh-hub-meta"><span>14 guides</span> · Windows Server 2025 · E1 licensing + E2 lab</p>
+<p class="wh-hub-meta"><span>51 hosting guides</span> · Windows Server 2025 · E1 docs + E2 lab</p>
 
 <section class="wh-section">
   <div class="wh-section-head">
@@ -111,9 +111,49 @@ description: "Windows Server 2025 for students and homelabs: editions, licensing
 
 <section>
   <div class="wh-section-head">
-    <p class="wh-kicker">Phase 1 · IIS hosting</p>
-    <h2>Put a real web app on IIS</h2>
-    <p>Role install, site model, app-pool permissions, bindings, PHP FastCGI and the logs that explain a 500.</p>
+    <p class="wh-kicker">Hosting · 51 guides</p>
+    <h2>Put a real web app on Windows</h2>
+    <p>Five pillars: web server, runtime versions, TLS and traffic, security operations, and reliability. English is the source; every guide has a Chinese mirror.</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/en/server/web/iis-install/">
+      <span class="wh-type">18 guides</span>
+      <h3>Web server: IIS, Nginx, Apache, Caddy, HTTP/3</h3>
+      <p>Sites, app pools, bindings, rewrite, ARR, PHP/FastCGI, logging, request limits, TLS, HTTP/3 limits.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/runtimes/php-multi-version/">
+      <span class="wh-type">14 guides</span>
+      <h3>Runtime versions: PHP, Java, Node, Python, .NET, Go</h3>
+      <p>Side-by-side versions, per-app pinning, Tomcat instances, services, WSGI, reverse proxies and EOL.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/tls/certificates/">
+      <span class="wh-type">6 guides</span>
+      <h3>TLS and traffic</h3>
+      <p>DNS, win-acme, Schannel, HTTP/2, compression, proxy headers and large-file limits.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/security/baseline/">
+      <span class="wh-type">9 guides</span>
+      <h3>Security operations</h3>
+      <p>Baseline, headers, WAF, auth, least privilege, upload safety, logging, patching and incident response.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/ops/perfmon/">
+      <span class="wh-type">4 guides</span>
+      <h3>Reliability and delivery</h3>
+      <p>PerfMon counters, health checks, proxy HA and artifact/DSC/container delivery.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section>
+  <div class="wh-section-head">
+    <p class="wh-kicker">Start here · IIS hosting</p>
+    <h2>The first three IIS guides</h2>
+    <p>Role install, PHP FastCGI and the logs that explain a 500 — the fastest path from a blank VM to a served page.</p>
   </div>
   <div class="wh-use-grid wh-hub-grid">
     <a class="wh-use" href="/en/server/web/iis-install/">
