@@ -502,6 +502,16 @@ const meta = {
               translations: zh('Go 单二进制'),
               slug: 'server/runtimes/go-service',
             },
+            {
+              label: 'Multi-runtime model',
+              translations: zh('多运行时共存'),
+              slug: 'server/runtimes/multi-runtime',
+            },
+            {
+              label: 'Runtime EOL',
+              translations: zh('运行时 EOL'),
+              slug: 'server/runtimes/eol',
+            },
           ],
         },
         {
