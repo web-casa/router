@@ -1,0 +1,89 @@
+---
+title: "Windows Admin Center：不把 RDP 开到公网来管理 Server 2025"
+description: "把 Windows Admin Center 装成实验管理网关，使用证书和最小权限，避免把管理端口暴露到公网。"
+pageType: role
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows admin center', 'wac server 2025', '不用 rdp 管理服务器', 'wac 证书']
+sources:
+  - label: Microsoft Learn — Windows Admin Center 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/overview
+  - label: Microsoft Learn — 安装 Windows Admin Center
+    url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/deploy/install
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="实验（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+Windows Admin Center（WAC）是浏览器管理网关。想管 Core 服务器、集群或几台实验 VM，又不想逐台 RDP，它很有用。
+
+安全规则很简单：**WAC 是管理平面。** 不要把端口直接暴露到公网；放管理网/VPN，上证书，用最小权限账号。
+
+## 它不是什么
+
+- 不是有监控的备份替代品。
+- 不是家庭实验室的公网门户。
+- 不是关防火墙、全用一个域管的理由。
+- 不是长期性能监控平台；它有视图，不是时序数据库。
+
+## 实验安装
+
+1. 用专用管理 VM/Windows 10/11 PC 或 Server Core 网关。
+2. 从微软下载 WAC MSI。
+3. 默认端口 `6516`（或自定义）安装。
+4. 选证书：
+   - 实验：自签，在管理 PC 上信任；
+   - 更好：内部 CA 证书，DNS 名正确。
+5. 从管理网打开 `https://wac.lab.internal:6516`。
+6. 按名称加服务器；只有特定功能需要 CredSSP 时才用，并理解风险。
+
+## 访问模型
+
+| 账号 | 用途 |
+|---|---|
+| 域管理员 | 只做域级任务，不日常浏览 |
+| 服务器管理员 | 管理指定服务器 |
+| 委派 | WAC delegation 限制用户 |
+| 本地管理员 | 破窗/实验，不共享 |
+
+不要在共享管理 PC 的浏览器里存密码。用密码管理器，给能访问 WAC 的身份上 MFA。
+
+## 证书与网络
+
+- 证书用 DNS 名，不用 IP。
+- 入站 `6516` 只允许管理子网/VPN。
+- 只有理解认证模型才放反向代理后面；不要匿名发布。
+- WAC 网关也要像管理服务一样打补丁。
+
+<Aside type="danger" title="不要端口转发 WAC">
+暴露到公网的管理网关是高价值目标。用 VPN/零信任、MFA 和管理网。“有 HTTPS”不是安全模型。
+</Aside>
+
+## 实验室里管什么
+
+- Server Core：计算机名、IP、更新、服务、事件日志。
+- 存储：卷、共享、配额（部分 FSRM 任务仍要 FSRM 控制台）。
+- Hyper-V：基础 VM 生命周期；高级网络仍建议 PowerShell。
+- 更新：清单和编排；先测 ring。
+
+## 验证
+
+- `https://<gateway>:6516` 用受信任证书加载。
+- 标准管理员只看得到该看的服务器。
+- 错误证书/主机名会失败，不会静默降级。
+- 网关从公网不可达。
+- WAC 挂了仍能用 RSAT/PowerShell 管理服务器。
+
+<PageSources />

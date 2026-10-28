@@ -1,0 +1,89 @@
+---
+title: "Windows Admin Center: manage Server 2025 without opening RDP to the internet"
+description: "Install Windows Admin Center as a lab gateway, use a certificate and least privilege, and avoid exposing the management port to the public internet."
+pageType: role
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows admin center', 'wac server 2025', 'manage server without rdp', 'wac certificate']
+sources:
+  - label: Microsoft Learn — Windows Admin Center overview
+    url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview
+  - label: Microsoft Learn — Install Windows Admin Center
+    url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/deploy/install
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="Lab (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+Windows Admin Center (WAC) is a browser-based management gateway. It is useful when you want to manage a Core server, a cluster or a few lab VMs without RDPing into each one.
+
+The security rule is simple: **WAC is management plane.** Do not expose its port directly to the internet. Put it on a management network/VPN, use a certificate, and use least-privilege accounts.
+
+## What it is not
+
+- Not a replacement for a monitored backup.
+- Not a public web portal for your home lab.
+- Not a reason to disable the firewall or use one domain admin for everything.
+- Not a performance monitoring stack; it has views, not long-term metrics.
+
+## Lab install
+
+1. Use a dedicated management VM/Windows 10/11 PC or a Server Core gateway.
+2. Download the WAC MSI from Microsoft.
+3. Install with the default port `6516` (or a custom port).
+4. Choose a certificate:
+   - lab: self-signed, trusted on your admin PC;
+   - better: an internal CA certificate with the correct DNS name.
+5. Open `https://wac.lab.internal:6516` from the management network.
+6. Add servers by name; use CredSSP only if a specific feature requires it, and understand the risk.
+
+## Access model
+
+| Account | Use |
+|---|---|
+| Domain admin | Only for domain-level tasks, not daily browsing |
+| Server admin | Manage specific servers |
+| Delegated | WAC delegation for limited users |
+| Local admin | Break-glass/lab, not shared |
+
+Do not store passwords in a browser profile on a shared admin PC. Use a password manager and MFA for the identity that can reach WAC.
+
+## Certificate and network
+
+- Use a DNS name, not an IP, in the certificate.
+- Restrict inbound `6516` to the management subnet/VPN.
+- Put WAC behind a reverse proxy only if you understand the auth model; do not publish it anonymously.
+- Patch the WAC gateway like any management service.
+
+<Aside type="danger" title="Do not port-forward WAC">
+A management gateway exposed to the internet is a high-value target. Use VPN/Zero Trust access, MFA and a management network. “It has HTTPS” is not a security model.
+</Aside>
+
+## What to manage in a lab
+
+- Server Core: computer name, IP, updates, services, event logs.
+- Storage: volumes, shares, quotas (some FSRM tasks still need the FSRM console).
+- Hyper-V: basic VM lifecycle; advanced networking still benefits from PowerShell.
+- Updates: inventory and orchestration; test rings first.
+
+## Verify
+
+- `https://<gateway>:6516` loads with a trusted certificate.
+- A standard admin can see only the intended servers.
+- A wrong certificate/hostname fails, not silently downgrades.
+- The gateway is unreachable from the public internet.
+- You can still manage the server with RSAT/PowerShell if WAC is down.
+
+<PageSources />

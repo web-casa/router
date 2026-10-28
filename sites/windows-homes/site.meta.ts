@@ -360,6 +360,21 @@ const meta = {
               translations: zh('Hyper-V 角色'),
               slug: 'server/roles/hyper-v',
             },
+            {
+              label: 'Backup & restore',
+              translations: zh('备份与恢复'),
+              slug: 'server/roles/backup',
+            },
+            {
+              label: 'Quotas & shadow copies',
+              translations: zh('配额与卷影副本'),
+              slug: 'server/roles/file-server-quotas',
+            },
+            {
+              label: 'Windows Admin Center',
+              translations: zh('Windows Admin Center'),
+              slug: 'server/roles/admin-center',
+            },
           ],
         },
       ],
