@@ -421,6 +421,21 @@ const meta = {
               translations: zh('TLS 与 HTTP/2'),
               slug: 'server/web/nginx-tls',
             },
+            {
+              label: 'Apache 2.4 legacy',
+              translations: zh('Apache 2.4 遗留'),
+              slug: 'server/web/apache-legacy',
+            },
+            {
+              label: 'Caddy automatic TLS',
+              translations: zh('Caddy 自动 TLS'),
+              slug: 'server/web/caddy',
+            },
+            {
+              label: 'HTTP/3',
+              translations: zh('HTTP/3'),
+              slug: 'server/web/http3',
+            },
           ],
         },
         {
