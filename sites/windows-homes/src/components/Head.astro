@@ -1,0 +1,10 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { productOf } from '../lib/i18n';
+
+const id = Astro.locals.starlightRoute.id;
+const product = productOf(id);
+---
+
+<Default />
+{product && <meta data-pagefind-filter="product[content]" content={product} />}

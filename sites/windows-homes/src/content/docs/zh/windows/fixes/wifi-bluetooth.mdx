@@ -1,0 +1,81 @@
+---
+title: "Wi-Fi 掉线、蓝牙断连：驱动、电源与干扰"
+description: "按适配器驱动、电源管理、频段/信道、USB 3 干扰和路由器设置诊断 Windows 11 Wi-Fi/蓝牙不稳定，不关闭安全功能。"
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['wifi 总掉线', '蓝牙断连', 'wifi 驱动 windows 11', '2.4g 干扰']
+sources:
+  - label: Microsoft — WLAN netsh 命令
+    url: https://learn.microsoft.com/zh-cn/windows-server/networking/technologies/netsh/netsh-wlan
+  - label: Microsoft — 网络适配器疑难解答
+    url: https://learn.microsoft.com/en-us/windows/win32/nativewifi/portal
+  - label: Microsoft — 蓝牙疑难解答
+    url: https://learn.microsoft.com/en-us/windows/win32/bluetooth/bluetooth-start-page
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+Wi-Fi 和蓝牙共用 2.4GHz，常常还共用同一颗 combo 芯片。先分开问题：
+
+- **只有一个设备掉** → 设备/驱动。
+- **蓝牙音频一开 Wi-Fi 就掉** → 共存/干扰。
+- **只在远处掉** → 信号/信道。
+- **只在睡眠后掉** → 电源管理/驱动。
+- **只在 2.4GHz 掉** → 拥塞/USB 3 干扰。
+
+不要先关防火墙或 WPA3。
+
+## 收集证据
+
+```powershell
+netsh wlan show interfaces
+netsh wlan show drivers
+Get-NetAdapter -Physical | Select-Object Name, InterfaceDescription, Status, LinkSpeed
+```
+
+看信号质量、信道、驱动版本/日期、事件查看器里的漫游/关联事件，以及 WLAN AutoConfig 服务。
+
+## Wi-Fi 检查表
+
+| 检查 | 动作 |
+|---|---|
+| 驱动 | 从 OEM 更新，不用随机包；更新后开始就回滚 |
+| 电源管理 | 设备管理器 → 适配器 → 电源管理 → 测试时取消“允许关闭” |
+| 频段 | 近处优先 5/6GHz；2.4GHz 用于覆盖 |
+| 信道 | 2.4GHz 用 1/6/11；避开拥塞 |
+| USB 3 | USB 3 设备/集线器远离天线；USB 3 会在 2.4GHz 附近辐射 |
+| 路由器 | 更新固件；临时关 smart connect 分离频段 |
+| VPN | 关 VPN 测试；有些客户端破坏漫游 |
+
+## 蓝牙检查表
+
+- 删除并重新配对设备。
+- 更新蓝牙适配器驱动和设备固件。
+- 在 1 米内测试。
+- 测试时取消蓝牙适配器的“允许计算机关闭此设备”。
+- 查 2.4GHz 拥塞；移开接收器/扩展坞。
+- 笔记本天线可能共用；Wi-Fi 卡差也会影响蓝牙。
+
+## 如果是路由器
+
+同一个 SSID 上所有设备都掉，问题不在 PC。查路由器日志、信道利用率、固件和 ISP。回程差的“Wi-Fi 7”路由器仍然是差路由器。
+
+<Aside type="caution" title="不要为了“稳定 Wi-Fi”关 WPA3 或防火墙">
+设备只支持旧安全，就换设备或放隔离访客网络。降级整个网络不是修复。
+</Aside>
+
+<PageSources />

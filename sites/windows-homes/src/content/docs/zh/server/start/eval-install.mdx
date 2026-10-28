@@ -1,0 +1,99 @@
+---
+title: "Windows Server 2025 评估版装到 PVE：不碰许可烂账"
+description: "在 Proxmox VE 上用 q35/OVMF、VirtIO 驱动安装 180 天 Windows Server 2025 评估版，并打干净快照——不用 rearm 脚本、不用镜像站。"
+pageType: setup
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter (Evaluation)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows server 2025 评估版', 'server 2025 pve', 'server 2025 安装', 'windows server virtio']
+sources:
+  - label: Microsoft Evaluation Center — Windows Server 2025
+    url: https://www.microsoft.com/en-us/evalcenter/download-windows-server-2025
+  - label: Microsoft Learn — Windows Server 安装
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+  - label: Proxmox VE — Windows VirtIO 驱动
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter (Evaluation)" arch="x64" support="180 天评估" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+用 Microsoft Evaluation Center 的**官方 180 天评估版**，在 PVE 上以 **q35/OVMF**、VirtIO 磁盘/网络和驱动 ISO 安装。装完打干净快照，再按角色克隆。
+
+不要用 rearm 脚本、KMS 模拟器或镜像站。家庭实验室不是许可豁免；评估版是合法、可重建的路径。
+
+## 开始之前
+
+| 项目 | 实验合理值 | 原因 |
+|---|---|---|
+| ISO | Server 2025 Evaluation x64 | 官方，180 天 |
+| 机型 | q35 | 现代 PCIe 布局 |
+| 固件 | OVMF（UEFI） | 可开 Secure Boot |
+| vCPU/内存 | 4 vCPU / 8GB | GUI + 角色；Core 4GB 可跑 |
+| 磁盘 | 80–120GB VirtIO | 角色、更新、日志 |
+| 网络 | VirtIO | 需要驱动 ISO |
+| 驱动 ISO | virtio-win | 存储/网卡/balloon |
+| 快照 | `srv2025-clean` | 重建点 |
+
+Server 2025 不像 Windows 11 那样强制 TPM 2.0/Secure Boot，但 UEFI + Secure Boot 仍是更好的实验基线。
+
+## 安装
+
+1. 建 VM（q35、OVMF、4 vCPU、8GB、磁盘、VirtIO 网卡）。
+2. 挂 Server ISO 和 VirtIO ISO 两个 CD-ROM。
+3. 启动 Server ISO；选 **Standard/Datacenter**，再选 **Desktop Experience** 或 **Core**。
+   - Desktop Experience：第一次实验更直观，内存/补丁更多。
+   - Core：攻击面更小，用 `sconfig`/WinRM 管理。
+4. Setup 看不到磁盘就加载 VirtIO SCSI 驱动。
+5. 安装、设 Administrator 密码、重启。
+6. 装 VirtIO 网卡/balloon 驱动，再装 QEMU Guest Agent。
+7. 跑 Windows Update、重启、干净关机。
+8. 快照 `srv2025-clean`。
+
+## 首启检查
+
+```powershell
+winver
+Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
+Get-PnpDevice -Status Error
+Get-Service QEMU-GA
+```
+
+Core：`sconfig` 设计算机名、IP、更新、远程管理。Desktop Experience：服务器管理器 → 本地服务器。
+
+<Aside type="caution" title="评估期是真的">
+评估版 180 天。把安装日期和到期日志进实验笔记。到期从干净快照/模板重建，不要找“rearm”技巧。
+</Aside>
+
+## 网络与身份
+
+- 提升为域控前给服务器**静态 IP**。
+- 它同时是 DNS 服务器时才把 DNS 指向自己；否则用上游解析器。
+- 设对时区和时间源；Kerberos 对时钟偏差敏感。
+- 装角色前改计算机名，然后重启。
+
+## 快照与模板策略
+
+- 更新完、装任何角色前打快照。
+- 按角色克隆（`ad1`、`fs1`），不要反复改同一台 VM。
+- 评估版 ISO/配置另做备份；快照不是备份。
+- 不要在域控数据库活跃时给运行中的 VM 打快照还宣称一致。
+
+## 本页不做什么
+
+- 不提供评估版之外的激活/购买建议。
+- 不做性能结论；PVE VM 不是物理服务器 benchmark。
+- 不做生产域设计；下一页是实验首域。
+
+<PageSources />

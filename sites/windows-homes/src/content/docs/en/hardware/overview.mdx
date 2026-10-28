@@ -1,0 +1,52 @@
+---
+title: "Vendor matrix: NVIDIA, AMD, Intel, Hygon and Moore Threads"
+description: Compare official Windows support, driver channels and lab coverage for the five vendor hubs, including the Hygon and Moore Threads boundaries.
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9711', '26100.33650']
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['gpu driver windows', 'hygon windows driver', 'moore threads driver', 'nvidia amd intel driver']
+sources:
+  - label: Microsoft Q&A — Hygon and Windows Server support
+    url: https://learn.microsoft.com/zh-cn/answers/questions/5684250/windows-server-hygon(-)-x86cpu
+  - label: Moore Threads — driver downloads
+    url: https://www.mthreads.com/pes/drivers/driver-info?productType=DESKTOP&productModel=DESKTOP_MTT_S80&osVersion=MTT_S80_WINDOWS_10
+  - label: Microsoft — Windows 11 26H2 known issues
+    url: https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26h2
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import VendorCard from '@components/VendorCard.astro';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9711 / 26100.33650" edition="Client / Server" arch="x64" support="Driver matrix" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+## The matrix
+
+<div class="vendor-grid">
+  <VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="Full driver and control-panel path; measurement entries when a card is in the lab." href="/en/hardware/nvidia/" />
+  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + chipset drivers; Ryzen power and CPPC behavior is part of the stack." />
+  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc and integrated graphics; ReBAR and XeSS settings matter." />
+  <VendorCard vendor="Hygon" tier="B" officialSupport={false} driver="Vendor / chipset" note="Not in Microsoft’s supported processor list. Treat Windows installs as unsupported and document the driver source." />
+  <VendorCard vendor="Moore Threads" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="Official Windows driver channel, but game compatibility is limited and must be checked per title." />
+</div>
+
+## How to read “official support”
+
+- **Tier A** means the vendor ships Windows client/server drivers and Microsoft supports the platform combination in the ordinary way.
+- **Tier B does not mean “bad”.** It means the support path is narrower: Hygon is not certified by Microsoft, and Moore Threads’ Windows gaming stack is still maturing. We say that before we say “install this”.
+- A vendor page can be useful without a benchmark. Driver branch, install order, rollback and known issues are content too.
+
+## What we will not do
+
+- Publish a “best GPU” ranking from affiliate data.
+- Present a passthrough-VM result as a bare-metal result.
+- Copy a vendor driver into a “driver pack”.
+- Claim Hygon is officially supported because Windows boots.
+
+<PageSources />

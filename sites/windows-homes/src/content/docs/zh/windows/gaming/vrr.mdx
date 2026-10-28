@@ -1,0 +1,74 @@
+---
+title: "VRR、G-SYNC 与 FreeSync：怎么验证它真的在工作"
+description: "在 Windows 11 开启可变刷新率，检查线材/显示器/GPU 链路，并用测试而不是包装盒上的 Logo 验证 VRR。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['vrr windows 11', 'gsync 测试', 'freesync 测试', '可变刷新率']
+sources:
+  - label: Microsoft — 可变刷新率显示
+    url: https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays
+  - label: NVIDIA — G-SYNC
+    url: https://www.nvidia.com/en-us/geforce/products/g-sync-monitors/
+  - label: AMD — FreeSync
+    url: https://www.amd.com/en/products/freesync-monitors.html
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+VRR 让刷新率跟随 GPU 帧率，降低撕裂和卡顿，不需要固定 V-Sync 上限。它要求**整条链路**支持：
+
+**GPU + 驱动 + 显示器 + 线材 + 端口 + Windows 设置 + 游戏模式。**
+
+“G-SYNC Compatible”或“FreeSync”是声明，不证明你当前的线材和端口真的在用。
+
+## 开启
+
+1. 确认显示器 VRR 范围和支持的端口（有些只在 DisplayPort 支持）。
+2. 用认证线材，满足你要的分辨率/刷新率。
+3. Windows：**设置 → 系统 → 显示 → 高级显示**，设最高刷新率。
+4. GPU 控制面板：
+   - NVIDIA：开 **G-SYNC / G-SYNC Compatible**；
+   - AMD：开 **FreeSync / Adaptive Sync**。
+5. 游戏：按需全屏/无边框，V-Sync 关闭或由驱动控制，帧率上限留在 VRR 区间内。
+
+## 验证，不要假设
+
+- 显示器 OSD 可能显示当前刷新率；看它是否随帧率变化。
+- NVIDIA/AMD 控制面板显示 G-SYNC/FreeSync 是否激活。
+- 用 VRR 测试图案或带帧时间图的游戏。静态桌面证明不了什么。
+- 在区间下、区间内、区间上各测一次。超过区间后，V-Sync/撕裂行为会变。
+
+## 帧率上限与 V-Sync
+
+常见基线：
+
+- 游戏限帧可靠时，FPS 上限设为**刷新率减 3**（144Hz → 141）；
+- 在驱动配置里开 V-Sync，防止超过上限后撕裂；
+- 支持的话开 Reflex/Anti-Lag；
+- 测输入延迟和帧 pacing，不只看“顺滑”。
+
+不要用全局限帧和游戏内限帧互相打架。一个限帧就够。
+
+## 笔记本与混合显卡
+
+笔记本显示可能接在核显上。VRR 支持取决于面板和 OEM 实现，不只是独显。看 OEM 规格；“G-SYNC 笔记本”的宣传不一定适用于你的具体型号。
+
+<Aside type="caution" title="Logo 不是测量">
+VRR 可以“开启”但因线材、端口、驱动或游戏模式没有真正生效。在驱动/OSD 里验证激活状态，不要从显示器营销名推断。
+</Aside>
+
+<PageSources />

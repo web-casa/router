@@ -10,7 +10,10 @@
   "scripts": {
     "build:kit": "pnpm --filter @fleet/docs-kit build",
     "build": "pnpm build:kit && pnpm --filter @fleet/site-router-homes build",
+    "build:windows": "pnpm build:kit && pnpm --filter @fleet/site-windows-homes build",
     "dev": "pnpm --filter @fleet/site-router-homes dev",
+    "dev:windows": "pnpm --filter @fleet/site-windows-homes dev",
+    "check:windows": "pnpm validate && pnpm --filter @fleet/site-windows-homes check && pnpm --filter @fleet/site-windows-homes build",
     "validate": "pnpm build:kit && tsx scripts/validate.ts",
     "check": "pnpm validate && pnpm --filter @fleet/site-router-homes check && pnpm --filter @fleet/site-router-homes build && tsx scripts/checks/i18n.ts && tsx scripts/checks/translations.ts",
     "fleet": "tsx scripts/fleet.ts",

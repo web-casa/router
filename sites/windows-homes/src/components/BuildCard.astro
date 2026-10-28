@@ -1,0 +1,101 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  build?: string;
+  edition?: string;
+  arch?: 'x64' | 'arm64';
+  support?: string;
+  verified?: string;
+}
+
+const data = Astro.locals.starlightRoute.entry.data as {
+  testedBuilds?: string[];
+  edition?: string;
+  arch?: 'x64' | 'arm64';
+  lastVerifiedAt?: string;
+  pageType?: string;
+};
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const build = Astro.props.build ?? data.testedBuilds?.[0];
+const edition = Astro.props.edition ?? data.edition;
+const arch = Astro.props.arch ?? data.arch;
+const verified = Astro.props.verified ?? data.lastVerifiedAt;
+
+const t = pick(locale, {
+  en: {
+    title: 'Applies to',
+    build: 'Build',
+    edition: 'Edition',
+    arch: 'Arch',
+    support: 'Support',
+    verified: 'Last verified',
+    unknown: 'Not stated',
+    kinds: {
+      concept: 'Concept',
+      task: 'Task',
+      checklist: 'Checklist',
+      setup: 'Setup',
+      admin: 'Admin',
+      tweak: 'Measured tweak',
+      method: 'Method',
+      troubleshoot: 'Troubleshoot',
+      lab: 'Lab',
+      role: 'Server role',
+      vendor: 'Vendor',
+      platform: 'Platform',
+    },
+  },
+  zh: {
+    title: '适用环境',
+    build: '版本号',
+    edition: '版本',
+    arch: '架构',
+    support: '支持',
+    verified: '最后核验',
+    unknown: '未标注',
+    kinds: {
+      concept: '概念',
+      task: '任务',
+      checklist: '清单',
+      setup: '配置',
+      admin: '运维',
+      tweak: '实测调优',
+      method: '方法',
+      troubleshoot: '排障',
+      lab: '实验',
+      role: '服务器角色',
+      vendor: '厂商',
+      platform: '平台',
+    },
+  },
+});
+
+const pageType = data.pageType ?? 'concept';
+const kind = t.kinds[pageType as keyof typeof t.kinds] ?? pageType;
+
+const rows = [
+  { label: t.build, value: build ?? t.unknown, mono: true },
+  { label: t.edition, value: edition ?? t.unknown, mono: false },
+  { label: t.arch, value: arch ?? t.unknown, mono: true },
+  { label: t.support, value: Astro.props.support ?? t.unknown, mono: false },
+  { label: t.verified, value: verified ?? t.unknown, mono: true },
+].filter((row) => row.value !== t.unknown || row.label === t.build || row.label === t.arch);
+---
+
+<aside class="build-card" aria-label={t.title}>
+  <div class="build-card-head">
+    <p class="build-card-title">{t.title}</p>
+    <span class="build-card-kind">{kind}</span>
+  </div>
+  <dl>
+    {
+      rows.map((row) => (
+        <div>
+          <dt>{row.label}</dt>
+          <dd class:list={{ mono: row.mono }}>{row.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</aside>

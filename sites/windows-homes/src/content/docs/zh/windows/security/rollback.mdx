@@ -1,0 +1,83 @@
+---
+title: "Windows 11 回滚：还原点、驱动回滚、Windows.old 还是重置"
+description: "按故障选择恢复工具：撤销改动、回滚驱动、卸载更新、恢复镜像、重置 Windows 或重装。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 回滚', '系统还原', '回滚驱动', 'windows.old', '重置此电脑']
+sources:
+  - label: Microsoft — 系统还原
+    url: https://support.microsoft.com/zh-cn/windows/experience/backup-recovery/system-restore
+  - label: Microsoft — 重置此电脑
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+  - label: Microsoft — Windows RE
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Home / Pro" arch="x64" support="方法（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+工具要和故障匹配。“重置此电脑”不是坏驱动的第一答案，还原点也不是备份。
+
+| 现象 | 首选工具 | 原因 |
+|---|---|---|
+| 驱动更新后显示/音频坏了 | 设备管理器 → 回滚驱动 | 只回退该驱动 |
+| Windows 更新后坏了 | 卸载更新 / Windows.old 回滚 | 回退更新 |
+| 设置或应用改动导致异常 | 系统还原 | 回退注册表/系统状态 |
+| 硬盘坏 / 勒索软件 | 镜像或重装 + 数据备份 | 还原点在同一块盘 |
+| 系统不稳定但文件没事 | 重置此电脑（保留文件） | 重建 Windows，保留数据 |
+| 完全不能启动 | Windows RE / 恢复盘 | 离线修复 |
+
+## 系统还原
+
+很多 Windows 11 安装默认关闭系统还原。要在需要之前开启：
+
+```powershell
+Enable-ComputerRestore -Drive "C:\"
+Checkpoint-Computer -Description "Before driver change" -RestorePointType MODIFY_SETTINGS
+```
+
+然后：**开始 → “创建还原点” → 系统还原**。它恢复系统文件/注册表/设置，不恢复个人文件。它不是备份。
+
+## 驱动回滚
+
+设备管理器 → 设备 → **属性 → 驱动程序 → 回退驱动程序**。只有 Windows 保留了旧驱动才可用。灰色不可点时，卸载设备并重装厂商包，或用还原点。
+
+显卡方面，干净的厂商卸载/重装通常比在设备管理器里硬碰更可靠。只有普通卸载失败才用 DDU，并先建还原点。
+
+## 更新回滚与 Windows.old
+
+功能更新后，Windows 可能把旧安装保留在 `C:\Windows.old` 一段时间（通常 10 天）。**设置 → 系统 → 恢复 → 返回**会用它。窗口关闭后，文件夹可能被自动删除。
+
+不确定不回滚之前，不要手动删 `Windows.old`。也不要把它当长期备份。
+
+## 重置此电脑
+
+**设置 → 系统 → 恢复 → 重置此电脑**：
+
+- **保留我的文件**：移除应用/设置，保留个人文件。这不是备份；先备份。
+- **删除所有内容**：出售/转让时用；硬盘离开你控制时选“清理数据”。
+
+组件存储或磁盘损坏时，重置可能失败。保留 Windows U 盘作为后备。
+
+## 恢复介质
+
+紧急情况之前创建恢复盘。Windows 安装 U 盘也能启动 **修复计算机** → 启动修复、系统还原、命令提示符。在实际机器上测试 U 盘能启动；在别的 PC 能启动不算验证。
+
+## 规则
+
+不要叠加恢复动作。选一个，记录结果，再做下一个。一小时内又重置、又还原、又“修复”的机器，比原来的故障更难诊断。
+
+<PageSources />

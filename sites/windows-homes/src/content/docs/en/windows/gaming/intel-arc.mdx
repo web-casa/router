@@ -1,0 +1,80 @@
+---
+title: "Intel Arc on Windows 11: driver, Resizable BAR and compatibility"
+description: "Install Intel Arc graphics drivers correctly, verify Resizable BAR and Above 4G decoding, and understand the compatibility limits before buying."
+pageType: platform
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['intel arc driver', 'intel arc resizable bar', 'arc a770 windows 11', 'intel arc control']
+sources:
+  - label: Intel — Arc graphics support
+    url: https://www.intel.com/content/www/us/en/support/products/225909/graphics.html
+  - label: Intel — Driver & Support Assistant
+    url: https://www.intel.com/content/www/us/en/support/detect.html
+  - label: Intel — Resizable BAR
+    url: https://www.intel.com/content/www/us/en/support/articles/000090863/graphics.html
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+Intel Arc is a real Windows 11 GPU family, but it is more sensitive to platform configuration than a typical discrete card. Check **Resizable BAR**, **Above 4G decoding**, the motherboard BIOS and the exact driver package before you blame the card.
+
+Resizable BAR is not a “nice to have” for Arc. Without it, performance can fall significantly in some games. Verify it, do not assume the BIOS default is on.
+
+## Before installing
+
+| Check | Why |
+|---|---|
+| Motherboard supports Resizable BAR | Arc expects it for best performance |
+| Above 4G decoding enabled | Required for large BAR |
+| BIOS is current | Early firmware may expose ReBAR incorrectly |
+| CSM/Legacy off, UEFI on | Modern GPU + Windows 11 baseline |
+| Windows build supported | Use the driver package for your build |
+| OEM laptop vs desktop | Laptop Arc drivers may be OEM-specific |
+
+## Install order
+
+1. Update the motherboard BIOS if the vendor lists a ReBAR fix.
+2. Enable **Above 4G decoding** and **Resizable BAR** in firmware.
+3. Boot Windows, install the Intel chipset driver if needed.
+4. Install the Intel Arc driver from Intel’s official page.
+5. Reboot and verify.
+
+```powershell
+Get-PnpDevice -Class Display | Select-Object FriendlyName, Status
+```
+
+Intel’s support tool can report whether ReBAR is detected. A “cannot determine” message often means the tool cannot read the platform, not that ReBAR is off; confirm in firmware/GPU-Z.
+
+## Compatibility reality
+
+- **DX12/Vulkan games** are generally the best fit.
+- **Older DX9/DX11 titles** may need driver fixes; check the release notes for the specific game.
+- **Anti-cheat and creator apps** may lag behind NVIDIA/AMD validation.
+- **Laptop Arc** can be paired with integrated graphics; display output may be wired through the iGPU. Check the OEM spec.
+- **AV1 encode** is a genuine Arc strength if your workflow uses it.
+
+## Settings that matter
+
+- Keep the driver current, but read the release notes before jumping to a new branch.
+- Use the game’s own preset first; Arc Control overrides can stack with game settings.
+- Verify the display is connected to the Arc output, not the motherboard output, on a desktop.
+- Test one demanding title and one older title; a single benchmark is not compatibility.
+
+<Aside type="caution" title="Do not buy Arc for a ReBAR-less platform">
+If the motherboard/CPU combination cannot enable Resizable BAR, Arc may still work, but you are not getting the validated configuration. Choose a different GPU or upgrade the platform.
+</Aside>
+
+<PageSources />

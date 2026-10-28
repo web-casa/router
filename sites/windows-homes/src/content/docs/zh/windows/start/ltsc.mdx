@@ -1,0 +1,94 @@
+---
+title: "Windows 11 LTSC 2024：适合谁，不是什么"
+description: "按生命周期、许可、功能节奏和适用负载解释 Enterprise LTSC 2024 与 IoT Enterprise LTSC 2024，并说明哪些场景不该选 LTSC。"
+pageType: concept
+tested: true
+testedBuilds: ['26100.1742']
+edition: Enterprise LTSC 2024
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 360；Windows 11 Enterprise LTSC 2024 26100.1742；8GB/4 vCPU；vTPM 2.0 + Secure Boot'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 ltsc', 'ltsc 2024', 'iot ltsc', 'ltsc 打游戏']
+sources:
+  - label: Microsoft — Windows 11 发布信息（LTSC 表）
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/windows11-release-information
+  - label: Microsoft Lifecycle — Windows 11 Enterprise LTSC 2024
+    url: https://learn.microsoft.com/zh-cn/lifecycle/products/windows-11-enterprise-ltsc-2024
+  - label: Microsoft — Windows 11 版本与许可
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.1742" edition="Enterprise LTSC 2024" arch="x64" support="实验室（LTSC 2024）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+**LTSC 是固定用途的服务分支，不是“精简版 Windows”。** Windows 11 Enterprise LTSC 2024 是 build **26100**，安全更新到 **2029-10-09**；它**不**获得 25H2/26H2 那种年度功能更新。IoT Enterprise LTSC 2024 是长寿命兄弟，扩展支持到 **2034-10-10**。
+
+它适合 kiosk、实验设备、医疗/工业控制器和不能变的固定硬件；不适合游戏本、想追最新 WSL/Store 功能的开发者，或拿不到正确批量许可渠道的人。
+
+## 两个 LTSC 2024 产品
+
+| | Enterprise LTSC 2024 | IoT Enterprise LTSC 2024 |
+|---|---|---|
+| Build | 26100 | 26100 |
+| 支持结束 | 2029-10-09 | 2034-10-10 |
+| 许可 | 批量许可 | OEM/嵌入式渠道 |
+| 功能更新 | 无；只有安全服务 | 无；只有安全服务 |
+| 适合 | 受管理的固定功能 PC | 设备、kiosk、长寿命机器 |
+
+不要把更长的 IoT 日期当成桌面免费升级。许可渠道和设备角色是产品的一部分。
+
+## 你会失去什么
+
+- **没有年度功能更新。** 25H2/26H2 的新功能不会加进 LTSC 2024。安全修复继续，功能创新不继续。
+- **Store/应用依赖风险。** 一些消费应用假定你在当前功能更新或某个 Store 组件上。标准化前先问应用厂商。
+- **驱动和芯片验证滞后。** 显卡厂商可能先列消费版。“能在 26100 上装”不等于“在 26H2 上验证过”。
+- **没有许可豁免。** LTSC 不是消费版，也不是绕过激活的途径。我们不提供镜像、密钥或激活工具。
+
+<Aside type="caution" title="LTSC 不是性能调优">
+没有可靠证据表明 LTSC 打游戏更快，只因为消费功能少。如果你要性能结论，必须在两个 build 上用同一驱动测同一个负载。没有证据，我们不会写“游戏 LTSC 推荐”。
+</Aside>
+
+## 谁该用
+
+- 必须多年保持同一 build 的实验/演示机。
+- 应用栈固定的 kiosk、标牌、控制器、设备。
+- 有批量许可和变更管理流程的组织。
+- 想回答“这个应用在 26100 分支上怎么样”的测试床。
+
+## 谁不该用
+
+- 需要最新显卡驱动和反作弊支持的游戏本。
+- 想用最新 WSL、Terminal、winget、Store 功能的开发者。
+- 只想“少点东西”的家庭用户——最后卡住你的会是许可和更新模型，不是功能列表。
+- 说不清许可来源的人。
+
+## 实验室核对
+
+VM 360 是 Windows 11 Enterprise LTSC 2024，build **26100.1742**，PVE + vTPM 2.0 + Secure Boot。实验室 ISO **未激活**；这是实验状态，不是许可建议。
+
+| 项目 | 实测 |
+|---|---|
+| 版本 | Enterprise LTSC 2024 |
+| Build | 26100.1742 |
+| 架构 | x64 |
+| 固件 | OVMF，Secure Boot On |
+| TPM | 2.0，ready |
+| 激活 | 实验室未激活 |
+| 功能更新 | 本次未验证 |
+
+**范围：** 只验证版本/build 和基本平台状态。没有测试游戏、反作弊、Store 应用或长期更新行为。
+
+## 一句话决策
+
+**任务固定、许可渠道真实**，选 LTSC；**需要当前消费/企业功能与驱动节奏**，选 26H2。不要因为论坛说“更快”就选 LTSC。
+
+<PageSources />

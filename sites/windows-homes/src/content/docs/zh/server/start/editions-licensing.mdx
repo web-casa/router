@@ -1,0 +1,73 @@
+---
+title: "Windows Server 2025 版本与许可：Standard、Datacenter 与 CAL"
+description: Standard 和 Datacenter 到底授权什么，OSE 数量与 CAL 怎么算，以及为什么评估版才是实验室的正确起点。
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+arch: x64
+edition: Standard / Datacenter
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['windows server 2025 许可', 'server standard datacenter 区别', 'windows server cal', 'server 2025 评估版']
+sources:
+  - label: Microsoft Learn — Windows Server 发行信息
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/windows-server-release-info
+  - label: Microsoft Learn — 选择 Windows Server 版本
+    url: https://learn.microsoft.com/zh-cn/training/modules/select-windows-server-editions-servicing-options-activation/2-choose-windows-server-edition
+  - label: Microsoft Evaluation Center — Windows Server 2025
+    url: https://www.microsoft.com/en-us/evalcenter/download-windows-server-2025
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="LTSC 至 2034-11-14" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+## 一句话结论
+
+- **Standard** 面向轻量虚拟化的宿主：只有宿主**只做虚拟化**时才含 **2 个 OSE**；如果宿主还跑 DNS 等角色，这份许可只覆盖 **1 个 OSE**。
+- **Datacenter** 面向高密度虚拟化：同一许可宿主上不限 OSE，并含 Storage Spaces Direct 与 Storage Replica。
+- **两者都按核心许可**，不是按处理器；**CAL 另计**（有常见例外）。
+- **做实验：用 180 天评估版。** 这是合法、可重建的路径；不要用“rearm”脚本或 KMS 工具。
+
+<Aside type="caution" title="这是解释，不是卖许可">
+许可取决于你的协议、版本、核心数和 CAL 模式。生产前找微软或许可伙伴确认。本页的目的是让你问对问题。
+</Aside>
+
+## Standard 与 Datacenter
+
+| 维度 | Standard | Datacenter |
+|---|---|---|
+| 许可宿主上的虚拟 OSE | 2（宿主只做虚拟化）；宿主还跑角色时 1 | 不限 |
+| Storage Spaces Direct | 否 | 是 |
+| Storage Replica | 否 | 是 |
+| 软件定义网络 | 有限 | 完整 |
+| 受防护 VM / 主机守护 | 否 | 是 |
+| 典型用途 | 小办公室、单角色、少量 VM | 私有云、密集 Hyper-V、S2D |
+| 许可基础 | 按核心 + CAL | 按核心 + CAL |
+
+## 最容易混的两个数字
+
+1. **核心，不是插槽。** 16 核宿主就需要 16 核许可（受最低核心数和协议约束）。两个 8 核 CPU 本身不等于“两份许可”。
+2. **OSE 与 CAL 是两把尺。** OSE 是宿主许可覆盖多少个服务器实例；CAL 是用户/设备如何访问服务。
+
+## 评估版生命周期
+
+- Windows Server 2025 评估版有效 **180 天**。
+- 它不是生产许可，也不能“永久激活”。
+- 实验室：安装 → 快照 → 克隆 → 记录 `expiresAt` → 到期前从模板重建。
+- 需要更久的实验室：用你真正拥有的许可版本，或按周期重建。
+
+## 装之前先问
+
+- 工作负载是 Standard 还是 Datacenter 的量级？
+- 宿主给 VM 暴露多少核心？
+- 宿主还跑别的角色，还是只做虚拟化？
+- 需要 S2D/Storage Replica，还是只要一个文件共享？
+- 谁访问这台服务器，适用哪种 CAL？
+
+<PageSources />

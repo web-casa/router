@@ -1,0 +1,77 @@
+---
+title: "AMD Adrenalin：驱动、FSR 与 Anti-Lag，别被营销词带走"
+description: "Windows 11 上实用的 AMD Radeon 设置：驱动安装、Factory Reset、FSR、Anti-Lag 2、Chill，以及值得测量的选项。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['amd adrenalin 设置', 'amd fsr', 'anti-lag 2', 'radeon 驱动安装']
+sources:
+  - label: AMD — 驱动与支持
+    url: https://www.amd.com/en/support
+  - label: AMD — Adrenalin Edition
+    url: https://www.amd.com/en/products/software/adrenalin.html
+  - label: AMD GPUOpen — Anti-Lag 2
+    url: https://gpuopen.com/anti-lag-2/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+从 AMD 官方支持页装 **主板芯片组驱动** 和 **Radeon Adrenalin**。只在需要干净驱动状态时用 **Factory Reset**，不要每次更新都重置。
+
+FSR、Anti-Lag 2 和帧生成都**依赖游戏支持**。游戏没实现，Adrenalin 里的开关不会变出效果。
+
+## 驱动安装
+
+1. 下载对应 GPU 和 Windows build 的包。
+2. 关闭游戏和采集工具。
+3. 运行安装器；排障或跨代换卡时选 **Factory Reset**。
+4. 重启。
+5. 用 `Get-PnpDevice -Class Display` 和 Adrenalin 里的驱动版本验证。
+
+不要用“驱动包”，也不要没看 OEM 页面就把笔记本 GPU 强装成通用包。笔记本的电源/显示切换可能依赖 OEM 版本。
+
+## FSR 是什么，不是什么
+
+FidelityFX Super Resolution 用较低内部分辨率渲染，再重建较大画面。它能提高 FPS，但：
+
+- 需要游戏支持（或可用的驱动级功能）；
+- 画质取决于预设和游戏；
+- 不是“免费性能”，是用分辨率/细节换帧率。
+
+在你实际分辨率/画质下测。1080p FSR Quality 的结果不能预测 1440p 原生体验。
+
+## Anti-Lag 2 与 Chill
+
+- **Anti-Lag 2** 是游戏集成的降延迟，需要支持。它不是全局“降低延迟”勾选框。
+- **Radeon Chill** 根据移动/负载限帧省电。可以降热/降噪，但不是竞技低延迟功能。
+- **帧生成** 插入帧；可能提升主观顺滑度，但增加延迟和伪影。要测，不要假设。
+
+## 可测量的流程
+
+1. 固定场景和分辨率。
+2. 记录基线：平均 FPS、1% low、帧时间、GPU 功耗/温度。
+3. 只开一个功能（FSR Quality、Anti-Lag 2、Chill）。
+4. 重跑同一场景。
+5. 只有结果可重复且画质可接受，才保留。
+
+## 不要做
+
+- 不要同时开 Adrenalin、厂商游戏覆盖层和第三方 tweaker。
+- 不要一次开所有“加速”开关。
+- 不要用论坛来的改版 BIOS 或注册表 tweak。
+- 不要把 FSR 开启后的数字和原生数字比，然后说 GPU 赢了。
+
+<PageSources />

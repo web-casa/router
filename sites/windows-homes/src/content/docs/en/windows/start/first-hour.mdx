@@ -1,0 +1,199 @@
+---
+title: "First 10 minutes on a new Windows 11 PC: the decisions that matter"
+description: "A safe first-run checklist for Windows 11 26H2: record the build, start updates, check drivers, remove only obvious trials, set privacy defaults, and back up the BitLocker key."
+pageType: task
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 361; Windows 11 Pro 26H2 26300.9457; fresh install; VirtIO storage/net/serial drivers; RDP enabled'
+testRecipe: 'content/labs/win11-26h2-pve.md'
+lastVerifiedAt: '2026-10-28'
+riskLevel: R1
+track: stable
+aliases: ['new pc setup', 'windows 11 first setup', 'first 10 minutes', '新机开荒', 'windows 11 初始设置', 'new windows laptop setup']
+sources:
+  - label: Microsoft Learn — Windows Update overview
+    url: https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-overview
+  - label: Microsoft Learn — BitLocker
+    url: https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/
+  - label: Microsoft Learn — Windows Backup
+    url: https://learn.microsoft.com/en-us/windows/configuration/windows-backup/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import Step from '@components/Step.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import aboutShot from '../../../../../assets/lab/win11-26h2-about-settings.webp';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Lab (fresh install)" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={aboutShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={aboutShot} alt="Windows 11 Settings About page showing Windows 11 Pro, version 26H2, OS build 26300.9457, installed 10/28/2026." />
+    </a>
+    <figcaption>VM 361 at first boot: Windows 11 Pro, 26H2, build 26300.9457. This is the baseline recorded before the update steps. Click to open full size.</figcaption>
+  </figure>
+</div>
+
+
+## Ten minutes of decisions, not ten minutes of downloads
+
+A new PC does not need a 40-step “optimization” ritual. It needs the irreversible decisions made in the right order: **updates are running, drivers are not missing, the recovery key is saved, and you know what you installed**. That is the ten minutes.
+
+<Aside type="note" title="Updates will take longer">
+Windows Update, firmware and a GPU driver can run for an hour. Start them, set the machine to a sane state, and let them finish in the background. Do not sit and click “Check for updates” every 30 seconds.
+</Aside>
+
+## The ten-minute sequence
+
+| Time | Do this | Why it comes first |
+|---|---|---|
+| 0–1 min | Record edition, build, activation and network | You need a baseline before anything changes |
+| 1–4 min | Start Windows Update and set active hours | Security fixes are the highest-value change |
+| 4–6 min | Check Device Manager; install the missing OEM/GPU driver | A missing Wi-Fi/storage driver blocks everything else |
+| 6–7 min | Install one browser and a password manager | This is the account surface you will actually use |
+| 7–8 min | Remove obvious OEM trials only | Avoid breaking Store, Edge, WebView2 or runtimes |
+| 8–9 min | Set privacy defaults you can explain | Defaults are permissive; decide once, not per app |
+| 9–10 min | Back up the BitLocker recovery key and a first backup | Encryption without a key is a lockout |
+| After 10 min | Power, sleep, reboot, verify | A machine that cannot sleep or reboot is not finished |
+
+## 0–1 min — record the baseline
+
+<Step where="settings" title="Write down what you bought" expected="Edition, build, activation state and network are recorded.">
+Open **Settings → System → About** and note the edition and build. Open **Settings → System → Activation** and note whether Windows is activated. Run `winver` if you want the same information in one dialog.
+</Step>
+
+Run `msinfo32` and check **BIOS Mode**, **Secure Boot State** and the TPM line. On a new laptop, also note the model and the Windows install date. If something goes wrong later, this is the “before” picture.
+
+```text
+Edition: Windows 11 Pro
+Build:   26300.9457
+Firmware: UEFI, Secure Boot On
+TPM:     2.0 ready
+```
+
+If the machine is not activated, fix that before installing a lot of software. Activation problems are easier to diagnose on a clean system.
+
+## 1–4 min — start updates, then leave them alone
+
+<Step where="settings" title="Start Windows Update" expected="Updates are downloading or installing; active hours are set.">
+Open **Settings → Windows Update**, choose **Check for updates**, and install what is offered. Set **Active hours** so the PC does not reboot while you are using it. If a restart is required, take it; otherwise leave the machine alone and continue with the next step.
+</Step>
+
+Do not use a third-party “update blocker” on a new machine. If you need to defer a feature update, use the built-in pause option and write down the date you paused until. Security updates should not be paused for months “to keep it fast”; that is how a new PC becomes an old vulnerable PC.
+
+<Aside type="caution" title="A reboot is part of the install">
+Many “the update is stuck” reports are a pending restart. Save your work, reboot, then check again. If an update fails repeatedly, record the KB number and error code before changing services or running a repair script.
+</Aside>
+
+## 4–6 min — find the missing driver before it finds you
+
+<Step where="terminal" title="Look for unknown devices" expected="Device Manager shows no yellow triangles; network, audio and display work.">
+Open **Device Manager** (`devmgmt.msc`). Expand **Other devices** and **Network adapters**. A yellow triangle means Windows has no working driver. Download the driver from the PC or motherboard vendor’s support page for the exact model, not from a driver-pack site.
+</Step>
+
+The order that works:
+
+1. **Chipset / storage** driver from the OEM.
+2. **Wi-Fi / Ethernet** driver, especially if OOBE had no network.
+3. **GPU** driver from AMD, Intel or NVIDIA.
+4. **Audio / card reader / fingerprint** only if the device is actually missing.
+
+Windows Update can supply some of these, but it is not a substitute for an OEM Wi-Fi or storage driver. In a VM, the “missing driver” is often the VirtIO disk or serial device; see the [clean install page](/en/windows/install/clean/) for that lab note.
+
+<Aside type="caution" title="Do not run a “driver booster”">
+Driver packs bundle old or mismatched packages and make it harder to tell what changed. One OEM page and one GPU vendor page are enough for a new machine.
+</Aside>
+
+## 6–7 min — one browser, one password manager
+
+Install **one** browser from its official site. Sign in, import bookmarks if you want, and set it as default only if you mean it. Then install a password manager and turn on its browser extension.
+
+The point is not brand loyalty. It is to stop reusing the same password across the Microsoft account, email, bank and shopping sites. A password manager is the highest-value “setup” step that is not a Windows setting.
+
+Do not install a “PC cleaner”, “registry optimizer” or “driver updater” in this minute. They add startup work and rarely fix anything a reboot or a driver page would not.
+
+## 7–8 min — remove obvious trials, not system components
+
+<Step where="settings" title="Uninstall only what you recognize" expected="OEM trials and bundled games are gone; Store, Edge, WebView2 and runtimes remain.">
+Open **Settings → Apps → Installed apps**. Sort by install date. Uninstall OEM trials, sample games and duplicate utilities you did not ask for. Leave Microsoft Store, Edge, WebView2, .NET and Visual C++ runtimes alone unless you know exactly what depends on them.
+</Step>
+
+Do **not** run a “debloat” PowerShell script on a new machine. It often removes Store, search, Widgets, WebView2 or scheduled tasks that other applications need, and it makes future updates harder to reason about. If a specific app is unwanted, remove that app. “Debloating” the whole OS is a different project with a different risk budget.
+
+## 8–9 min — privacy defaults you can explain
+
+Open **Settings → Privacy & security** and make four decisions:
+
+| Setting | Practical default | Trade-off |
+|---|---|---|
+| Diagnostic data | Required only | Optional data helps Microsoft debug; it is not required for normal use |
+| Advertising ID | Off | Ads still appear; they are less personalized |
+| Location | Off unless maps/find-my-device need it | Some weather/map features become less precise |
+| Camera / microphone | Let apps ask | Check per-app lists instead of granting globally |
+
+Also look at **Settings → Privacy & security → Recommendations & offers** if you do not want suggested content in Settings and the Start menu. Make the choice once; do not install a “privacy script” that changes dozens of policies you cannot explain.
+
+## 9–10 min — encryption and a first backup
+
+<Step where="settings" title="Save the BitLocker recovery key before you need it" expected="The recovery key is saved to the Microsoft account or printed; you know where it is.">
+Open **Settings → Privacy & security → Device encryption** (or **Manage BitLocker**). If encryption is on, back up the recovery key. If it is off, decide whether to turn it on; if you do, save the key first.
+</Step>
+
+A recovery key is not a password. If the motherboard or TPM changes and you do not have the key, the data is gone. Save it to the Microsoft account **and** keep an offline copy somewhere you can find after a disk failure.
+
+Then make one backup decision:
+
+- **Windows Backup / OneDrive** for Documents, Desktop and Pictures.
+- **File History** to an external drive.
+- **A disk image** if you want a full rollback.
+
+Do not enable BitLocker and skip the backup in the same ten minutes. Pick one, verify it, and add the other later.
+
+## After the ten minutes — power and a real reboot
+
+<Step where="terminal" title="Check sleep and do one clean reboot" expected="The PC sleeps and wakes; after a reboot the network, audio and display still work.">
+Run `powercfg /a` to see which sleep states are available. Set **Settings → System → Power & battery** to a mode you understand (Balanced is a good default). Then reboot once and confirm the machine comes back with network and display working.
+</Step>
+
+A new PC that cannot sleep, wakes in a bag, or loses Wi-Fi after reboot is not “set up”. Fix that before installing games or a development toolchain.
+
+## What the lab actually exercised (E2)
+
+| Area | VM 361 result |
+|---|---|
+| Clean install, edition/build | Windows 11 Pro 26H2, 26300.9457 |
+| UEFI / Secure Boot / TPM | UEFI, Secure Boot On, TPM 2.0 ready |
+| VirtIO storage / network / serial | Installed; `qemu-ga` connected after `vioser.inf` |
+| Local admin + RDP | Working; 3389 listening, LAN TCP open |
+| Windows Update completion | **Not completed in this run** |
+| BitLocker / backup | **Not tested** |
+| OEM trial removal | **Not applicable** (clean ISO, no OEM image) |
+| Browser / password manager / privacy UI | **Not tested** |
+
+The page’s order is the part backed by the install and driver work. The update, encryption and backup steps are standard Windows procedures, but this run did not finish them; treat them as E1 until the lab records them.
+
+## What not to do in the first ten minutes
+
+- Do not install a “lite” ISO or a third-party debloat script.
+- Do not disable Windows Update, Defender or the firewall “for speed”.
+- Do not enable BitLocker without saving the recovery key.
+- Do not remove Store, Edge, WebView2, .NET or VC++ runtimes to save space.
+- Do not judge performance before drivers and updates are done.
+
+## Related pages
+
+- [Clean install Windows 11 26H2](/en/windows/install/clean/) — if the machine is not installed yet.
+- [Which Windows 11?](/en/windows/start/versions/) — edition and servicing branch.
+- [Gaming measurement](/en/windows/gaming/measure/) — measure before tweaking.
+- [WSL2 + Dev Drive on D:](/en/windows/dev/wsl2/) — for developers who want the toolchain off C:.
+
+<PageSources />

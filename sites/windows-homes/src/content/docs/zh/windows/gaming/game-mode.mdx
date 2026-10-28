@@ -1,0 +1,82 @@
+---
+title: "游戏模式、Game Bar 与全屏优化：保留、关闭还是忽略？"
+description: "理解 Windows 11 游戏模式、Game Bar 捕获和全屏优化到底做什么，并用测试而不是 placebo 决定。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 游戏模式', '关闭 game bar', '全屏优化', 'game dvr']
+sources:
+  - label: Microsoft — Game Bar
+    url: https://support.xbox.com/en-US/help/friends-social-activity/parties-chat/using-game-bar-on-windows-10
+  - label: Microsoft — 窗口游戏优化
+    url: https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+- **游戏模式：** 一般保持开启。它优先前台游戏、抑制部分后台活动；不是性能保证。
+- **Game Bar：** 用捕获/语音就保留覆盖层；不用就关后台录制。
+- **全屏优化：** 兼容层，不是通用 FPS 开关。只有出现症状时才按游戏修改。
+
+不要因为论坛一句话就把三个全局关掉。
+
+## 各自做什么
+
+| 功能 | 工作 | 常见副作用 |
+|---|---|---|
+| 游戏模式 | 优先前台游戏 | 干净 PC 上差异很小 |
+| Game Bar | 覆盖层、捕获、好友、性能面板 | 捕获/覆盖层会吃帧 |
+| 后台录制 | 持续录片段 | 磁盘/CPU/GPU 开销 |
+| 全屏优化 | 无边框 flip model/兼容 | 老游戏可能卡顿或拒绝独占全屏 |
+| 可变刷新率 | 显示同步 | 需要兼容链路 |
+
+## 游戏模式
+
+大多数游戏保持开启。干净机器上通常变化很小；忙碌机器上可能减少后台干扰。只有某个游戏在游戏模式开启时卡顿，才关掉测试并记录。不要把一款游戏的结论推广到全部。
+
+## Game Bar 与捕获
+
+覆盖层本身轻；**后台录制**不轻。不录片段时：
+
+- 关后台录制；
+- 覆盖层干扰游戏就关掉；
+- 用性能面板的话保留 Game Bar 应用。
+
+要录制就接受一定开销。同一场景开/关捕获测。
+
+## 全屏优化
+
+右键游戏 exe → **属性 → 兼容性 → 禁用全屏优化**，只在：
+
+- 游戏无法独占全屏；
+- alt-tab 黑屏/卡顿；
+- 游戏官方文档建议时。
+
+现代 DX12 游戏禁用可能伤害 flip model。要测，不要照搬。
+
+## 干净测试
+
+1. 重启，关闭后台应用。
+2. 跑可重复场景，记录 1% low，不只平均。
+3. 只改**一个**设置（游戏模式、捕获、全屏优化）。
+4. 重跑；差异超出噪声才保留。
+5. 没帮助就还原。
+
+<Aside type="note" title="Placebo 很强">
+重启后单次运行看起来更快，可能只是机器空闲。多次运行、同一场景。差异在波动内，就不是 tweak。
+</Aside>
+
+<PageSources />

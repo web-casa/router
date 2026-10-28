@@ -1,0 +1,80 @@
+---
+title: "16, 32 or 64GB RAM for Windows 11, WSL and gaming?"
+description: "Size Windows 11 memory by workload, understand committed memory and page file, and test XMP/EXPO stability instead of trusting a “RAM cleaner”."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['how much ram windows 11', '32gb vs 64gb', 'xmp stability', 'windows ram cleaner']
+sources:
+  - label: Microsoft — Memory management
+    url: https://learn.microsoft.com/en-us/windows/win32/memory/memory-management
+  - label: Microsoft — Windows performance monitor
+    url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/typeperf
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+- **16GB:** browser, Office, light gaming, one VM.
+- **32GB:** gaming + browser/Discord, WSL2, containers, photo editing. The power-user sweet spot.
+- **64GB:** local LLMs, large VMs, 8K video, heavy CAD. Buy it for a named workload, not “future-proofing”.
+
+More RAM does not make a CPU/GPU faster. Too little RAM makes everything feel broken.
+
+## Match to workload
+
+| Workload | Comfortable | Notes |
+|---|---|---|
+| Web/Office/video | 16GB | 8GB is painful with a modern browser |
+| 1080p gaming | 16GB | 32GB if you keep a browser/Discord open |
+| 1440p+ gaming + streaming | 32GB | Capture/overlays add memory |
+| WSL2/containers | 32GB+ | WSL can consume a lot; cap it in `.wslconfig` |
+| Local LLM | 64GB+ | Model size + context + OS |
+| VMs | 32–64GB | RAM is often the first limit |
+
+## Read the right numbers
+
+- **In use** is not the whole story; Windows caches aggressively.
+- **Committed** (Task Manager → Performance → Memory) shows commit charge vs limit.
+- **Hard faults/sec** and paging activity indicate pressure.
+- A “RAM cleaner” that frees standby memory usually makes performance worse.
+
+```powershell
+Get-Counter '\Memory\Available MBytes','\Memory\% Committed Bytes In Use'
+```
+
+## Dual channel and speed
+
+- Two matched sticks in the correct slots > one stick.
+- Enable XMP/EXPO only if the kit and motherboard support it.
+- Test stability after enabling: boot, stress, no WHEA/random crashes.
+- A fast kit running unstable is worse than a slower stable kit.
+
+## Page file
+
+Do not disable the page file to “save SSD writes”. It can cause crashes/low-memory errors and breaks some apps. Let Windows manage it, or set a sane fixed size if you have a specific reason.
+
+## Test before blaming RAM
+
+- **Windows Memory Diagnostic** (`mdsched.exe`) for a basic pass.
+- MemTest86 (third-party) for a longer test if you overclock.
+- One stick at a time to isolate a bad module.
+- Check QVL for the motherboard/CPU if buying an extreme kit.
+
+<Aside type="caution" title="XMP is an overclock">
+XMP/EXPO profiles are validated by the kit vendor, not guaranteed by the CPU/motherboard combination. If you get random crashes after enabling it, test at JEDEC defaults before RMAing anything.
+</Aside>
+
+<PageSources />

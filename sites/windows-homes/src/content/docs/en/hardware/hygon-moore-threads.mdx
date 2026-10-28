@@ -1,0 +1,75 @@
+---
+title: "Hygon and Moore Threads on Windows: support boundaries, not benchmark promises"
+description: "Tier B vendor guide for Hygon CPUs and Moore Threads GPUs on Windows 11: official driver entry points, platform limits and why we do not publish scores."
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['hygon windows', 'moore threads windows', '海光 windows', '摩尔线程驱动']
+sources:
+  - label: Hygon — official site
+    url: https://www.hygon.cn/
+  - label: Moore Threads — official site
+    url: https://www.mthreads.com/
+  - label: Microsoft — Windows 11 supported processors
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/supported/windows-11-26h1-supported-processors
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Vendor boundary (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+**Hygon** (x86 CPUs) and **Moore Threads** (GPUs) are **Tier B** on this site: we document official support boundaries and driver entry points, but we do not publish performance scores without the hardware on the bench.
+
+Neither vendor is a drop-in “Windows 11 consumer PC” recommendation. Support depends on the OEM system, firmware, driver package and the exact Windows build.
+
+## Hygon
+
+- Hygon designs x86-64 server/workstation processors for OEM systems.
+- Windows support is **OEM/system-specific**. A CPU being x86-64 does not put it on Microsoft’s supported processor list for Windows 11.
+- Drivers (chipset, NIC, storage, BMC) come from the server/motherboard vendor, not from a generic Windows Update package.
+- Server roles and drivers may target Windows Server, not Windows 11 Pro.
+
+**Do not** assume a desktop Windows 11 ISO will install and be supported on a Hygon platform. Check the OEM’s OS support matrix first.
+
+## Moore Threads
+
+- Moore Threads (MTT) produces discrete GPUs (for example the MTT S-series) with Windows drivers from the vendor.
+- Driver availability and game compatibility vary by model and driver branch; check the official download page for your exact card.
+- A Windows driver existing does not mean every DX11/DX12 title is validated. Treat compatibility as a per-title question.
+- No performance claim is made here. We have no MTT hardware in the lab.
+
+## What we will publish
+
+| Evidence | What it supports |
+|---|---|
+| Vendor driver page | Driver exists for a model/OS |
+| OEM support matrix | The system is sold with Windows support |
+| Our lab install | E2: it boots and the driver loads |
+| Measured workload | M-V/M-P: relative performance, with method |
+
+Without the last two, a page stays a **support-boundary** page.
+
+## Buying checklist
+
+1. Does the OEM explicitly support Windows 11 (not only Linux/Server)?
+2. Is there a Windows driver for the exact model and build?
+3. Are the applications/games you need validated?
+4. Is there a return window and a support contact?
+5. Can you get firmware/driver updates without a vendor account maze?
+
+<Aside type="caution" title="No “Tier B” benchmark table">
+We do not invent FPS or SPEC numbers for hardware we have not tested. Tier B means “different support/evidence boundary”, not “bad”.
+</Aside>
+
+<PageSources />

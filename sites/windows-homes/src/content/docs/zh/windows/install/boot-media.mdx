@@ -1,0 +1,101 @@
+---
+title: "Windows 11 启动盘：Media Creation Tool、Rufus 还是 Ventoy"
+description: "为 Windows 11 26H2 安装选择合适的 U 盘写入工具，理解 GPT/UEFI 与 Secure Boot 的影响，并避免修改版镜像。"
+pageType: task
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E2
+testEnvironment: '实验室 U 盘由官方 26H2 ISO 写入；已验证 UEFI 启动'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 u 盘', 'rufus windows 11', 'media creation tool', 'ventoy windows 11']
+sources:
+  - label: Microsoft — 下载 Windows 11
+    url: https://www.microsoft.com/zh-cn/software-download/windows11
+  - label: Rufus
+    url: https://rufus.ie/
+  - label: Ventoy
+    url: https://www.ventoy.net/en/index.html
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="实验室（U 盘介质）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+- **Media Creation Tool**：最省事的官方路径，下载 Windows 并写入 U 盘或 ISO。
+- **Rufus**：小型第三方写入器，能更明确地控制 GPT/UEFI 和文件系统。配**官方 ISO** 用，不要配修改版。
+- **Ventoy**：一个 U 盘装多个 ISO。方便，但多了一层启动器；只做一次干净安装时不是最简方案。
+
+三者都能做出可启动的 Windows 11 U 盘。没有哪个能让不受支持的 PC 变成受支持。
+
+## 对比
+
+| | Media Creation Tool | Rufus | Ventoy |
+|---|---|---|---|
+| 来源 | Microsoft | 第三方 | 第三方 |
+| 需要 ISO？ | 可下载或使用现有 ISO | 是 | 是，可多个 |
+| UEFI/GPT | 自动 | 可选 | 取决于 ISO |
+| Secure Boot | 官方介质 | 官方 ISO 即可 | 官方 ISO 即可 |
+| 适合 | 一次干净安装 | 想控制分区方案 | 多 ISO 工具盘 |
+| 风险 | 低 | 中：选错目标盘 | 中：旧 ISO、多一层启动 |
+
+## 写入之前
+
+1. 用一块可以清空的 U 盘。至少 8GB，26H2 建议 16GB。
+2. 在磁盘管理里确认 U 盘磁盘编号。写错盘会毁数据。
+3. 关闭占用 U 盘的资源管理器窗口和备份软件。
+4. U 盘如果 BitLocker 加密，先解锁，再让工具重新格式化。
+5. 写入前校验 ISO 哈希（见 ISO 页）。
+
+## Media Creation Tool
+
+想要官方路径、不需要自定义分区时用它：
+
+1. 从 Microsoft Windows 11 页面下载工具。
+2. 接受许可。
+3. 选择“U 盘”，选中目标盘。
+4. 等它下载并写入，不要拔盘。
+5. 目标 PC 用 UEFI 启动，选择 U 盘。
+
+工具失败时，先查空间、ISO 来源和 U 盘控制器，不要立刻怪 U 盘。
+
+## Rufus
+
+已经有 ISO、想明确选择 GPT/UEFI 时用 Rufus：
+
+- 分区方案：**GPT**
+- 目标系统：**UEFI (non-CSM)**
+- 文件系统：FAT32 兼容性最广；NTFS 可能需要 Rufus 提供的 UEFI:NTFS shim。
+- 不要在你打算称为“受支持”的机器上勾选“移除 4GB+ 内存、Secure Boot 和 TPM 2.0 要求”。
+
+绕过选项存在，但会改变支持状态；正常安装不建议用。
+
+## Ventoy
+
+Ventoy 把 ISO 复制到 U 盘，启动时选一个。适合技术人员工具盘，不太适合单次干净安装：
+
+- 保持 Ventoy 自身更新；旧 bootloader 是负担。
+- U 盘里只放官方、已验证的 ISO。
+- 有些 UEFI 固件对 Ventoy 启动项挑剔；目标机不认时，退回直接写入的 U 盘。
+- 不要把 Windows 安装器和不可信“工具”ISO 混在一起。
+
+## 启动检查
+
+- 固件是 UEFI，Secure Boot 状态已知。
+- U 盘出现在一次性启动菜单。
+- U 盘不出现时，换端口（台式机用后置 I/O）、临时关 Fast Boot，或重写介质。
+- Windows Setup 界面确认语言和键盘，只有打算管理分区时才选“自定义”。
+
+<Aside type="caution" title="U 盘不是备份">
+写安装介质会清空 U 盘。开始前把文件和 BitLocker 密钥放到别处。
+</Aside>
+
+<PageSources />

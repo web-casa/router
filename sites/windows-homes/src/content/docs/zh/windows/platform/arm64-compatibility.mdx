@@ -1,0 +1,85 @@
+---
+title: "Windows on Arm 2026：26H1、26H2 与到底能跑什么"
+description: "2026 年的 Arm64 Windows：26H1 新设备分支、26H2 年度更新、Prism x86/x64 模拟、内核驱动限制，以及一份购买检查表。"
+pageType: platform
+tested: false
+testedBuilds: []
+edition: 26H1 / 26H2
+arch: arm64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows on arm', 'arm64 windows', 'snapdragon x windows', 'prism 模拟', '26h1']
+sources:
+  - label: Microsoft — Arm 上的模拟工作原理
+    url: https://learn.microsoft.com/zh-cn/windows/arm/apps-on-arm-x86-emulation
+  - label: Microsoft — Windows 11 发布信息
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/windows11-release-information
+  - label: Microsoft — 为 Windows 应用添加 Arm 支持
+    url: https://learn.microsoft.com/zh-cn/windows/arm/add-arm-support
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="28000.1 / 26300" edition="26H1 / 26H2" arch="arm64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+Windows on Arm 是真正的 Windows 11 平台，不是平板支线。它跑 **原生 Arm64 应用**、**通过 Prism 跑 x64 应用**、**通过 WOW64 跑 x86 应用**。它**不跑 x64 内核驱动**。这一句决定了大多数兼容性问题。
+
+2026 年的版本关系也很容易搞错：
+
+| 版本 | Build | GA | 角色 |
+|---|---|---|---|
+| 26H1 | 28000 | 2026-02-10 | 2026 年初上市的新设备；**不**作为 24H2/25H2 现有设备的就地更新 |
+| 26H2 | 26300 | 2026-09-29 | 现有 PC 的 2026 年度更新 |
+| 25H2 | 26200 | 2025-09-30 | 上一个年度版本，仍受支持 |
+
+不要对 Snapdragon X 用户说“升到 26H1”就像它是下一个年度版本。26H1 是设备范围分支。比较 build 号之前，先看设备支持的 release。
+
+## Prism 做了什么
+
+Prism 是 Windows 11 24H2 起自带的模拟器。它把 x86/x64 用户态指令翻译成 Arm64，缓存翻译块，并针对 Qualcomm Snapdragon 优化。它可用于受支持的 Arm 设备，但部分优化需要 Snapdragon X 的硬件特性。
+
+实际含义：
+
+- **大多数浏览器、Office、媒体应用和不少游戏**可以在模拟下跑。
+- **性能因应用而异。** 原生 Arm64 最好；x64 在 Prism 下是常态；内核驱动是失败点。
+- **反作弊通常是拦路虎。** 如果反作弊带内核驱动，就必须有 Arm64 版本。“游戏是 x64”不够。
+- **打印机、VPN、采集卡、音频接口**可能没有 Arm64 驱动。查厂商，不要只看 Windows 兼容列表。
+
+## 兼容性检查表
+
+| 问题 | 为什么重要 | 去哪查 |
+|---|---|---|
+| 有原生 Arm64 版本吗？ | 性能和续航最好 | 厂商下载页/应用清单 |
+| 是 x64 走 Prism 吗？ | 通常能跑，性能可能低 | 应用厂商、Windows on Arm 兼容列表 |
+| 会装内核驱动吗？ | 内核驱动必须 Arm64 | 反作弊、VPN、硬件厂商 |
+| 需要浏览器扩展或 Store 组件吗？ | 有些组件只有 x64 | 厂商支持页 |
+| 这个具体型号有驱动吗？ | Arm 设备标准化程度较低 | OEM 支持页 |
+
+社区维护的 **OnArm.net** 数据库适合做第一轮筛查，但它不是厂商保证。一条“能跑”可能已经几个月，绑定了不同驱动或游戏补丁。
+
+## 2026 买 Arm 笔记本前问什么
+
+1. **关键应用是哪些？** 逐个查 Arm64 原生或可信的 x64-under-Prism 报告。
+2. **外设是哪些？** 扩展坞、打印机、采集卡、MIDI 接口、安全密钥。
+3. **玩哪些游戏？** 查反作弊厂商支持，不是只看游戏最低配置。
+4. **多少内存？** 模拟 + 浏览器 + WSL 会让 16GB 显得紧；焊死的开发机优先 32GB。
+5. **OEM 支持哪个 Windows release？** 26H1 vs 26H2 会影响驱动包和支持。
+
+<Aside type="note" title="实验室没有 Arm 硬件">
+本页是 **E1**。我们的 PVE 实验室是 x64；没有跑过 Windows on Arm，也没有测 Prism 性能。没有设备就不发 Arm 帧率或续航结论。
+</Aside>
+
+## 本页不决定什么
+
+- 某个游戏能不能跑：查反作弊厂商和游戏的 Arm 声明。
+- 某个 x64 应用“够不够快”：只有在具体设备上实测才能回答。
+- Arm 是否比 x64 好：取决于负载、原生应用可用性和驱动。
+
+<PageSources />

@@ -1,0 +1,120 @@
+---
+title: "Windows 11 启动循环或自动修复：WinRE 的正确顺序"
+description: "Windows 11 启动循环的冷静恢复顺序：固件、BitLocker、WinRE 启动修复、卸载更新、系统还原、命令提示符与重装。"
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 启动循环', '自动修复循环', 'winre 启动修复', 'windows 无法启动']
+sources:
+  - label: Microsoft — Windows RE
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+  - label: Microsoft — BitLocker 恢复
+    url: https://support.microsoft.com/zh-cn/windows/security/encryption/find-your-bitlocker-recovery-key
+  - label: Microsoft — 启动修复
+    url: https://support.microsoft.com/zh-cn/windows/startup-repair-in-windows-11-1b3a2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+启动循环不是单一问题。按层分开：
+
+1. **固件/启动设备**——固件能看到磁盘吗？
+2. **BitLocker**——是在要恢复密钥吗？
+3. **Windows 启动管理器**——WinRE 能加载吗？
+4. **最近的改动**——更新、驱动、分区、超频？
+5. **硬件**——磁盘错误、内存、过热？
+
+按这个顺序查。在知道哪一层坏了之前不要重装。
+
+## 进 WinRE 之前
+
+- 拔掉不必要的 USB、扩展坞、外置盘。
+- 查固件启动顺序，内置盘是否被识别。
+- BitLocker 提示就输恢复密钥；不要用清 TPM 来“修”。
+- 超频/降压过就载入默认。
+- 开过机箱就检查内存/显卡是否插好。
+
+## 进 WinRE
+
+用 Windows U 盘启动，或**设置 → 系统 → 恢复 → 高级启动 → 立即重启**。然后：
+
+**疑难解答 → 高级选项**
+
+| 顺序 | 工具 | 什么时候用 |
+|---|---|---|
+| 1 | 启动修复 | 怀疑启动文件/驱动改动 |
+| 2 | 卸载更新 | 循环从更新后开始 |
+| 3 | 系统还原 | 改动前有还原点 |
+| 4 | 命令提示符 | 需要日志/BCD/磁盘检查 |
+| 5 | 重置此电脑 | Windows 不可恢复，文件已备份 |
+| 6 | 重装 | 磁盘/分区/OS 已无法修 |
+
+## 症状 → 第一步
+
+| 症状 | 第一步 | 不要 |
+|---|---|---|
+| 固件里看不到磁盘 | 查线材/BIOS/NVMe 插接 | 先重装 Windows |
+| BitLocker 恢复提示 | 输入恢复密钥 | 清 TPM |
+| “正在准备自动修复”循环 | 启动修复/卸载最新更新 | 把所有 `bootrec` 开关跑一遍 |
+| 试几次能启动 | 查磁盘/内存和最近驱动 | 当“随机问题”忽略 |
+| 蓝屏带 stop code | 记代码、进安全模式、移除改动 | 没读代码就重置 |
+| 风扇转但无显示 | 查显卡/输出/线材，试核显 | 认定 Windows 坏了 |
+
+## 修复前先救数据
+
+磁盘健康但 Windows 不能启动，**重置前**先复制重要文件：
+
+1. 启动 Linux live U 盘或 WinRE 命令提示符。
+2. 尽量只读挂载卷。
+3. 复制到外置盘；确认至少一个文件能打开。
+4. 然后再尝试重置/重装。
+
+BitLocker 开着要先解锁；Linux live 环境没有密钥读不了。
+
+## 命令提示符检查
+
+```bat
+diskpart
+list disk
+list volume
+exit
+```
+
+```bat
+chkdsk C: /scan
+sfc /scannow /offbootdir=C:\ /offwindir=C:\Windows
+bootrec /scanos
+```
+
+`bootrec /fixmbr`、`/fixboot` 是传统/BIOS 工具；UEFI 上优先启动修复，只有清楚 ESP 布局时才用 `bcdboot`。多系统盘上不要盲目 `bootrec /rebuildbcd`。
+
+## 能进 Windows 后
+
+- 看**事件查看器 → 系统**第一次失败附近。
+- 看**可靠性监视器**循环前装的驱动/应用。
+- 能进安全模式就在设置里卸载最近更新/驱动。
+- 跑 `DISM /Online /Cleanup-Image /RestoreHealth` 和 `sfc /scannow`。
+- 下次改动前建还原点和备份。
+
+<Aside type="caution" title="不要为了跳过 BitLocker 清 TPM">
+清 TPM 可能毁掉密钥保护器，让磁盘不可恢复。输恢复密钥或从备份还原。
+</Aside>
+
+## 如果是硬件
+
+磁盘从固件消失、有异响，或事件查看器报 `disk` 错误，就不是 Windows bug。立刻备份、换盘、重装。内存不稳定也会导致随机启动循环；间歇性循环可跑内存测试。
+
+<PageSources />

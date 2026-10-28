@@ -1,0 +1,107 @@
+---
+title: "Windows 11 26H2 分区：ESP、MSR、系统盘、恢复与数据盘"
+description: "理解 Windows 11 在 UEFI/GPT 下创建的分区布局，什么时候交给安装程序，什么时候手动分区值得冒险。"
+pageType: task
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE VM 361；256GB 系统盘；UEFI/GPT；干净安装'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 分区', 'esp msr 恢复分区', 'uefi gpt windows', 'windows 11 磁盘布局']
+sources:
+  - label: Microsoft — UEFI/GPT 硬盘分区
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/configure-uefigpt-based-hard-drive-partitions
+  - label: Microsoft — Windows 安装程序：磁盘分区
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-setup-automation-overview
+  - label: Microsoft — BitLocker
+    url: https://learn.microsoft.com/zh-cn/windows/security/operating-system-security/data-protection/bitlocker/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="实验室（干净安装）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+UEFI/GPT 系统上，Windows 11 会创建小型 **EFI 系统分区（ESP）**、**Microsoft 保留分区（MSR）**、**Windows 分区**和**恢复分区**。具体大小没有布局和启动模式重要。
+
+普通单系统 PC，让 Windows Setup 自己建。手动分区只用于双系统、独立数据盘，或你已经规划好的磁盘。删分区之前，先知道它属于谁。
+
+## 你会看到的布局
+
+| 分区 | 作用 | 常见大小 | 格式 | 不要 |
+|---|---|---|---|---|
+| EFI 系统分区 | 启动文件、启动管理器 | 约 100MB | FAT32 | 格式化成 NTFS |
+| MSR | Windows 保留 | 约 16MB | 无 | 分配盘符 |
+| Windows | 系统和应用 | 最低 64GB；实用 200GB+ | NTFS | 塞满 |
+| 恢复 | WinRE | 约 500–750MB | NTFS | 没有恢复计划就删 |
+| 数据（可选） | 文件、游戏、VM | 剩余 | NTFS/ReFS | 把唯一备份放这里 |
+
+大小会随 Windows build、OEM 镜像和磁盘容量变化。这张表是心智模型，不是精确到 MB 的操作命令。
+
+## 单系统：交给 Setup
+
+1. 用 UEFI 模式启动 U 盘。
+2. 选择“自定义：仅安装 Windows”。
+3. 选中未分配空间，或**备份之后**才删除旧分区。
+4. 让 Setup 创建 ESP/MSR/Windows/恢复布局。
+5. 同一块盘上不要建第二个 ESP。
+
+Setup 拒绝装到 GPT 盘时，检查固件是不是 UEFI，U 盘是不是以 UEFI 而不是 Legacy/CSM 启动。
+
+## 手动分区：什么时候有用
+
+- **和 Linux 双系统：** 需要预留未分配空间，并规划共享 ESP。
+- **独立数据分区：** 适合游戏、VM 或第二系统；不是备份。
+- **小系统盘 + 大资料盘：** 系统和数据分开，但两边都要备份。
+- **BitLocker：** 加密前把系统分区大小定好；以后调整可以，但增加风险。
+
+### 安全的手动布局
+
+| 顺序 | 分区 | 大小 | 备注 |
+|---|---|---|---|
+| 1 | ESP | 100–300MB | FAT32；双系统时与 Linux 共享 |
+| 2 | MSR | 16MB | Windows 创建；不要分配盘符 |
+| 3 | Windows | 200GB+ | NTFS；留 15–20% 空闲 |
+| 4 | 恢复 | 750MB–1GB | 放在 Windows 之后 |
+| 5 | 数据 | 剩余 | NTFS/ReFS；需要独立备份 |
+
+除非你确认固件和镜像工具能处理，不要把恢复分区放在 Windows 之前。默认顺序更容易恢复。
+
+## 磁盘编号与破坏性命令
+
+`diskpart` 很强，也很无情：
+
+```text
+diskpart
+list disk
+select disk 1
+detail disk
+```
+
+确认磁盘身份之后，才考虑 `clean`。`clean` 会删除所选磁盘上的所有分区，没有撤销。
+
+<Aside type="danger" title="磁盘号要确认两遍">
+笔记本里同时有 NVMe 和 U 盘时，Disk 0 不一定是内置盘。用 `detail disk` 看大小和型号。执行破坏性命令前，拔掉不必要的 USB 存储。
+</Aside>
+
+## 装完以后
+
+- 确认 ESP 是 FAT32，Windows 分区是 NTFS。
+- 检查 WinRE：`reagentc /info`。
+- 装驱动前创建还原点或镜像。
+- 打算开 BitLocker，就在加密前保存恢复密钥。
+- 不要为了“整洁”移动恢复分区，除非你测试过恢复介质。
+
+## 实验室说明
+
+VM 361 用 256GB 磁盘和安装程序创建的 UEFI/GPT 布局。系统盘是 SATA，因为装驱动前 Setup 看不到 VirtIO SCSI 盘；这是虚拟机绕行方案，不是物理机建议。
+
+<PageSources />

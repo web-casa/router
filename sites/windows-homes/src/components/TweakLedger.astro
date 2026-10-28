@@ -1,0 +1,74 @@
+---
+import RiskBadge from './RiskBadge.astro';
+import { pick } from '../lib/i18n';
+
+interface Row {
+  name: string;
+  mechanism: string;
+  delta: string;
+  risk: 'R0' | 'R1' | 'R2' | 'R3';
+  rollback: string;
+  track?: 'stable' | 'extreme';
+}
+
+interface Props {
+  rows: Row[];
+  caption?: string;
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const t = pick(locale, {
+  en: {
+    change: 'Change',
+    mechanism: 'What it changes',
+    delta: 'Measured delta',
+    risk: 'Risk',
+    rollback: 'Rollback',
+    empty: 'No rows yet.',
+  },
+  zh: {
+    change: '改动',
+    mechanism: '改了什么',
+    delta: '实测差异',
+    risk: '风险',
+    rollback: '回滚',
+    empty: '暂无数据。',
+  },
+});
+
+const { rows, caption } = Astro.props;
+---
+
+<div class="tweak-ledger">
+  {caption && <p class="tweak-caption">{caption}</p>}
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{t.change}</th>
+        <th scope="col">{t.mechanism}</th>
+        <th scope="col">{t.delta}</th>
+        <th scope="col">{t.risk}</th>
+        <th scope="col">{t.rollback}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.length === 0 ? (
+          <tr>
+            <td colspan="5">{t.empty}</td>
+          </tr>
+        ) : (
+          rows.map((row) => (
+            <tr>
+              <th scope="row">{row.name}</th>
+              <td>{row.mechanism}</td>
+              <td class="delta">{row.delta}</td>
+              <td><RiskBadge level={row.risk} track={row.track} /></td>
+              <td>{row.rollback}</td>
+            </tr>
+          ))
+        )
+      }
+    </tbody>
+  </table>
+</div>

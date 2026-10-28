@@ -1,0 +1,94 @@
+---
+title: "Windows 11 LTSC 2024: who it is for, what it is not"
+description: "Enterprise LTSC 2024 and IoT Enterprise LTSC 2024 explained by lifecycle, licensing, feature cadence and the workloads where LTSC is the wrong choice."
+pageType: concept
+tested: true
+testedBuilds: ['26100.1742']
+edition: Enterprise LTSC 2024
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 360; Windows 11 Enterprise LTSC 2024 26100.1742; 8GB/4 vCPU; vTPM 2.0 + Secure Boot'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 ltsc', 'ltsc 2024', 'iot ltsc', 'windows ltsc gaming']
+sources:
+  - label: Microsoft — Windows 11 release information (LTSC table)
+    url: https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information
+  - label: Microsoft Lifecycle — Windows 11 Enterprise LTSC 2024
+    url: https://learn.microsoft.com/en-us/lifecycle/products/windows-11-enterprise-ltsc-2024
+  - label: Microsoft — Windows 11 editions and licensing
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.1742" edition="Enterprise LTSC 2024" arch="x64" support="Lab (LTSC 2024)" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## The short answer
+
+**LTSC is a fixed-purpose servicing branch, not a “debloated Windows”.** Windows 11 Enterprise LTSC 2024 is build **26100** and receives security updates until **2029-10-09**; it does **not** get the annual feature updates that 25H2/26H2 get. IoT Enterprise LTSC 2024 is the long-life sibling, with extended support to **2034-10-10**.
+
+It is a good fit for kiosks, lab appliances, medical/industrial controllers and fixed hardware that must not change. It is a poor fit for a gaming laptop, a developer who wants the newest WSL/Store features, or anyone who cannot obtain it through the correct volume-licensing channel.
+
+## The two LTSC 2024 products
+
+| | Enterprise LTSC 2024 | IoT Enterprise LTSC 2024 |
+|---|---|---|
+| Build | 26100 | 26100 |
+| Support end | 2029-10-09 | 2034-10-10 |
+| Licensing | Volume licensing | OEM/embedded channel |
+| Feature updates | None; security servicing | None; security servicing |
+| Best for | Managed fixed-function PCs | Appliances, kiosks, long-life devices |
+
+Do not treat the longer IoT date as a free upgrade for a desktop. The licence channel and the device role are part of the product.
+
+## What you give up
+
+- **No annual feature updates.** New OS features that ship in 25H2/26H2 are not added to LTSC 2024. Security fixes continue; feature innovation does not.
+- **Store/app dependency risk.** Some consumer apps assume a current feature update or a Store component. Check the app vendor before standardising on LTSC.
+- **Driver and silicon validation lag.** A GPU vendor may list the current consumer release first. “Works on 26100” is not the same as “validated on 26H2”.
+- **No free pass on licensing.** LTSC is not a consumer edition and not a way to avoid activation. We do not provide images, keys or activation tools.
+
+<Aside type="caution" title="LTSC is not a performance tweak">
+There is no defensible claim that LTSC is faster for games just because it has fewer consumer features. If you need a performance answer, measure your workload on both builds with the same driver. We do not publish a “gaming LTSC” recommendation without that evidence.
+</Aside>
+
+## Who should use it
+
+- A lab or demo machine that must keep the same build for years.
+- A kiosk, sign, controller or appliance with a fixed application stack.
+- An organisation with volume licensing and a change-control process.
+- A test bed for “what does this app do on the 26100 branch?”.
+
+## Who should not
+
+- A gaming laptop that needs the newest GPU driver and anti-cheat support.
+- A developer who wants the latest WSL, Terminal, winget and Store features.
+- A home user who simply wants “Windows with less stuff”. The licensing and update model will be the problem, not the feature list.
+- Anyone who cannot explain where the licence comes from.
+
+## Lab check
+
+VM 360 is Windows 11 Enterprise LTSC 2024, build **26100.1742**, on PVE with vTPM 2.0 and Secure Boot. The lab ISO is **not activated**; that is a lab state, not a licence recommendation.
+
+| Item | Observed |
+|---|---|
+| Edition | Enterprise LTSC 2024 |
+| Build | 26100.1742 |
+| Architecture | x64 |
+| Firmware | OVMF, Secure Boot on |
+| TPM | 2.0, ready |
+| Activation | Not activated in the lab |
+| Feature updates | None in this run |
+
+**Scope:** edition/build and basic platform state. We did not test games, anti-cheat, Store apps or long-term update behaviour on LTSC.
+
+## The decision in one line
+
+Choose LTSC when **the job is fixed and the licence channel is real**. Choose 26H2 when **the device needs the current consumer/enterprise feature and driver cadence**. Do not choose LTSC because a forum post called it “faster”.
+
+<PageSources />

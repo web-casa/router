@@ -1,0 +1,85 @@
+---
+title: "游戏本功耗与散热：先测量，再“优化”"
+description: "读 GPU TGP、CPU package power、温度和时钟，识别真正的降频，避免不安全的降压/BIOS 建议。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['游戏本降频', '笔记本散热降频', 'gpu tgp', '笔记本降压']
+sources:
+  - label: Intel — 游戏性能
+    url: https://www.intel.com/content/www/us/en/gaming/resources/gaming-performance.html
+  - label: NVIDIA — 笔记本 GPU
+    url: https://www.nvidia.com/en-us/geforce/laptops/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+游戏本是**功耗和散热**系统，不只是 GPU。改任何东西之前记录：
+
+- GPU **TGP** 和实际 board power；
+- CPU package power 和温度；
+- GPU 温度、hotspot、时钟；
+- 风扇模式/性能配置；
+- 环境温度；
+- 同一可重复场景的帧时间和 1% low。
+
+GPU 已经在功耗墙、温度又高，软件“优化”变不出瓦数。清灰或降画质可能有用。
+
+## 重要的数字
+
+| 指标 | 为什么 | 工具 |
+|---|---|---|
+| GPU board power | 看是否功耗受限 | HWiNFO64 / 厂商覆盖层 |
+| GPU 温度/hotspot | 热降频 | HWiNFO64 |
+| CPU package power | 看 PL1/PL2 | HWiNFO64 |
+| 有效时钟 | 检测降频 | HWiNFO64 |
+| 帧时间/1% low | 实际顺滑度 | CapFrameX / PresentMon |
+| 风扇转速/噪音 | 散热 vs 舒适 | 厂商工具 |
+| 电池报告 | 健康/使用 | `powercfg /batteryreport` |
+
+## 测量流程
+
+1. 插电，选厂商性能模式。
+2. 固定分辨率/画质和可重复场景。
+3. 跑 10–15 分钟；丢掉第一分钟热身。
+4. 分别记录平均和最后 5 分钟。
+5. 换“平衡”模式重跑。
+6. 比较帧时间和功耗，不只温度。
+
+如果温度上升时性能随时间下降，是热降频。如果功耗一直顶墙、温度稳定，是功耗限制，不是热降频。
+
+## 真正有用的做法
+
+- 清风扇/风道；灰尘是真实瓶颈。
+- 垫高后部改善进风；支架有用，但不是魔法。
+- 插电用厂商性能模式；电池用平衡。
+- 降游戏设置或限帧，减少热/噪音。
+- 只在厂商支持工具和稳定性测试下降压；盲目降压会崩溃或损坏数据。
+- 换硅脂是硬件改装，可能失保，也容易做错。
+
+## 不要做
+
+- 不要刷改版 vBIOS 或用论坛“解锁”工具。
+- 不要关温度保护。
+- 不要用 30 秒单次运行判断散热。
+- 不要只按型号比较 140W 和 60W 笔记本 GPU。
+- 不要用散热垫替代堵塞的散热器。
+
+<Aside type="caution" title="降压不是免费的">
+稳定的降压能降温；不稳定的降压会崩溃、WHEA 报错或坏存档。用压力负载测试，并保留默认配置可回退。
+</Aside>
+
+<PageSources />

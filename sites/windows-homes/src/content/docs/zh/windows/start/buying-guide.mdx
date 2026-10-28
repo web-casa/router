@@ -1,0 +1,111 @@
+---
+title: "2026 买 Windows 电脑：真正重要的参数"
+description: "一份实用的 Windows 11 选购指南：CPU 平台、内存、SSD 等级、显卡功耗、屏幕、接口，以及让笔记本一年后就显老的坑。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro / LTSC
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 笔记本推荐', 'windows 电脑配置', 'windows 11 多少内存', 'ssd dram hmb qlc']
+sources:
+  - label: Microsoft — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft — Windows 11 版本
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300 / 26100" edition="Home / Pro / LTSC" arch="x64" support="选购指南（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+按**负载和接口**买，不要按 CPU 贴纸买。2026 年一台仍然顺眼的 Windows 11 机器，底线是：
+
+- **16GB 内存**：浏览器 + Office + 轻开发；
+- **32GB**：WSL2、容器、大 Excel、游戏 + 浏览器；
+- **1TB NVMe SSD**，有明确 DRAM/HMB 设计，不是来路不明的 QLC；
+- **显卡要写清笔记本 TGP 和显存**，不只是型号；
+- **屏幕分辨率和刷新率**是你真的会用的；
+- **接口和可升级性**能撑五年。
+
+让快机变慢最便宜的方法，就是 8GB 内存 + 装满的 QLC 盘。
+
+## 按工作负载选
+
+| 负载 | CPU | 内存 | SSD | 显卡 | 备注 |
+|---|---|---|---|---|---|
+| 浏览器、Office、视频 | 当前 6–8 核 x64 或 Arm64 | 16GB | 512GB–1TB NVMe | 核显 | 16GB 是底线 |
+| 游戏 | 8 核当前 x64 | 32GB | 1TB NVMe | 独显，标 TGP | 8GB 显存入门，1440p+ 看 12–16GB |
+| 开发/WSL2 | 8–12 核 | 32GB+ | 1TB+ | 核显或独显 | 内存通常最先不够 |
+| 内容创作 | 12+ 核 | 32–64GB | 1TB+ TLC | 独显，看显存 | 查编解码/GPU 加速 |
+| Homelab 控制节点 | 低功耗 | 16GB | 512GB | 核显 | 服务器 VM 放别处 |
+
+## CPU：先看平台，再看核心数
+
+- **x64 vs Arm64 首先是软件决定。** 先查应用和驱动，再比硬件。Arm 对原生应用和续航很好；x64 对内核驱动、反作弊和小众外设仍更稳。
+- **核心数不等于单核性能。** 游戏和 Office 常看单核与缓存；渲染和 VM 才看核心数。
+- **查支持处理器列表。** CPU 可以很快，但不在你的 Windows release 支持列表里。
+- **笔记本功耗墙**比型号更能决定体验。同一颗 CPU 可以是 15W 轻声，也可以是 45W 暖手宝。
+
+## 内存：16GB 是新底线
+
+Windows 11 本身不是问题。浏览器、Teams、游戏启动器、WSL、几个 Electron 应用才是。内存不足不一定报“内存不足”；更多是卡顿、疯狂分页、空载也像在忙。
+
+- **16GB**：一般使用、轻游戏、一次一个 VM。
+- **32GB**：游戏 + 浏览器 + Discord、WSL2、容器、照片编辑。性能用户的甜点。
+- **64GB**：本地 LLM、大 VM、8K 视频、重 CAD。如果这笔钱花在更好的 SSD 或显卡上更值，就不要为“战未来”买。
+
+**焊死内存**是陷阱。不能升级，就买三年后需要的容量，而不是今天的容量。
+
+## SSD：看等级，不只容量
+
+- **NVMe 优于 SATA**，只要你在意加载时间。
+- **系统盘 TLC 优于 QLC**；QLC 可以放游戏库，但不太适合当唯一系统盘。
+- **DRAM 或 HMB**：无 DRAM 但有 HMB 可接受；两者都没有的杂牌是抽奖。
+- **留 15–20% 空闲**；满盘更慢、磨损更快。
+- **单盘是单点故障。** 第二个 M.2 槽或外置备份是购买的一部分，不是后补。
+
+## 显卡：型号名不够
+
+笔记本上同一个 GPU 名可以配不同 **TGP**。140W 和 60W 是不同产品。看：
+
+- TGP 和散热设计，不只看 GPU 名；
+- 显存：1080p 入门 8GB；1440p 和高纹理看 12–16GB；
+- 游戏优先的话，是否有 **MUX switch** 或独显直连；
+- 你的 Windows build 的驱动支持；厂商可能晚于发布才列 26H2。
+
+## 屏幕、接口和无聊的部分
+
+- **分辨率和缩放**：15 寸 1080p 可以；显卡带得动的话，1440p/1600p 更耐久。
+- **刷新率和 VRR**：120Hz+ 很好；VRR 比规格表上更大的数字更有用。确认面板支持。
+- **HDR**：只有面板有分区背光或 OLED 级对比度才值得加钱；“HDR400”不是影院体验。
+- **接口**：数清你真正会用的 USB-C/Thunderbolt、HDMI/DP、网口和读卡器。扩展坞能解决，但也是故障点。
+- **Wi-Fi/蓝牙**：Wi-Fi 6E/7 很好；好的 6 比差的 7 强。要双系统才查 Linux 支持。
+- **键盘、触控板、摄像头、扬声器**：每天都用；评测比 CPU 幻灯片更重要。
+
+## 检查表
+
+1. CPU 在 Windows 支持列表里吗？
+2. 内存至少 16GB，按负载 32GB，能升级吗？
+3. SSD 是 NVMe、TLC 或好 HMB，至少 1TB 吗？
+4. 显卡写清 TGP 和显存了吗？
+5. 屏幕有我要的分辨率/刷新/VRR 吗？
+6. 接口对得上扩展坞、显示器、摄像头吗？
+7. 有第二个 SSD 槽和可换电池吗？
+8. 保修在我所在国家真实有效吗？
+9. 退货窗口够长，能测 coil whine、漏光、Wi-Fi 吗？
+10. 我省下的钱，是不是更该花在内存/SSD 而不是略快的 CPU？
+
+<Aside type="tip" title="不要为一个你不会跑的 benchmark 买单">
+评测里 1080p 低画质的 FPS 不是你的负载。你玩 1440p 高纹理，显存和 TGP 比 CPU 峰值 boost 更重要。
+</Aside>
+
+<PageSources />

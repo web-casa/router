@@ -1,0 +1,116 @@
+---
+title: "NVIDIA 驱动干净安装：什么时候该用 DDU，什么时候不用"
+description: "在 Windows 11 上正常更新或干净安装 NVIDIA 驱动，不用驱动包：普通更新、自定义干净安装、DDU 最后手段与验证。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['nvidia 干净安装', 'ddu nvidia', 'nvidia 驱动 windows 11', 'nvidia app 安装']
+sources:
+  - label: NVIDIA — 驱动下载
+    url: https://www.nvidia.com/Download/index.aspx
+  - label: NVIDIA App
+    url: https://www.nvidia.com/en-us/software/nvidia-app/
+  - label: NVIDIA — 手动干净安装
+    url: https://nvidia.custhelp.com/app/answers/detail/a_id/10
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+普通驱动更新，用 **NVIDIA App** 或官方安装器；需要时选**自定义/干净安装**。只有普通卸载失败、换显卡厂商，或能复现的驱动损坏，才用 **DDU**。
+
+DDU 不是每月保养仪式。每次更新都跑，只会增加风险，不会提高性能。
+
+## 普通更新 vs 干净安装
+
+| 情况 | 路径 |
+|---|---|
+| 月度驱动更新 | NVIDIA App / 官方安装器，快速安装 |
+| NVIDIA 内换卡 | 自定义安装，勾选“执行干净安装” |
+| NVIDIA ↔ AMD/Intel 换厂商 | Safe Mode 跑 DDU，再装新厂商驱动 |
+| 持续黑屏/显示异常 | 还原点后 DDU + 干净安装 |
+| 笔记本 OEM 定制驱动 | 先看 OEM 页面；通用驱动可能破坏快捷键 |
+
+## 开始之前
+
+1. 建还原点。
+2. 下载对应**桌面/笔记本** GPU 和 Windows build 的正确驱动。
+3. 记录当前版本：`nvidia-smi`。
+4. 关闭游戏、采集工具和超频工具。
+5. 网络不稳时，先把安装包下载到本地。
+
+## 方案 A — NVIDIA App
+
+1. 从 NVIDIA 官网安装/更新 NVIDIA App。
+2. 打开 **Drivers**，看推荐分支。
+3. 需要干净安装或排除组件时选 **自定义安装**。
+4. 让它卸载/安装，提示时重启。
+5. 用 `nvidia-smi` 和设备管理器验证。
+
+## 方案 B — 官方安装器
+
+下载驱动包，以管理员运行，选 **自定义**，需要时勾选 **执行干净安装**。这会移除旧驱动设置和配置；先导出/记录每游戏配置。
+
+## 方案 C — DDU 最后手段
+
+只在以下情况用 Display Driver Uninstaller：
+
+- 安装器反复失败；
+- 正常回滚后显示仍坏；
+- 换 GPU 厂商；
+- 干净安装后仍是同一损坏。
+
+流程：先下载 DDU 和新驱动，进 Safe Mode，对 GPU 厂商运行 DDU，重启，装新驱动，重启，验证。不要在网络是唯一安装包来源时跑 DDU。
+
+<Aside type="caution" title="笔记本驱动不是通用的">
+笔记本 GPU 可能用 OEM 定制驱动处理电源切换、风扇曲线和显示输出。NVIDIA 通用包可能能装，但会破坏混合显卡或快捷键。强装前看 OEM 支持页。
+</Aside>
+
+## 故障矩阵
+
+| 现象 | 可能原因 | 下一步 |
+|---|---|---|
+| 安装器说“已安装” | 残留/注册不完整 | 还原点后自定义安装或 DDU |
+| 装完黑屏 | 显示模式/驱动不匹配 | 安全模式回滚，重装 |
+| 没有 `nvidia-smi` | 驱动没加载或包不对 | 查设备管理器，重装完整包 |
+| 笔记本快捷键坏了 | 通用驱动替换了 OEM 栈 | 重装 OEM 包 |
+| 更新后只有游戏卡顿 | 着色器缓存/驱动分支 | 清缓存，测上一分支 |
+| Code 43 | 驱动/VM/硬件问题 | 看事件日志；不要用随机注册表补丁“修” |
+
+## 验证
+## 验证
+
+```powershell
+nvidia-smi
+Get-PnpDevice -Class Display | Select-Object FriendlyName, Status
+```
+
+检查：
+
+- 驱动版本和安装的一致；
+- 设备管理器无警告；
+- 分辨率/刷新率正确；
+- 一个游戏或 GPU 负载能启动，不黑屏；
+- 笔记本混合显卡还能正常切换。
+
+## 不要做
+
+- 不要用“驱动包”或“booster”工具。
+- 不要为阻止驱动更新而关 Windows Update；用厂商策略/WU 设置。
+- 不要每月 DDU。
+- 不要在坏安装上覆盖装 Game Ready 驱动就叫“干净”。
+- 验证新驱动时不要同时超频。
+
+<PageSources />

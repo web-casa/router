@@ -1,0 +1,104 @@
+---
+title: "换新 Windows 电脑：文件、应用、许可与开发环境迁移"
+description: "一份避免克隆旧盘的迁移清单：盘点、备份、浏览器配置、许可证、WSL、SSH 密钥、VM 与旧机退役。"
+pageType: checklist
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['新电脑迁移', 'windows 迁移文件', '换电脑怎么迁移', 'windows 迁移清单']
+sources:
+  - label: Microsoft — Windows 备份
+    url: https://learn.microsoft.com/zh-cn/windows/configuration/windows-backup/
+  - label: Microsoft — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft — BitLocker 恢复
+    url: https://support.microsoft.com/zh-cn/windows/security/encryption/find-your-bitlocker-recovery-key
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="清单（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+除非新机硬件完全相同，不要把正在用的 Windows 克隆到新电脑。重装 Windows，然后迁移**数据、设置和许可**。克隆会把旧驱动、旧 OEM 软件和旧问题一起带过去。
+
+顺序：盘点 → 备份 → 导出 → 干净安装 → 恢复 → 验证 → 抹掉旧机。
+
+## 1. 动手前先盘点
+
+列清楚：
+
+- **不在 OneDrive/云端的文件**（照片、项目、税务文档）。
+- **真正在用的应用**，以及许可邮件或账号登录。
+- **浏览器配置**和扩展；知道同步账号。
+- **开发工具**：Git、SSH 密钥、GPG 密钥、包管理器清单、WSL 发行版、数据库。
+- **VM** 和虚拟磁盘。
+- **邮件/聊天**本地归档。
+- **许可证**：Windows、Office、创作工具、游戏。
+- **安全**：BitLocker 恢复密钥、密码管理器导出、2FA 备份码。
+
+<Aside type="caution" title="旧盘不是备份">
+同一块盘上的第二个分区不是备份。把重要数据复制到外置盘或云端，并**验证副本能打开**。
+</Aside>
+
+## 2. 备份与导出
+
+- 复制文件到外置 SSD；关键归档核对校验和。
+- 不信任同步的话，导出浏览器书签/密码。
+- 导出 WSL：`wsl --export Ubuntu D:\backup\ubuntu.tar`。
+- 导出 VM 镜像，或至少把里面的数据拿出来。
+- 把 SSH/GPG 密钥和口令存进密码管理器。
+- 记录应用许可密钥和 Store 用的 Microsoft 账户。
+- 把 BitLocker 恢复密钥保存在**旧机之外**。
+
+## 3. 选择迁移方式
+
+| 数据 | 最佳路径 | 备注 |
+|---|---|---|
+| 文档/照片 | 外置 SSD 或云端 | 抹机前验证 |
+| 浏览器 | 账号同步或导出文件 | 同步不是备份 |
+| 应用 | 重装 | 不要复制 Program Files |
+| 游戏 | 启动器重下或备份 | Steam/Epic 库可以搬 |
+| WSL | `wsl --export` / `--import` | tar 验证前别删 |
+| VM | 复制虚拟磁盘 | 注意 hypervisor 版本 |
+| 邮件 | 账号同步或导出 | 知道归档在哪 |
+
+## 4. 新机干净安装
+
+按[干净安装指南](/zh/windows/install/clean/)走。先装 Windows，再驱动，再应用。除非硬件完全相同且你接受驱动债，不要恢复旧机的整盘镜像。
+
+## 5. 恢复与验证
+
+- 把数据复制到新用户目录，不要塞进 `C:\Windows`。
+- 从官方来源重装应用。
+- 导入 WSL，确认发行版能启动。
+- 恢复 SSH/GPG 密钥并设置正确权限。
+- 登录浏览器，检查书签/密码。
+- 每个重要类别打开一个文件。
+- 启动一个游戏或 GPU 负载，确认驱动栈。
+
+## 6. 旧机退役
+
+1. 退出账号，从密码管理器移除设备。
+2. 最后再复制一次可能漏掉的东西。
+3. 拆盘或抹盘：**设置 → 系统 → 恢复 → 重置此电脑**，或对已拆盘用启动抹除工具。
+4. 加密盘抹除前确认密钥已保存。
+5. 负责任地回收硬件。
+
+## 不要做
+
+- 不要用“换机线/换机软件”把 OEM Windows 克隆到不同硬件。
+- 不要复制 `Program Files`、注册表或驱动。
+- 不要“留着旧机以防万一”几个月还保持登录。
+- 不要把 OneDrive“已知文件夹移动”当成唯一副本。
+
+<PageSources />

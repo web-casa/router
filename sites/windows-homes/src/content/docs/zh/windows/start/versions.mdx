@@ -1,0 +1,116 @@
+---
+title: "选哪个 Windows 11？26H2、25H2、LTSC 2024 与 ARM64"
+description: 按支持周期、硬件、许可与用途比较 Windows 11 26H2、25H2、LTSC 2024 和 ARM64，然后做选择。
+pageType: concept
+tested: true
+testedBuilds: ['26300.9457', '26100.1742']
+edition: Pro（26H2）/ Enterprise LTSC 2024
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 361（26H2 Pro）+ VM 360（LTSC 2024）；各 8GB/4 vCPU；vTPM 2.0 + Secure Boot'
+testRecipe: 'content/labs/win11-26h2-pve.md'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 26h2', 'windows 11 25h2', 'windows 11 ltsc 2024', 'windows 11 arm64', 'windows 版本怎么选']
+sources:
+  - label: Microsoft — Windows 11 发行信息
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/windows11-release-information
+  - label: Microsoft — 受支持的 Windows 客户端版本
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/supported-versions-windows-client
+  - label: Microsoft — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft Q&A — Windows 11 ARM64 ISO
+    url: https://learn.microsoft.com/en-us/answers/questions/5619305/windows-11-enterprise-for-arm-based-pc
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro（26H2）/ LTSC 2024" arch="x64" support="实验室（26H2 + LTSC）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+- **大多数人装当前电脑：Windows 11 26H2。** 它是当前正式版（build 26300），家庭/专业版支持到 2028-10-10，企业/教育版到 2029-10-09。
+- **多年不能动的机器：Windows 11 LTSC 2024**（build 26100，支持到 2029-10-09）。它不是“更快的 Windows”，而是固定用途、走批量许可渠道的版本。
+- **还在 25H2：** 家庭/专业版支持到 2027-10-12，企业版到 2028-10-10。等驱动和游戏在 26H2 上确认稳定再升，不要首发日就冲。
+- **骁龙 X / ARM 笔记本：Windows 11 ARM64。** 同一个发布节奏，但驱动模型不同，x64 应用通过 Prism 运行。
+
+## 决策表
+
+| 你的情况 | 选择 | 理由 | 注意 |
+|---|---|---|---|
+| 当前 x86 笔记本/台式机 | 26H2 家庭版/专业版 | 当前正式版，消费级支持最长 | 新版本：先确认显卡/音频驱动和反作弊 |
+| 受管或关键工作站 | 26H2 企业版，或 LTSC 2024 | 企业支持到 2029；LTSC 固定不变 | LTSC 需要正确的批量许可渠道 |
+| 骁龙 X 设备 | 26H2 ARM64 | 原生 ARM64，Prism 跑 x64 | 内核驱动和部分反作弊仍只有 x64 |
+| 低于 TPM 2.0 / Secure Boot 的老电脑 | 留在受支持版本或换机 | 26H2 的硬件门槛没变 | 不要用“绕过”脚本；你会失去支持路径 |
+| 现在还在 Windows 10 | 规划迁移 | Win10 支持已于 2025-10-14 结束；消费者 ESU 于 2026-10-13 结束 | 买许可前先查 CPU/TPM |
+
+## 26H2 与 25H2：对读者真正有区别的地方
+
+- **Build 号：** 26300.x 对 26200.x。本站每页都记录验证时的 build。
+- **支持周期：** 同一 edition 下，26H2 比 25H2 多约一年。
+- **驱动基线：** 厂商在发布后才陆续提供 26H2 驱动包；25H2 驱动可能能装，但不是验证过的组合。
+- **已知问题：** 26H2 有自己的列表（登录后黑屏、非管理员 RDP `0xC000000D`、依赖 AC-3 的应用、域信任）。先查再怪硬件。
+
+## LTSC 2024 不是“无广告版 Windows”
+
+LTSC 按固定节奏移除功能，并通过批量许可渠道授权。它适合信息亭、实验机、专用设备；不适合需要最新 GPU 栈和商店应用的 gaming 笔记本。我们只解释边界，不分发镜像或密钥。
+
+## ARM64：兼容层很好，但不是万能
+
+Prism 能在骁龙 X 上运行 x64 应用，包括 AVX/AVX2 路径。浏览器、Office 和不少游戏没问题。但它**不能**让 x64 内核驱动工作：反作弊、部分 VPN 客户端、专用硬件工具仍可能拒绝运行。为某个游戏或设备买 ARM 笔记本前，先查厂商说明。
+
+## 实验室核对：26H2 与 LTSC 2024（E2）
+
+<Aside type="note" title="范围">
+这次验证 **26H2 Pro** 与 **LTSC 2024**。本页的 25H2、ARM64 仍是 E1。完整的平台指南（含 26H1 vs 26H2 与 OnArm.net 兼容库）见 [Windows on Arm 2026](/zh/windows/platform/arm64/)。
+</Aside>
+
+<Aside type="tip" title="下一步">
+确定用 26H2？[26H2 干净安装](/zh/windows/install/clean/) 覆盖 UEFI、TPM 2.0、分区和装完后的核对。
+</Aside>
+
+### 26H2 Pro（VM 361）
+
+| 项目 | 实测 |
+|---|---|
+| 版本 | Windows 11 Pro（`Professional`） |
+| 显示版本 | 26H2 |
+| Build | 26300.9457（`UBR` 0x24f1） |
+| 架构 | x64 |
+| 固件 | UEFI，Secure Boot On |
+| TPM | 2.0，“ready for use”（IBM vTPM） |
+| 安装日期 | 2026-10-28 |
+| 处理器 | QEMU Virtual CPU，4 vCPU |
+| 语言 | en-US |
+
+`msinfo32` 显示“Microsoft Windows 11 Pro”，版本 `10.0.26300 Build 26300`。注册表 `ProductName` 仍写“Windows 10 Pro”——这是 26H2 镜像里的品牌字符串，不是 Windows 10 内核。ISO 为 `Windows11_Client_x64_en-us_26300_9457.iso`，SHA-256 `BD4307…A650`。
+
+### LTSC 2024（VM 360）
+
+| 项目 | 实测 |
+|---|---|
+| 版本 | Enterprise LTSC 2024（`EnterpriseS`） |
+| 显示版本 | 24H2 |
+| Build | 26100.1742 |
+| 架构 | x64 |
+| 固件 | OVMF，Secure Boot 开启 |
+| TPM | 2.0，ready |
+| 安装日期 | 2026-09-01 |
+| 补丁 | KB5043113、KB5043080、KB5042098（2024-09-06） |
+| 激活 | LicenseStatus 5，宽限期 0——实验 ISO **未激活** |
+
+注册表 `ProductName` 仍显示“Windows 10 Enterprise LTSC 2024”，这是 LTSC 2024 镜像里的品牌字符串，不是 Windows 10 内核。
+
+**未验证：** 25H2、ARM64、激活与升级路径。不要把这张表读成“LTSC 已激活”或“26H2 已授权”。
+
+## 这页不替你决定的事
+
+- 你的具体笔记本是否受支持：查 OEM 页面和 [Windows 11 要求](https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements)。
+- 某个游戏能否在 ARM 上跑：查该游戏的反作弊与厂商 ARM 说明。
+- 今天要不要升：25H2 正常、26H2 又没有你的显卡驱动时，等。
+
+<PageSources />

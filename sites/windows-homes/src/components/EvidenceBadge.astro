@@ -1,0 +1,57 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  level?: 'E1' | 'E2' | 'E3';
+  measurement?: 'M-V' | 'M-P';
+  date?: string;
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const level = Astro.props.level;
+const measurement = Astro.props.measurement;
+const date = Astro.props.date;
+
+const t = pick(locale, {
+  en: {
+    evidence: 'Evidence',
+    measured: 'Measured',
+    verified: 'Verified',
+    none: 'Not graded',
+    levels: { E1: 'Official docs', E2: 'Lab reproduced', E3: 'Physical verified' },
+    modes: { 'M-V': 'Passthrough VM', 'M-P': 'Bare metal' },
+  },
+  zh: {
+    evidence: '证据',
+    measured: '测量',
+    verified: '核验',
+    none: '未分级',
+    levels: { E1: '官方文档', E2: '实验室复现', E3: '物理机验证' },
+    modes: { 'M-V': '直通虚拟机', 'M-P': '物理机' },
+  },
+});
+---
+
+<span class="evidence-line">
+  <span class="evidence-badge">
+    <span class="evidence-kicker">{t.evidence}</span>
+    <strong>{level ?? '—'}</strong>
+    <span>{level ? t.levels[level] : t.none}</span>
+  </span>
+  {
+    measurement && (
+      <span class="evidence-badge measured">
+        <span class="evidence-kicker">{t.measured}</span>
+        <strong>{measurement}</strong>
+        <span>{t.modes[measurement]}</span>
+      </span>
+    )
+  }
+  {
+    date && (
+      <span class="evidence-date">
+        {t.verified}: <time datetime={date}>{date}</time>
+      </span>
+    )
+  }
+</span>

@@ -1,0 +1,82 @@
+---
+title: Windows Server
+description: 面向学生与 homelab 的 Windows Server 2025：版本、许可、PVE 安装、AD DS 与可重建实验室。
+---
+
+<div class="wh-home wh-hub">
+
+<p class="area-lede">先在 PVE 上跑起来、安全地弄坏、再从模板重建。学角色，也学许可。</p>
+
+<p class="wh-hub-meta"><span>5 篇指南</span> · Windows Server 2025 · E1 许可 + E2 实验室</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">先搞清楚边界</p>
+    <h2>许可决定你能跑什么</h2>
+    <p>先读版本与许可边界，再装角色。Homelab 不是许可豁免。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/server/start/editions-licensing/">
+      <span class="wh-type">许可边界</span>
+      <h3>版本与许可</h3>
+      <p>Standard 与 Datacenter、OSE 数量、核心许可与 CAL——决定你能跑什么的那部分。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/lab/method/">
+      <span class="wh-type">实验室方法</span>
+      <h3>在 PVE 上搭建</h3>
+      <p>PVE 模板、评估版生命周期、快照，以及什么才算 E2。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section wh-path">
+  <div class="wh-section-head">
+    <p class="wh-kicker">Homelab 路径</p>
+    <h2>安装、快照，再加角色</h2>
+    <p>把评估版生命周期写清楚。从模板重建，不要依赖“续期”技巧。</p>
+  </div>
+  <ol class="wh-steps">
+    <li><span class="wh-num">01</span><div><h3>装评估版</h3><p>Server 2025 Evaluation，180 天，PVE + VirtIO 驱动。</p></div></li>
+    <li><span class="wh-num">02</span><div><h3>快照干净状态</h3><p>给干净状态打快照；每个角色用克隆，不要反复改同一台。</p></div></li>
+    <li><span class="wh-num">03</span><div><h3>加角色</h3><p>先 AD DS + DNS，再文件服务，再 Hyper-V——一次只改一项。</p></div></li>
+    <li><span class="wh-num">04</span><div><h3>记录到期</h3><p>记录评估版到期日，从模板重建。</p></div></li>
+  </ol>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">先建底座，再加角色</p>
+    <h2>评估版、域、文件服务</h2>
+    <p>装一次、打干净快照，再按角色克隆。这些是实验指南，不是生产设计。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/server/start/eval-install/">
+      <span class="wh-type">安装</span>
+      <h3>PVE 上的 Server 2025 评估版</h3>
+      <p>q35/OVMF、VirtIO、180 天评估、干净快照。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/roles/ad-ds/">
+      <span class="wh-type">角色</span>
+      <h3>首个 AD DS 域</h3>
+      <p>静态 IP、DNS、DSRM、森林提升与验证。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/roles/smb/">
+      <span class="wh-type">角色</span>
+      <h3>SMB 共享与权限</h3>
+      <p>共享 + NTFS 权限、访问枚举、恢复测试。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-trust">
+  <div><span class="wh-trust-icon">01</span><h3>许可优先</h3><p>不做激活工具、不做“续期”捷径、不做 ISO 镜像。</p></div>
+  <div><span class="wh-trust-icon">02</span><h3>可重建</h3><p>PVE 模板 + 快照 + 写清楚的角色顺序。安全地弄坏。</p></div>
+  <div><span class="wh-trust-icon">03</span><h3>E1/E2 分开</h3><p>许可是 E1；复现的实验室步骤是 E2。页面会标清楚。</p></div>
+</section>
+
+</div>

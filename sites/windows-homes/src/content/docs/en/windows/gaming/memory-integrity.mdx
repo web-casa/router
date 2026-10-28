@@ -1,0 +1,280 @@
+---
+title: "Memory integrity (HVCI): what it costs, and when to keep it on"
+description: "Measured HVCI on/off on Windows 11 26H2: CPU encryption, compression and memory bandwidth, plus how to verify VBS status and handle incompatible drivers."
+pageType: tweak
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E2
+measurement: M-V
+testEnvironment: 'PVE 9.2.2 VM 361; Windows 11 Pro 26H2 26300.9457; 4 vCPU/8GB; CPU host; HVCI off vs on; WinSAT 3 runs each'
+testRecipe: 'content/labs/win11-26h2-hvci.md'
+lastVerifiedAt: '2026-10-28'
+riskLevel: R1
+track: stable
+aliases: ['memory integrity', 'hvci', 'vbs', 'core isolation', 'memory integrity performance', 'hvci fps', 'vbs performance', '内存完整性', 'HVCI 性能', 'VBS 性能', '核心隔离']
+symptoms: ['memory integrity slows games', 'core isolation performance', 'hvci fps drop', 'vbs performance']
+sources:
+  - label: Microsoft Learn — Memory integrity (HVCI)
+    url: https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity
+  - label: Microsoft Learn — Device Guard and Credential Guard (VBS/HVCI)
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/bringup/device-guard-and-credential-guard
+  - label: Microsoft Support — Core isolation
+    url: https://support.microsoft.com/en-us/windows/core-isolation-e30ed737-17d8-42f3-a2a9-87521df09b78
+  - label: Microsoft Learn — VBS for OEMs
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-vbs
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import Step from '@components/Step.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import hvciShot from '../../../../../assets/lab/win11-26h2-hvci-ui.webp';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Lab (HVCI measured)" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={hvciShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={hvciShot} alt="Windows Security Core isolation page on Windows 11 26H2 showing Memory integrity On and Local Security Authority protection On." />
+    </a>
+    <figcaption>Windows Security → Core isolation on VM 361: Memory integrity On. The toggle is read-only because the lab set the policy directly. Click to open full size.</figcaption>
+  </figure>
+</div>
+
+## The short answer
+
+**Memory integrity** is Microsoft’s user-facing name for **HVCI** (Hypervisor-Enforced Code Integrity), one of the services that can run under **VBS** (Virtualization-Based Security). It protects kernel-mode code and drivers from tampering by running code-integrity checks in a hypervisor-isolated secure kernel.
+
+In this lab, turning HVCI on did **not** produce a repeatable slowdown in three synthetic CPU/memory workloads:
+
+| Assessment (3 runs, median) | HVCI off | HVCI on | Difference |
+|---|---:|---:|---:|
+| CPU AES256 encryption | 4245.6 MB/s | 4246.3 MB/s | +0.02% |
+| CPU LZW compression | 457.7 MB/s | 461.3 MB/s | +0.78% |
+| Memory bandwidth | 33878.6 MB/s | 34033.8 MB/s | +0.46% |
+
+The differences are **smaller than the run-to-run spread**. The positive signs are noise, not evidence that HVCI makes the CPU faster.
+
+**Verdict:** keep Memory Integrity on by default. The measured CPU/memory cost here is below noise, while the kernel security boundary is real. Turn it off only for a named driver incompatibility or a reproducible regression in the workload you actually use.
+
+<Aside type="caution" title="This is not a gaming FPS result">
+The VM has no GPU passthrough. These numbers say nothing about frame rate, frame time, driver latency or boot time. For a game, measure frame time with the same scene and settings before and after; average FPS alone hides stutter. See [Measure gaming performance](/en/windows/gaming/measure/).
+</Aside>
+
+## VBS is not the same thing as HVCI
+
+This distinction causes most of the bad advice online:
+
+| Layer | What it is | How to see it |
+|---|---|---|
+| **VBS** | The hypervisor-isolated secure environment | `VirtualizationBasedSecurityStatus = 2` means VBS is running |
+| **HVCI** | One VBS service: kernel/driver code-integrity checks | `SecurityServicesRunning` contains **2** |
+| Credential Guard | Another VBS service: protects derived credentials | `SecurityServicesRunning` contains **1** |
+| System Guard | Another VBS service: boot/system integrity | `SecurityServicesRunning` contains **3** |
+
+A machine can report **VBS running** while **HVCI is off**. That was the lab baseline:
+
+```text
+VirtualizationBasedSecurityStatus    : 2
+SecurityServicesConfigured           : {0}
+SecurityServicesRunning              : {0}
+```
+
+`{0}` means no VBS security service was active. After enabling Memory Integrity:
+
+```text
+VirtualizationBasedSecurityStatus    : 2
+SecurityServicesConfigured           : {2}
+SecurityServicesRunning              : {2}
+```
+
+Now HVCI is actually running.
+
+## What HVCI protects — and what it does not
+
+HVCI:
+
+- checks kernel-mode code pages before they execute;
+- makes it harder for a vulnerable driver or kernel exploit to run unsigned/modified code;
+- blocks known-vulnerable drivers through Microsoft’s vulnerable driver blocklist;
+- is a **kernel/driver security** feature, not an antivirus and not a user-mode sandbox.
+
+It does not:
+
+- stop phishing, malicious documents or browser exploits;
+- replace Secure Boot, TPM, Windows Update or SmartScreen;
+- guarantee that a driver is safe just because it is signed;
+- make a game faster.
+
+The real cost is usually **compatibility**, not raw CPU throughput: an old anti-cheat, overclocking/fan/RGB utility, VPN/firewall filter, emulator or capture driver may be blocked or unstable. That is a concrete reason to leave Memory Integrity off on a specific machine; “more FPS” is not, unless you measured it.
+
+## Check your current state
+
+<Step where="terminal" title="Ask Windows which VBS services are running" expected="You can tell VBS status and whether HVCI (2) is in SecurityServicesRunning.">
+```powershell
+Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard |
+  Select-Object VirtualizationBasedSecurityStatus,
+                SecurityServicesConfigured,
+                SecurityServicesRunning,
+                CodeIntegrityPolicyEnforcementStatus
+```
+</Step>
+
+Interpretation:
+
+| Value | Meaning |
+|---|---|
+| `VirtualizationBasedSecurityStatus = 0` | VBS off |
+| `= 1` | VBS enabled but not running |
+| `= 2` | VBS running |
+| `SecurityServicesRunning` contains `2` | **HVCI is running** |
+| `SecurityServicesRunning` does not contain `2` | HVCI is off, even if VBS is running |
+
+`msinfo32` also shows “Virtualization-based security” lines, but the DeviceGuard object is more precise because it separates VBS from each service.
+
+## Turn Memory Integrity on
+
+Normal Windows 11 path:
+
+<Step where="settings" title="Windows Security → Device security → Core isolation" expected="Memory integrity is On; Windows asks for a reboot.">
+1. Open **Windows Security**.
+2. Go to **Device security → Core isolation details**.
+3. Turn **Memory integrity** on.
+4. Reboot.
+</Step>
+
+After the reboot, run the DeviceGuard command again. `SecurityServicesRunning` must contain `2`; a green UI toggle alone is not proof that the service started.
+
+<Aside type="note" title="Lab used a registry policy">
+The lab set the policy directly so the test could be scripted. The Windows Security toggle then showed “This setting is managed by your administrator.” On a personal PC, use the UI. On a managed PC, do not bypass your organization’s policy; ask the administrator.
+</Aside>
+
+For a lab or managed test machine, the equivalent policy is:
+
+```powershell
+$dg = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard'
+New-ItemProperty $dg -Name EnableVirtualizationBasedSecurity -PropertyType DWord -Value 1 -Force
+New-ItemProperty $dg -Name RequirePlatformSecurityFeatures -PropertyType DWord -Value 1 -Force
+
+$hvci = Join-Path $dg 'Scenarios\HypervisorEnforcedCodeIntegrity'
+New-Item -Path $hvci -Force
+New-ItemProperty $hvci -Name Enabled -PropertyType DWord -Value 1 -Force
+
+bcdedit.exe /set '{current}' hypervisorlaunchtype auto
+# reboot
+```
+
+`RequirePlatformSecurityFeatures = 1` requires Secure Boot; `3` would require Secure Boot plus DMA protection. Use the value your platform actually supports.
+
+To turn it off again, set the HVCI `Enabled` value to `0` and reboot. Do that only after reading the trade-off below.
+
+## What the lab measured
+
+Method:
+
+- Same VM 361, Windows 11 Pro 26H2 `26300.9457`, 4 vCPU / 8GB, CPU `host`.
+- HVCI off (`{0}`) vs on (`{2}`), each with 3 runs.
+- `winsat cpu -encryption`, `winsat cpu -compression`, `winsat mem`; XML metrics parsed directly.
+- Idle guest, same host and time window; no GPU workload.
+
+Results (median of 3):
+
+| Assessment | HVCI off | HVCI on | On vs off |
+|---|---:|---:|---:|
+| CPU AES256 encryption (MB/s) | 4245.6 | 4246.3 | +0.02% |
+| CPU LZW compression (MB/s) | 457.7 | 461.3 | +0.78% |
+| Memory bandwidth (MB/s) | 33878.6 | 34033.8 | +0.46% |
+
+Run ranges:
+
+| Assessment | Off | On |
+|---|---|---|
+| AES256 | 4237.6–4256.1 | 4221.7–4249.8 |
+| LZW | 455.5–459.4 | 453.3–463.0 |
+| Memory | 33828.2–33955.2 | 34033.8–34347.0 |
+
+The on/off differences are inside the spread. The honest conclusion is:
+
+> No repeatable CPU or memory-bandwidth penalty was detected in these three synthetic workloads on this VM. That does not prove HVCI is free in games, drivers or boot.
+
+## Measure it on your own machine
+
+Do not trust a single run, and do not compare different power modes, GPU drivers or background loads.
+
+<Step where="terminal" title="Capture a CPU baseline before enabling HVCI" expected="Three non-zero XML results; record the medians.">
+```powershell
+winsat cpu -encryption  -xml $env:TEMP\enc-off.xml
+winsat cpu -compression -xml $env:TEMP\comp-off.xml
+winsat mem             -xml $env:TEMP\mem-off.xml
+```
+Repeat 3 times. `winsat` needs an interactive desktop session; it exits 24 when run as SYSTEM without DWM.
+</Step>
+
+<Step where="terminal" title="Enable HVCI, reboot, and repeat the same commands" expected="SecurityServicesRunning contains 2; the same three assessments produce new XML files.">
+```powershell
+winsat cpu -encryption  -xml $env:TEMP\enc-on.xml
+winsat cpu -compression -xml $env:TEMP\comp-on.xml
+winsat mem             -xml $env:TEMP\mem-on.xml
+```
+</Step>
+
+For a real workload, measure **frame time and 1% low**, not only average FPS, and change one variable at a time. A 1–2% benchmark difference is usually noise; a repeatable 10% drop with the same scene is worth investigating.
+
+## Keep it on, or turn it off?
+
+**Keep Memory Integrity on** if:
+
+- the PC is used for banking, work, development or anything where kernel-level malware matters;
+- all your drivers and anti-cheat work with it on;
+- you have no reproducible, measured regression in your actual workload.
+
+**Consider turning it off only if:**
+
+- Windows Security names a specific incompatible driver and no update exists;
+- a required anti-cheat, VM, capture or hardware utility fails with HVCI on;
+- you have a reproducible before/after regression in the workload you actually use, not a single synthetic score;
+- the machine is a lab/bench VM where the security trade-off is acceptable.
+
+If you turn it off, record why and re-enable it after the driver/vendor fix. “FPS went up” without a controlled measurement is not a reason to disable a kernel security boundary.
+
+<Aside type="danger" title="Do not disable security to chase a score">
+Disabling HVCI lowers kernel protection. A vulnerable or malicious driver that would be blocked can load. If a game’s anti-cheat requires HVCI off, that is a compatibility decision — document it, isolate that machine, and do not use it for sensitive accounts.
+</Aside>
+
+## Troubleshooting
+
+| Symptom | Likely cause | First move |
+|---|---|---|
+| Toggle is grey / “managed by your administrator” | Group Policy, Intune or registry policy | Check `gpresult /h`; ask the admin; do not bypass management |
+| VBS shows running, but HVCI is not in `SecurityServicesRunning` | HVCI scenario `Enabled` is missing/0, or the reboot did not complete | Set the HVCI policy, reboot, re-check for `{2}` |
+| Memory Integrity cannot turn on | Secure Boot/TPM/virtualization unavailable, or a driver blocks it | Check firmware, `Confirm-SecureBootUEFI`, `Get-Tpm`; review Windows Security’s driver list |
+| Boot loop or blue screen after enabling | Incompatible driver or firmware | Boot Safe Mode / roll back the snapshot; do not keep forcing the toggle |
+| “Memory integrity is off” with a driver warning | Windows found an incompatible driver | Update/remove that driver first; disabling HVCI is the last resort |
+| WSL2/Hyper-V stops working | Usually unrelated to HVCI; check Virtual Machine Platform and nested virtualization | Re-check `wsl --status`; in a VM, expose virtualization to the guest |
+| Performance feels worse | Expectation bias, background load, GPU driver, or a real regression | Repeat the same workload 3 times; compare frame time, not one FPS number |
+
+## What this page verified
+
+| Claim | Evidence |
+|---|---|
+| HVCI off → on changes `SecurityServicesRunning` from `{0}` to `{2}` | E2, DeviceGuard on VM 361 |
+| CPU AES256, LZW and memory bandwidth medians | E2, 3 runs each, XML metrics |
+| No repeatable penalty in those three synthetic workloads | E2, differences within run range |
+| Memory Integrity UI shows On | E2, Windows Security screenshot |
+| WSL2/Ubuntu still starts with HVCI on | E2, `whoami=dev`, kernel 6.18; nested-VM warning present |
+| Game FPS/frame time, boot time, driver compatibility, battery | **Not tested** |
+| HVCI improves performance | **Not claimed**; the small positive deltas are noise |
+
+## Related pages
+
+- [Measure gaming performance before you tweak](/en/windows/gaming/measure/) — frame time and 1% low, not just average FPS.
+- [WSL2 + Dev Drive on D:](/en/windows/dev/wsl2/) — WSL2 still starts with HVCI on in this lab.
+- [First 10 minutes on a new Windows 11 PC](/en/windows/start/first-hour/) — security defaults before tuning.
+
+<PageSources />

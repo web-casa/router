@@ -1,0 +1,75 @@
+---
+title: "NVIDIA 在 Windows 11 26H2：驱动分支、控制面板与回滚"
+description: NVIDIA 厂商页骨架：驱动分支、安装顺序、真正影响行为的设置，以及不清空重装怎么回滚。
+pageType: vendor
+vendor: NVIDIA
+tier: A
+officialSupport: true
+tested: false
+testedBuilds: ['26300.9711']
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['nvidia 驱动 windows 11', 'nvidia 控制面板', 'nvidia 回滚', 'nvidia 延迟']
+sources:
+  - label: NVIDIA — 驱动下载
+    url: https://www.nvidia.com/en-us/drivers/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import VendorCard from '@components/VendorCard.astro';
+import Step from '@components/Step.astro';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9711" edition="专业版" arch="x64" support="厂商页" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+<VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="驱动分支与控制面板路径。实验室装卡后才补测量条目。" href="https://www.nvidia.com/en-us/drivers/" />
+
+## 这页覆盖什么
+
+- 选哪个驱动分支（Game Ready vs Studio），以及为什么“最新”不一定“最好”。
+- 安装顺序：芯片组 → GPU → 重启 → 验证。
+- 真正改变行为的设置：电源管理、低延迟模式、VRR、HAGS。
+- 只有正常卸载失败时才用 DDU。
+
+## 安装与验证
+
+<Step where="settings" title="记录当前状态" expected="驱动版本、Windows build 和改动原因都写下来。">
+在 `设置 → 系统 → 系统信息` 看 build，在 NVIDIA 控制面板看驱动版本。系统稳定就先导出当前设置。
+</Step>
+
+<Step where="terminal" title="用厂商安装器安装" expected="干净安装完成，设备管理器没有警告。">
+优先用厂商安装器，不用“驱动包”。只有确实要换分支时，才在自定义安装里勾选清除旧驱动。
+</Step>
+
+<Step where="terminal" title="验证驱动栈" expected="`nvidia-smi` 能报出驱动和 GPU，没有 code 43。">
+```powershell
+nvidia-smi
+```
+然后跑一个可重复的负载。装上了但一负载就掉显示，不算“完成”。
+</Step>
+
+## 真正影响行为的设置
+
+| 设置 | 作用 | 风险 |
+|---|---|---|
+| 电源管理模式 | 最高性能减少降频 | 待机功耗与温度上升 |
+| 低延迟模式 | 某些游戏减少排队帧 | 可能降低吞吐；逐游戏测 |
+| VRR / G-SYNC | 在刷新窗口内消除撕裂 | 取决于显示器和线材 |
+| HAGS | GPU 硬件调度 | 依赖驱动/系统；要测 |
+
+## 回滚
+
+1. 先试厂商安装器的“干净安装”。
+2. 显示不稳定就进安全模式卸载驱动。
+3. 只有正常卸载后系统不可用时才用 DDU；它是最后手段，不是日常。
+4. 装回上一个已知正常的驱动分支，再核对 build。
+
+## 尚未实测
+
+这页是骨架。实验室还没有针对具体 NVIDIA 显卡发布 `M-V`/`M-P` 行，所以这里没有任何百分比结论。装卡进直通 VM 后，数据会带 build 与驱动版本进入改动账本。
+
+<PageSources />

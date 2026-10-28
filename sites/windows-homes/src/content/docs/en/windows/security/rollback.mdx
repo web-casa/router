@@ -1,0 +1,83 @@
+---
+title: "Rollback on Windows 11: restore point, driver rollback, Windows.old or reset"
+description: "Pick the right recovery tool for the failure: undo a change, roll back a driver, uninstall an update, restore an image, reset Windows, or reinstall."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 rollback', 'system restore', 'roll back driver', 'windows.old', 'reset this pc']
+sources:
+  - label: Microsoft — System Restore
+    url: https://support.microsoft.com/en-us/windows/experience/backup-recovery/system-restore
+  - label: Microsoft — Reset this PC
+    url: https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+  - label: Microsoft — Windows RE
+    url: https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Home / Pro" arch="x64" support="Method (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+Match the tool to the failure. “Reset this PC” is not the first answer to a bad driver, and a restore point is not a backup.
+
+| Symptom | First tool | Why |
+|---|---|---|
+| A driver update broke display/audio | Device Manager → Roll Back Driver | Reverts that driver |
+| A Windows update broke the PC | Uninstall update / Windows.old rollback | Reverts the update |
+| A setting or app change broke Windows | System Restore | Reverts registry/system state |
+| Disk failed / ransomware | Image or reinstall + data backup | Restore point is on the same disk |
+| Windows is unstable but files are fine | Reset this PC (keep files) | Rebuilds Windows, keeps data |
+| Nothing boots | Windows RE / recovery drive | Offline repair |
+
+## System Restore
+
+System Restore is off by default on many Windows 11 installs. Turn it on **before** you need it:
+
+```powershell
+Enable-ComputerRestore -Drive "C:\"
+Checkpoint-Computer -Description "Before driver change" -RestorePointType MODIFY_SETTINGS
+```
+
+Then: **Start → “Create a restore point” → System Restore**. It restores system files/registry/settings, not personal files. It is not a backup.
+
+## Driver rollback
+
+Device Manager → device → **Properties → Driver → Roll Back Driver**. This only works if Windows kept the previous driver. If it is greyed out, uninstall the device and reinstall the vendor package, or use a restore point.
+
+For a GPU, a clean vendor uninstall/reinstall is often more reliable than fighting Device Manager. Use DDU only when normal uninstall fails, and create a restore point first.
+
+## Update rollback and Windows.old
+
+After a feature update, Windows may keep the previous installation in `C:\Windows.old` for a limited time (typically 10 days). **Settings → System → Recovery → Go back** uses it. After the window closes, the folder may be removed automatically.
+
+Do not delete `Windows.old` manually until you are sure you will not roll back. Do not rely on it as a long-term backup.
+
+## Reset this PC
+
+**Settings → System → Recovery → Reset this PC**:
+
+- **Keep my files** removes apps/settings but keeps personal files. It is not a backup; back up first.
+- **Remove everything** is for a sale/transfer; choose “Clean data” if the drive leaves your control.
+
+Reset can fail on a damaged component store or disk. Keep a Windows USB as fallback.
+
+## Recovery media
+
+Create a recovery drive **before** an emergency. A Windows install USB can also boot **Repair your computer** → Startup Repair, System Restore, Command Prompt. Test that the USB boots on the actual machine; a USB that works on another PC is not verified for this one.
+
+## The rule
+
+Do not stack recovery actions. Pick one, note the result, then move to the next. A machine that has been reset, restored and “repaired” in one hour is harder to diagnose than the original failure.
+
+<PageSources />

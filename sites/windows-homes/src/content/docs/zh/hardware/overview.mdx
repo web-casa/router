@@ -1,0 +1,52 @@
+---
+title: "厂商矩阵：NVIDIA、AMD、Intel、海光与摩尔线程"
+description: 对比五家厂商的 Windows 官方支持、驱动渠道与实验室覆盖，包括海光与摩尔线程的边界。
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9711', '26100.33650']
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['显卡驱动 windows', '海光 windows 驱动', '摩尔线程 驱动', 'nvidia amd intel 驱动']
+sources:
+  - label: Microsoft Q&A — 海光与 Windows Server 支持
+    url: https://learn.microsoft.com/zh-cn/answers/questions/5684250/windows-server-hygon(-)-x86cpu
+  - label: 摩尔线程 — 驱动下载
+    url: https://www.mthreads.com/pes/drivers/driver-info?productType=DESKTOP&productModel=DESKTOP_MTT_S80&osVersion=MTT_S80_WINDOWS_10
+  - label: Microsoft — Windows 11 26H2 已知问题
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/status-windows-11-26h2
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import VendorCard from '@components/VendorCard.astro';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9711 / 26100.33650" edition="客户端 / 服务器" arch="x64" support="驱动矩阵" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+## 矩阵
+
+<div class="vendor-grid">
+  <VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="完整驱动与控制面板路径；有卡进实验室后补测量条目。" href="/zh/hardware/nvidia/" />
+  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + 芯片组驱动；Ryzen 电源与 CPPC 行为属于驱动栈的一部分。" />
+  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc 与核显；ReBAR、XeSS 设置会影响结果。" />
+  <VendorCard vendor="海光" tier="B" officialSupport={false} driver="厂商 / 芯片组" note="不在微软受支持处理器列表。Windows 安装按“非官方支持”处理，并记录驱动来源。" />
+  <VendorCard vendor="摩尔线程" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="有官方 Windows 驱动渠道，但游戏兼容有限，必须逐款确认。" />
+</div>
+
+## 怎么读“官方支持”
+
+- **Tier A**：厂商提供 Windows 客户端/服务器驱动，微软在常规范围内支持该平台组合。
+- **Tier B 不等于“差”**：它表示支持路径更窄。海光没有微软认证；摩尔线程的 Windows 游戏栈仍在成熟。我们先把这一点说清楚，再说“怎么装”。
+- 厂商页没有跑分也可以有用。驱动分支、安装顺序、回滚、已知问题都是内容。
+
+## 我们不做什么
+
+- 用联盟数据做“最强显卡”排名。
+- 把直通虚拟机结果当裸机结果。
+- 把厂商驱动打包成“驱动合集”。
+- 因为 Windows 能启动，就说海光“官方支持”。
+
+<PageSources />

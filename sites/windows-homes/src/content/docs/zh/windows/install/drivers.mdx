@@ -1,0 +1,102 @@
+---
+title: "Windows 11 驱动顺序：芯片组、网络、显卡、音频、外设"
+description: "按顺序安装 Windows 11 驱动，用设备管理器和 PnP 状态验证，避免驱动包和 booster 工具。"
+pageType: task
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE VM 361；VirtIO 驱动；Windows Update 基线；无 GPU 直通'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 驱动顺序', '芯片组驱动先装', 'driver booster 替代', '设备管理器未知设备']
+sources:
+  - label: Microsoft — 驱动程序安装
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/install/
+  - label: Microsoft — Windows Update
+    url: https://support.microsoft.com/zh-cn/windows/windows-update-faq-8a903416-6f45-0718-f5c7-375e92dddeb2
+  - label: Microsoft — 设备管理器
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/install/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="实验室（驱动）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+先用 **Windows Update** 打基线，再从 **OEM/主板支持页**装芯片组、存储、网络和音频。核心组件里**显卡放最后**，然后才是外设。
+
+不要用“驱动 booster”类捆绑包。它们装的是最新包，不是你的具体型号需要的包，还会让回滚更难。
+
+## 顺序
+
+| 顺序 | 组件 | 来源 | 原因 |
+|---|---|---|---|
+| 1 | Windows Update 基线 | Windows Update | 安全和内置驱动 |
+| 2 | 芯片组/平台 | OEM 或 Intel/AMD | 让主板其余部分正常 |
+| 3 | 存储/RAID | OEM | Setup 或 Windows 看不到盘时需要 |
+| 4 | 网络（有线/Wi-Fi） | OEM | 拿到更新和厂商工具 |
+| 5 | 显卡 | NVIDIA/AMD/Intel | 显示、计算、游戏 |
+| 6 | 音频/USB/读卡器 | OEM | 常和芯片组捆绑 |
+| 7 | 打印机、扫描仪、扩展坞、外设 | 厂商 | 核心稳定后再装 |
+
+没有放之四海皆准的“永远最后”，但新装系统不该先折腾显卡。
+
+## 先 Windows Update，但不只靠它
+
+Windows Update 是最安全的基线，因为包由 Microsoft 和 OEM 签名。它不是完整的 OEM 驱动栈：
+
+- Intel RST/RAID 存储驱动可能缺失；
+- 笔记本快捷键、风扇曲线和电源配置需要 OEM 工具；
+- 新显卡可能需要厂商包才能用当前游戏/创作功能。
+
+装基线、重启，再检查设备管理器，然后加 OEM 包。
+
+## 验证，不要假设
+
+打开**设备管理器**，看：
+
+- “未知设备”或黄色警告；
+- 显示适配器是不是 “Microsoft Basic Display Adapter”；
+- 网络适配器是否缺失；
+- 存储控制器是否有警告。
+
+PowerShell：
+
+```powershell
+Get-PnpDevice -Status Error | Select-Object Class, FriendlyName, Status
+Get-PnpDevice -Class Display | Select-Object FriendlyName, Status
+```
+
+设备缺失时，先查硬件 ID，再下载，不要随手找个包：
+
+```powershell
+Get-PnpDevice | Where-Object Status -eq 'Error' |
+  Select-Object FriendlyName, InstanceId
+```
+
+## 显卡驱动
+
+- 从显卡厂商官方页面下载，不要镜像站。
+- 正确选择**桌面/笔记本**和**GPU 家族**。笔记本 GPU 可能需要 OEM 包。
+- 换卡后或驱动持续损坏时，DDU 是已知第三方工具；只在有还原点、且普通卸载失败时用。
+- 正常更新用厂商安装器就够，不要每月 DDU。
+
+## 不要做
+
+- 不要装声称覆盖所有设备的“驱动包”。
+- 不要为了“稳定”关 Windows Update 或 Defender。
+- 不要为同一个功能装三个厂商工具（显卡、RGB、风扇、音频）。每个功能选一个。
+- 排障时，不要在一次重启里叠加芯片组、显卡和 BIOS 更新。
+
+## 实验室说明
+
+VM 361 使用 VirtIO 存储/网络/串口驱动和 QEMU 显示，没有 GPU 直通。上面的顺序是通用 Windows 顺序，但实验室无法验证物理 NVIDIA/AMD/Intel 包或笔记本 OEM 驱动栈。
+
+<PageSources />

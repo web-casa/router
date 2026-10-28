@@ -1,0 +1,39 @@
+---
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import ProductSwitcher from './ProductSwitcher.astro';
+import { productOf } from '../lib/i18n';
+
+const { sidebar, id } = Astro.locals.starlightRoute;
+const product = productOf(id);
+
+type Entry = {
+  type: 'link' | 'group';
+  href?: string;
+  entries?: Entry[];
+};
+
+const isLink = (entry: Entry) => entry.type === 'link';
+const hasProduct = (entry: Entry, p: string): boolean =>
+  isLink(entry)
+    ? String(entry.href ?? '').includes(`/${p}/`)
+    : (entry.entries ?? []).some((child) => hasProduct(child, p));
+const linksAnyProduct = (entry: Entry) =>
+  (['windows', 'server', 'hardware'] as const).some((p) => hasProduct(entry, p));
+
+// Show only the current product's group plus shared groups (Lab, About...).
+// On a shared page with no product, show everything.
+const filtered = product
+  ? (sidebar as Entry[]).filter((entry) => hasProduct(entry, product) || !linksAnyProduct(entry))
+  : (sidebar as Entry[]);
+---
+
+<SidebarPersister>
+  <ProductSwitcher />
+  <SidebarSublist sublist={filtered as any} />
+</SidebarPersister>
+
+<div class="md:sl-hidden">
+  <MobileMenuFooter />
+</div>

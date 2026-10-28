@@ -1,0 +1,95 @@
+---
+title: "NVIDIA App 与控制面板：真正影响帧时间的设置"
+description: "用可测量的方式看 NVIDIA 低延迟、V-Sync、G-SYNC、帧率上限、电源管理和 Reflex，不抄一套万能设置。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['nvidia 控制面板设置', 'nvidia 低延迟模式', 'nvidia reflex', 'nvidia gsync 设置']
+sources:
+  - label: NVIDIA — 最大帧率
+    url: https://nvidia.custhelp.com/app/answers/detail/a_id/4958
+  - label: NVIDIA — G-SYNC
+    url: https://www.nvidia.com/en-us/geforce/products/g-sync-monitors/
+  - label: NVIDIA App
+    url: https://www.nvidia.com/en-us/software/nvidia-app/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+没有万能的“最佳 NVIDIA 设置”。真正有用的是：
+
+- **V-Sync + G-SYNC**：在 VRR 区间内无撕裂且顺滑；
+- **帧率上限**：比刷新率低几帧，留在区间内并降低延迟；
+- **低延迟模式 / Reflex**：支持的游戏才有意义；
+- **电源管理**：笔记本上权衡性能、热和噪音；
+- **按游戏配置**：不要全局一刀切。
+
+一次只改一个设置，测帧时间和 1% low，再决定。
+
+## 值得动的设置
+
+| 设置 | 作用 | 什么时候有用 | 代价/风险 |
+|---|---|---|---|
+| G-SYNC | 刷新率跟随 GPU 帧率 | VRR 显示器、帧率波动 | 需要兼容显示器/线材 |
+| V-Sync | 等刷新，防撕裂 | 配合 G-SYNC，限制超过刷新率 | 配错会增加延迟 |
+| 最大帧率 | 限制 FPS | 留在 VRR 区间；省电 | 设太低会降帧 |
+| 低延迟模式 | 减少排队帧 | 竞技、GPU 受限 | 某些游戏帧 pacing 变差 |
+| Reflex | 游戏内降低延迟 | 支持的游戏 | 不支持就无效 |
+| 电源管理 | 时钟/功耗行为 | 笔记本热/噪音 | “最优”模式可能降性能 |
+| 纹理过滤质量 | 画质 vs 带宽 | 老卡/低显存 | 画质变化 |
+
+## 一个合理的 VRR 基线
+
+G-SYNC/VRR 显示器：
+
+1. 在 Windows 显示设置和 NVIDIA 控制面板开启 VRR。
+2. 按需开启窗口/全屏 G-SYNC。
+3. 游戏内帧率上限设为**刷新率减 3**（144Hz → 141），前提是游戏限帧可靠。
+4. 在 NVIDIA 游戏配置里开 V-Sync（不一定在游戏内开）。
+5. 测撕裂、卡顿和输入延迟。游戏有 Reflex 就开，和关闭对比。
+
+这是起点，不是定律。有些游戏用游戏内 V-Sync、不开驱动限帧更好；要测。
+
+## 笔记本电源管理
+
+“优先最高性能”会让空闲时也保持高频、风扇吵。笔记本：
+
+- 日常用 **最优电源**；
+- 只有插电游戏时用 **优先最高性能**；
+- 看温度和 package power；更热的 GPU 可能降频，不是升频。
+
+## 按游戏配置
+
+全局设置是钝器。给这些建配置：
+
+- 竞技射击（Reflex/低延迟、帧率上限）；
+- 单机（画质、V-Sync/VRR）；
+- 老游戏（兼容性标记、帧率上限）；
+- 创作应用（验证过的 Studio 分支）。
+
+## 如何验证
+
+- 用游戏内置 benchmark 或可重复场景。
+- 记录**平均 FPS、1% low、帧时间图**，不是只看最高 FPS。
+- 每轮只改一个设置。
+- 保持驱动、分辨率、画质和后台负载一致。
+- 差异在波动内，就不要宣称提升。
+
+<Aside type="note" title="没有通用数字">
+没有在具体 GPU/游戏上实测，我们不会写“设成 X 提升 Y%”。同一个设置可能让 GPU 受限的射击游戏受益，却让 CPU 受限的策略游戏变差。
+</Aside>
+
+<PageSources />

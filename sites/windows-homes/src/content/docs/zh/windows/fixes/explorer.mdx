@@ -1,0 +1,83 @@
+---
+title: "资源管理器卡死、右键变慢：找出 shell 扩展"
+description: "用事件查看器、可靠性监视器、干净启动和 shell 扩展隔离诊断 Windows 11 资源管理器卡死与右键菜单变慢。"
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['资源管理器卡死', '右键慢 windows 11', 'shell 扩展崩溃', '文件资源管理器卡']
+sources:
+  - label: Microsoft — Autoruns
+    url: https://learn.microsoft.com/zh-cn/sysinternals/downloads/autoruns
+  - label: Microsoft — Shell 扩展
+    url: https://learn.microsoft.com/zh-cn/windows/win32/shell/shell-exts
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+资源管理器卡死通常是 **shell 扩展**（右键菜单、云同步、压缩、PDF、杀软）或**驱动/磁盘**问题，不是“Windows 变慢”。
+
+查：
+
+1. CPU/磁盘真的忙吗？
+2. 只在右键、只在某文件夹，还是到处卡？
+3. 开始前装/更新了什么？
+4. 干净启动能消失吗？
+
+## 先取证据
+
+- **事件查看器 → Windows 日志 → 应用程序**：`explorer.exe` 的 `Application Hang`/`Application Error`。
+- **可靠性监视器**：第一次卡之前装的 app/驱动。
+- **任务管理器**：卡住时磁盘队列/CPU。
+- **安全模式/干净启动**：消失就是第三方组件。
+
+```powershell
+Get-WinEvent -LogName Application -MaxEvents 100 |
+  Where-Object ProviderName -match 'Application Hang|Application Error'
+```
+
+## 隔离 shell 扩展
+
+1. 干净启动（`msconfig` → 隐藏 Microsoft 服务 → 全部禁用 → 重启）测试。
+2. 稳定后，逐半恢复非 Microsoft 服务，缩小范围。
+3. 用 **Autoruns**（Sysinternals）→ Explorer 页看 shell 扩展；一次取消一个。
+4. 右键菜单处理器在 `HKCR\*\shellex\ContextMenuHandlers` 和 `Directory\shellex\ContextMenuHandlers`；不要盲删键。
+5. 卸载/更新问题应用；重启复查。
+
+<Aside type="caution" title="不要用一键注册表清理">
+注册表清理器会删合法 shell 处理器，让问题更难查。用 Autoruns **禁用**而不是删除，并保留还原点。
+</Aside>
+
+## 其他常见原因
+
+- **云同步**（OneDrive/Dropbox/Google Drive）扫描大目录。
+- **杀软**按访问扫描；用窄排除测试，不要永久关保护。
+- **缩略图/图标缓存**：扩展检查之后再重建。
+- **磁盘故障**：事件查看器 `disk` 错误、SMART 警告；先备份。
+- **显卡驱动**：资源管理器也用 GPU；坏驱动会闪/卡。
+- **网络驱动器**：断开的映射盘会阻塞资源管理器；断开它。
+
+## 只有一个文件夹卡
+
+- 数文件数；10 万文件的目录就是慢。
+- 查损坏文件/缩略图；切到详细信息视图。
+- 移到本地盘测试。
+- 查权限/脱机文件。
+
+## 什么时候重置
+
+干净启动和扩展隔离都没用，再跑 `DISM`/`SFC`、更新显卡/芯片组驱动，建新用户配置区分配置文件损坏和系统损坏。重置/重装是最后一步，不是第一步。
+
+<PageSources />

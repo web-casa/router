@@ -1,0 +1,111 @@
+---
+title: "Buying a Windows PC in 2026: the specs that actually matter"
+description: "A practical Windows 11 buying guide: CPU platform, RAM, SSD class, GPU power, display, ports and the traps that make a laptop feel old in a year."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro / LTSC
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 laptop buying guide', 'best windows laptop specs', 'how much ram windows 11', 'ssd dram hmb qlc']
+sources:
+  - label: Microsoft — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+  - label: Microsoft — Windows 11 editions
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300 / 26100" edition="Home / Pro / LTSC" arch="x64" support="Buying guide (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+Buy for the **workload and the ports**, not the sticker on the CPU. For Windows 11 in 2026, the minimum that still feels sane is:
+
+- **16GB RAM** for browser + Office + light development;
+- **32GB** if you run WSL2, containers, large Excel models or a game plus a browser;
+- **1TB NVMe SSD** with a known DRAM/HMB design, not a mystery QLC drive;
+- **a GPU whose laptop TGP and VRAM are stated**, not just its model name;
+- **a display with the resolution and refresh rate you will actually use**;
+- **ports and upgradeability** you can live with for five years.
+
+The cheapest way to make a fast PC feel slow is 8GB RAM and a full QLC SSD.
+
+## Match the machine to the job
+
+| Workload | CPU | RAM | SSD | GPU | Notes |
+|---|---|---|---|---|---|
+| Browser, Office, video | Current 6–8 core x64 or Arm64 | 16GB | 512GB–1TB NVMe | Integrated | 16GB is the floor, not a luxury |
+| Gaming | 8-core current x64 | 32GB | 1TB NVMe | Discrete, TGP stated | 8GB VRAM is entry; 12–16GB for 1440p+ |
+| Development / WSL2 | 8–12 core | 32GB+ | 1TB+ | Integrated or discrete | RAM is often the first limit |
+| Content creation | 12+ core | 32–64GB | 1TB+ TLC | Discrete, VRAM matters | Check codec/GPU acceleration |
+| Homelab control node | Low power | 16GB | 512GB | Integrated | The server VM lives elsewhere |
+
+## CPU: platform before core count
+
+- **x64 vs Arm64** is a software decision first. Check your apps and drivers, then compare the hardware. Arm is excellent for native apps and battery life; x64 is still the safer default for kernel drivers, anti-cheat and niche peripherals.
+- **Core count is not single-core performance.** Games and Office often care about single-core and cache; rendering and VMs care about cores.
+- **Check the supported processor list** for your Windows release. A CPU can be “fast” and still outside the supported list.
+- **Laptop power limits** decide more than the model number. The same CPU can be a 15W whisper or a 45W space heater.
+
+## RAM: 16GB is the new floor
+
+Windows 11 itself is not the problem. The browser, Teams, a game launcher, WSL and a few Electron apps are. Symptoms of too little RAM are not always “out of memory”; they are stutter, aggressive paging and a machine that feels busy at idle.
+
+- **16GB**: general use, light gaming, one VM at a time.
+- **32GB**: gaming + browser + Discord, WSL2, containers, photo editing. This is the sweet spot for a power user.
+- **64GB**: local LLMs, large VMs, 8K video, heavy CAD. Do not buy it “for future-proofing” if the money is better spent on a better SSD or GPU.
+
+**Soldered RAM** is the trap. If you cannot upgrade it, buy the capacity you will need in three years, not today.
+
+## SSD: class, not just capacity
+
+- **NVMe over SATA** for any machine where you will notice load times.
+- **TLC over QLC** for a system drive that will be written heavily; QLC can be fine for a game library, less fine as the only drive.
+- **DRAM or HMB**: a DRAM-less drive with HMB is acceptable; a no-name drive with neither is a lottery.
+- **Leave 15–20% free**; a full SSD is slower and wears faster.
+- **One drive is a single point of failure.** A second M.2 slot or an external backup is part of the purchase, not an afterthought.
+
+## GPU: model name is not enough
+
+For laptops, the same GPU name can ship at different **TGP** (power) levels. A 140W part and a 60W part are different products. Check:
+
+- TGP and cooling design, not only the GPU name;
+- VRAM: 8GB is entry-level for 1080p; 12–16GB for 1440p and high textures;
+- whether the laptop supports a **MUX switch** or direct GPU output if gaming is the priority;
+- driver support for your Windows build; a vendor may list 26H2 later than launch.
+
+## Display, ports and the boring parts
+
+- **Resolution and scaling**: 1080p at 15" is fine; 1440p/1600p is a better long-term choice if the GPU can drive it.
+- **Refresh rate and VRR**: 120Hz+ is nice; VRR is more useful than a bigger number on a spec sheet. Verify the panel supports it.
+- **HDR**: only pay for it if the panel has local dimming or OLED-level contrast; “HDR400” is not a cinematic experience.
+- **Ports**: count USB-C/Thunderbolt, HDMI/DisplayPort, Ethernet and the card reader you actually use. A dock can solve this, but it is another failure point.
+- **Wi-Fi and Bluetooth**: Wi-Fi 6E/7 is nice; a good 6 card beats a bad 7 card. Check Linux support only if you dual boot.
+- **Keyboard, touchpad, webcam, speakers**: you will use them every day; reviews matter more than the CPU slide.
+
+## The checklist
+
+1. Does the CPU appear on the Windows supported list?
+2. Is RAM 16GB minimum, 32GB for my workload, and is it upgradeable?
+3. Is the SSD NVMe, TLC or good HMB, and at least 1TB?
+4. Is the GPU TGP and VRAM stated?
+5. Does the display have the resolution/refresh/VRR I need?
+6. Do the ports match my dock, monitor and camera?
+7. Is there a second SSD slot and a replaceable battery?
+8. Is the warranty real in my country?
+9. Is there a return window long enough to test coil whine, backlight bleed and Wi-Fi?
+10. Would I rather spend the difference on RAM/SSD than on a slightly faster CPU?
+
+<Aside type="tip" title="Do not buy for a benchmark you will not run">
+A review’s FPS at 1080p low settings is not your workload. If you play at 1440p with high textures, VRAM and TGP matter more than the CPU’s peak boost number.
+</Aside>
+
+<PageSources />

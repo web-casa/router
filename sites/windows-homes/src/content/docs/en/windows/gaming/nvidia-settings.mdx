@@ -1,0 +1,95 @@
+---
+title: "NVIDIA App and Control Panel: the settings that actually change frame time"
+description: "A measured approach to NVIDIA low latency, V-Sync, G-SYNC, frame caps, power management and Reflex, without copying a universal settings list."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['nvidia control panel settings', 'nvidia low latency mode', 'nvidia reflex', 'nvidia gsync settings']
+sources:
+  - label: NVIDIA — Max Frame Rate
+    url: https://nvidia.custhelp.com/app/answers/detail/a_id/4958
+  - label: NVIDIA — G-SYNC
+    url: https://www.nvidia.com/en-us/geforce/products/g-sync-monitors/
+  - label: NVIDIA App
+    url: https://www.nvidia.com/en-us/software/nvidia-app/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+There is no universal “best” NVIDIA settings list. The useful knobs are:
+
+- **V-Sync + G-SYNC** for tear-free smoothness within the VRR range;
+- **frame cap** a few FPS below the refresh rate to stay in range and reduce latency;
+- **Low Latency Mode / Reflex** for competitive games that support it;
+- **power management** for laptops (power vs heat/noise);
+- **per-game profiles** instead of global changes.
+
+Change one setting, measure frame time and 1% low, then decide.
+
+## The settings that matter
+
+| Setting | What it does | When it helps | Cost/risk |
+|---|---|---|---|
+| G-SYNC | Display refresh follows GPU frame rate | VRR monitor, variable frame rate | Needs compatible display/cable |
+| V-Sync | Prevents tearing by waiting for refresh | With G-SYNC, caps above refresh | Adds latency if misconfigured |
+| Max Frame Rate | Caps FPS | Stay in VRR range; save power | Lower FPS if set too low |
+| Low Latency Mode | Reduces queued frames | Competitive, GPU-bound | Can hurt frame pacing in some games |
+| Reflex | Game-level latency reduction | Supported games | No effect if unsupported |
+| Power management | Clock/power behaviour | Laptop heat/noise | Lower performance in “optimal” modes |
+| Texture filtering quality | Visual quality vs bandwidth | Old/low-VRAM GPUs | Image quality changes |
+
+## A sane VRR baseline
+
+For a G-SYNC/VRR display:
+
+1. Enable VRR in Windows display settings and NVIDIA Control Panel.
+2. Enable G-SYNC for windowed/fullscreen as appropriate.
+3. In the game, set a frame cap **3 FPS below** the refresh rate (e.g., 141 at 144Hz) if the game’s limiter is reliable.
+4. Enable V-Sync in the NVIDIA control panel for the game profile (not necessarily in-game).
+5. Test: look for tearing, stutter and input lag. If the game has Reflex, enable it and compare.
+
+This is a starting point, not a law. Some games behave better with in-game V-Sync and no driver cap; measure.
+
+## Laptop power management
+
+“Prefer maximum performance” can keep clocks high and fans loud even at idle. For a laptop:
+
+- use **Optimal power** for daily use;
+- use **Prefer maximum performance** only for a plugged-in gaming session;
+- watch temperatures and package power; a hotter GPU may clock lower, not higher.
+
+## Per-game profiles
+
+Global settings are a blunt instrument. Set profiles for:
+
+- competitive shooters (Reflex/low latency, frame cap);
+- single-player games (quality, V-Sync/VRR);
+- old games (compatibility flags, frame cap);
+- creative apps (Studio driver branch if validated).
+
+## How to verify
+
+- Use the game’s built-in benchmark or a repeatable scene.
+- Record **average FPS, 1% low and frame-time graph**, not just max FPS.
+- Change one setting per run.
+- Keep the same driver, resolution, preset and background load.
+- If the difference is inside run-to-run noise, do not claim a win.
+
+<Aside type="note" title="No universal numbers">
+We do not publish “set this to X and gain Y%” without a measured run on the exact GPU/game. The same setting can help a GPU-bound shooter and hurt a CPU-bound strategy game.
+</Aside>
+
+<PageSources />

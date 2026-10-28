@@ -1,0 +1,82 @@
+---
+title: Windows Server
+description: "Windows Server 2025 for students and homelabs: editions, licensing, PVE installs, AD DS and rebuildable labs."
+---
+
+<div class="wh-home wh-hub">
+
+<p class="area-lede">Build it on PVE, break it safely, rebuild it from a template. Learn the role and the licence, not just the next-next-finish.</p>
+
+<p class="wh-hub-meta"><span>5 guides</span> · Windows Server 2025 · E1 licensing + E2 lab</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">Start with the boundary</p>
+    <h2>The licence decides what you may run</h2>
+    <p>Read the edition and licensing boundary before you install a role. A homelab is not a licence exemption.</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/en/server/start/editions-licensing/">
+      <span class="wh-type">Licensing boundary</span>
+      <h3>Editions &amp; licensing</h3>
+      <p>Standard vs Datacenter, OSE counts, core licensing and CALs — the part that decides what you may run.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/lab/method/">
+      <span class="wh-type">Lab method</span>
+      <h3>Build it on PVE</h3>
+      <p>PVE templates, evaluation lifecycle, snapshots and what counts as E2.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section wh-path">
+  <div class="wh-section-head">
+    <p class="wh-kicker">The homelab path</p>
+    <h2>Install, snapshot, then add roles</h2>
+    <p>Keep the evaluation lifecycle visible. Rebuild from the template; do not rely on a “rearm” trick.</p>
+  </div>
+  <ol class="wh-steps">
+    <li><span class="wh-num">01</span><div><h3>Install Evaluation</h3><p>Server 2025 Evaluation, 180 days, on PVE with VirtIO drivers.</p></div></li>
+    <li><span class="wh-num">02</span><div><h3>Snapshot clean</h3><p>Snapshot the clean state; clone per role instead of mutating one VM.</p></div></li>
+    <li><span class="wh-num">03</span><div><h3>Add roles</h3><p>AD DS + DNS, then file services, then Hyper-V — one change at a time.</p></div></li>
+    <li><span class="wh-num">04</span><div><h3>Track expiry</h3><p>Record the evaluation expiry and rebuild from the template.</p></div></li>
+  </ol>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">Build the base, then the roles</p>
+    <h2>Evaluation, domain, file services</h2>
+    <p>Install once, snapshot clean, then clone per role. These are lab guides, not production designs.</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/en/server/start/eval-install/">
+      <span class="wh-type">Install</span>
+      <h3>Server 2025 Evaluation on PVE</h3>
+      <p>q35/OVMF, VirtIO, 180-day evaluation, clean snapshot.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/roles/ad-ds/">
+      <span class="wh-type">Role</span>
+      <h3>First AD DS domain</h3>
+      <p>Static IP, DNS, DSRM, forest promotion and verification.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/roles/smb/">
+      <span class="wh-type">Role</span>
+      <h3>SMB share &amp; permissions</h3>
+      <p>Share + NTFS permissions, access-based enumeration, restore test.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-trust">
+  <div><span class="wh-trust-icon">01</span><h3>Licence first</h3><p>No activation tools, no “rearm” shortcuts, no ISO mirrors.</p></div>
+  <div><span class="wh-trust-icon">02</span><h3>Rebuildable</h3><p>PVE template + snapshot + a written role order. Break it safely.</p></div>
+  <div><span class="wh-trust-icon">03</span><h3>E1/E2 separate</h3><p>Licensing is E1; a reproduced lab step is E2. The page says which.</p></div>
+</section>
+
+</div>

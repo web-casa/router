@@ -1,0 +1,87 @@
+---
+title: "Windows 11 备份：Windows 备份、OneDrive 还是文件历史？"
+description: "比较 Windows 备份、OneDrive 与文件历史在文件、版本和整机恢复上的差异，并建立真正恢复过一次的 3-2-1 方案。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 备份', 'windows 备份和 onedrive', '文件历史', '3-2-1 备份 windows']
+sources:
+  - label: Microsoft — Windows 备份
+    url: https://learn.microsoft.com/zh-cn/windows/configuration/windows-backup/
+  - label: Microsoft — OneDrive 版本历史
+    url: https://support.microsoft.com/zh-cn/office/restore-a-previous-version-of-a-file-in-onedrive-159cad6d-d76e-4981-88ef-de6e96c93893
+  - label: Microsoft — 文件历史
+    url: https://support.microsoft.com/zh-cn/windows/experience/backup-recovery/backup-and-restore-with-file-history
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Home / Pro" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+**同步不是备份。** OneDrive 保留云端副本，但你删除文件、删除同步后，云端也会没有（版本历史可能救你，但前提是开启且你及时发现）。
+
+至少用两种不同机制：
+
+1. **文件：** OneDrive 或 Windows 备份，持续复制 + 版本历史。
+2. **离线：** 外置 SSD/NAS，备份后断开。
+3. **系统：** 完整镜像或验证过的重装计划，坏 SSD 只是麻烦，不是数据灾难。
+
+信任任何一个之前，先恢复一次。
+
+## 三个选项
+
+| | Windows 备份 | OneDrive | 文件历史 |
+|---|---|---|---|
+| 主要工作 | 文件/设置到 OneDrive | 同步 + 云端副本 | 文件版本副本到磁盘 |
+| 需要 Microsoft 账户 | 是 | 是 | 否 |
+| 离线副本 | 否 | 否（除非下载） | 是，外置盘 |
+| 整机镜像 | 否 | 否 | 否 |
+| 版本历史 | 受 OneDrive 限制 | 有 | 按文件有 |
+| 适合 | 家庭 PC + OneDrive | 日常文档 | 本地外置盘 |
+
+Windows 备份是现代消费流程；文件历史仍在，但不是整机镜像工具。两者都不能替代真正的镜像/恢复计划。
+
+## 实用的 3-2-1
+
+- **3 份副本：** 工作文件、云端/OneDrive、离线外置。
+- **2 种介质：** 内置 SSD + 外置 SSD/NAS（不是第二个分区）。
+- **1 份异地：** 云端，或放在别处的硬盘。
+
+系统方面：
+
+- 保留 Windows 安装 U 盘和驱动包。
+- 有可信镜像工具的话，保留完整镜像，并**恢复过一次**。
+- 否则写下重装步骤、应用清单、许可证清单。慢一点，但诚实。
+
+## 依赖之前
+
+1. 选一个重要文件夹。
+2. 删一个测试文件，或恢复一个旧版本。
+3. 在干净配置或另一台 PC 上确认恢复成功。
+4. 检查备份任务真的跑过（不只是“已开启”）。
+5. 把 BitLocker 恢复密钥保存在机器之外。
+
+<Aside type="caution" title="云同步会传播错误">
+勒索软件或误删除在你发现前同步了，云端副本也会受影响。版本历史和离线副本才是安全网，不能只靠同步客户端。
+</Aside>
+
+## 不要做
+
+- 不要把同一块盘的第二分区当“备份”。
+- 不要让外置盘 7×24 接着；勒索软件会加密它。
+- 不要假设 OneDrive 覆盖 `AppData`、VM 或数据库。
+- 不要开 BitLocker 却不保存恢复密钥。
+- 没恢复过东西，就不要说备份“已验证”。
+
+<PageSources />

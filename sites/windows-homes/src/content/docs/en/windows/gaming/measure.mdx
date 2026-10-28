@@ -1,0 +1,114 @@
+---
+title: "Measure gaming performance before you tweak: frame time, 1% low, latency"
+description: A repeatable method for Windows 11 26H2 gaming measurements, including passthrough-VM caveats and a ledger for every change.
+pageType: method
+tested: false
+testedBuilds: ['26300.9711']
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['1% low', 'frametime', 'game stutter', 'windows 11 gaming benchmark', 'input latency test']
+symptoms: ['fps is high but the game stutters', 'frame drops after a Windows update', 'mouse feels delayed']
+sources:
+  - label: Microsoft — Windows 11 26H2 known issues
+    url: https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26h2
+  - label: Microsoft — GPU passthrough and anti-cheat (Q&A)
+    url: https://learn.microsoft.com/en-us/answers/questions/1530705/hyper-v-data-security-kernel-access-programs
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import Step from '@components/Step.astro';
+import TweakLedger from '@components/TweakLedger.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9711" edition="Pro" arch="x64" support="Test method" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+## The short answer
+
+Average FPS hides the problem. If a game “feels” bad while the counter says 120, look at **frame time** and **1% low**, then change one variable at a time. A tweak without a before/after measurement is a guess.
+
+<Aside type="caution" title="Lab status">
+This page defines the method. The Tweak Ledger below is a schema example; rows are filled only after a measured run on the lab machine. A passthrough VM is labelled `M-V` and is never presented as a bare-metal result.
+</Aside>
+
+## What to capture
+
+| Metric | Why it matters | Tool |
+|---|---|---|
+| Average FPS | Throughput, easy to over-read | CapFrameX / PresentMon |
+| 1% low FPS | The stutter you actually feel | CapFrameX |
+| P99 frame time | Worst frames, not the average | CapFrameX |
+| DPC/ISR latency | Driver-level stalls | LatencyMon |
+| Clocks, temps, power | Confirms the run was comparable | HWiNFO |
+
+## Procedure
+
+<Step where="settings" title="Freeze the variables" expected="Same build, driver, game version, resolution, quality preset and power plan before and after.">
+Write down the Windows build (`winver`), GPU driver version, game version, resolution, refresh rate, VRR state, power plan and room temperature. A result without these is not comparable.
+</Step>
+
+<Step where="terminal" title="Capture a baseline" expected="Five runs of the same 60-second scene; median and 1% low recorded.">
+Use a repeatable scene (built-in benchmark or a saved route). Discard the first cold run. Keep the raw CSV; the page shows the summary, not a screenshot of a number.
+</Step>
+
+<Step where="settings" title="Change one thing" expected="Exactly one registry, service, driver or in-game setting differs.">
+Snapshot the VM or create a restore point first. If two things change, you cannot attribute the result.
+</Step>
+
+<Step where="terminal" title="Re-capture and compare" expected="A delta larger than run-to-run noise, with the same scene and settings.">
+Run the same five-pass sequence. If the delta is inside the noise band, publish it as “no measurable effect” rather than a win.
+</Step>
+
+## Tweak ledger (schema example)
+
+<TweakLedger
+  caption="Rows are filled only after a measured run. “Pending” is deliberate: no data, no percentage."
+  rows={[
+    {
+      name: 'Memory integrity (HVCI)',
+      mechanism: 'Disables VBS/HVCI kernel integrity checks; reduces virtualization overhead',
+      delta: 'Pending (M-V)',
+      risk: 'R2',
+      rollback: 'Windows Security → Device security → Core isolation → Memory integrity → On',
+      track: 'stable'
+    },
+    {
+      name: 'Hardware-accelerated GPU scheduling',
+      mechanism: 'Moves GPU scheduling from the CPU to the GPU scheduler',
+      delta: 'Pending (M-V)',
+      risk: 'R1',
+      rollback: 'Settings → System → Display → Graphics → Change default graphics settings → Off',
+      track: 'stable'
+    },
+    {
+      name: 'Core parking override',
+      mechanism: 'Keeps selected cores unparked; changes scheduler behavior',
+      delta: 'Pending (M-V)',
+      risk: 'R2',
+      rollback: 'Restore the exported power-plan GUID or `powercfg /restoredefaultschemes`',
+      track: 'extreme'
+    }
+  ]}
+/>
+
+## Passthrough-VM caveats
+
+- **Label it.** A GPU-passthrough VM is `M-V`. Absolute FPS is not a bare-metal number; use it for same-environment comparisons.
+- **Anti-cheat can refuse.** Some titles detect virtual machines. Keep a list; test blocked titles on bare metal or do not publish a result.
+- **Synthetic vs real:** a built-in benchmark is repeatable but may not represent a real match. Say which one you used.
+- **No silent edits:** if you change the VM CPU model, hugepages or pinning between runs, the comparison is invalid.
+
+## What not to claim
+
+- “+30% FPS” from a single run.
+- A registry tweak that “reduces input lag” without a latency measurement.
+- A VM result presented as if it were a physical PC.
+- A tweak that permanently disables Defender, updates or a security boundary.
+
+- [Memory integrity (HVCI): measured cost](/en/windows/gaming/memory-integrity/) — check the security/performance trade-off before disabling it.
+
+<PageSources />

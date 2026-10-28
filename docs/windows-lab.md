@@ -1,0 +1,126 @@
+# Windows Lab 环境记录（2026-10-28）
+
+用途：Windows.Homes 的 E2 实验环境。两台 Windows 克隆同时运行，一台中文、一台英文，供界面、版本、DLL、设置类页面复现与截图。
+
+## 宿主
+
+- PVE 9.2.2，16 核 / 31.2GB 内存。
+- 两台 VM 同时运行时：used ~24GB，available ~6.7GB，swap used ~4.7GB。
+- 不要再加第三台 8GB Windows；如需第三台，先释放内存或降到 4GB。
+
+## 两台 VM
+
+| | 中文机 | 英文机 |
+|---|---|---|
+| VMID | 360 | 361 |
+| 名称 | `win11-zh-lab` | `win11-26h2-en` |
+| 计算机名 | `WIN11-ZH-LAB` | `WIN11-26H2-EN` |
+| IP | `192.168.50.51` | `192.168.50.105` |
+| 配置 | 8GB / 4 vCPU / 256GB thin | 8GB / 4 vCPU / 256GB thin + 128GB 数据盘 |
+| 系统 | Windows 11 Enterprise LTSC 2024 | Windows 11 Pro 26H2 |
+| Build | `26100.1742` | `26300.9457` |
+| UI | 简体中文 | English (en-US) |
+| RDP | `3389` 已开 | `3389` 已开（局域网） |
+
+公共配置：
+
+- 360：q35 / OVMF / vTPM 2.0 / VirtIO SCSI / VirtIO 网卡 / QEMU Guest Agent。
+- 361：q35 / OVMF / vTPM 2.0 / SATA 系统盘 / VirtIO 网卡 / vioser；guest agent 运行。2026-10-28 增加 `sata3` 128GB 数据盘，D: 格式化为 ReFS Dev Drive。
+- 360 来源：VM 100 的干净快照 `yuans`，full clone 到 `local-lvm`。
+- 361 来源：2026-10-28 用 26H2 ISO 原盘重装；LTSC 旧状态保留在快照 `base-20261028`。WSL2 实验前快照 `win26h2-pre-wsl`。
+- VirtIO ISO：`virtio-win-0.1.302.iso`（PVE Wiki 当前推荐 0.1.271；本环境先用 0.1.302，涉及驱动的结论需注明）。
+- 本地管理员：`winlab`，已加入 Administrators 与 Remote Desktop Users。
+- 自动登录：`winlab`；密码在 `.fleet/tmp/winlab-pass.txt`（`.fleet/tmp/` 已 gitignore，未入库）。
+- 英文机 DNS 临时改为 `1.1.1.1 / 8.8.8.8`：路由器 DNS 不解析外网域名；不改则 `Install-Language`/Windows Update 失败。
+
+## 已完成
+
+- 两台从快照克隆并启动；OOBE 已走完，进入桌面。
+- 中文机保持 zh-CN；英文机安装 en-US 语言包并切换 UI/系统区域为 en-US。
+- 两台都启用 RDP、创建 `winlab`、配置自动登录、改机器名。
+- 宿主 OOM 风险已缓解：两台 8GB 同时运行后仍有 ~6.7GB available。
+
+### WSL2 + Dev Drive（VM 361，2026-10-28）
+
+- 数据盘：`sata3` 128GB；D: 127.9GB ReFS，卷标 `DevDrive`，`fsutil devdrv query` 显示 trusted、WdFilter。
+- WSL：3.0.3.0，默认 Version 2；Ubuntu 24.04 LTS；内核 `6.18.54.1-microsoft-standard-WSL2`；默认用户 `dev`。
+- VHDX：`D:\WSL\Ubuntu\ext4.vhdx`，首次启动后 1.25GB；`df -h /` 显示 `/dev/sdd` 1007G 虚拟容量。
+- 失败/绕行：干净镜像无 Store WSL 包，`wsl --install` 退出 1；DISM 启用功能后仍缺 WSL 包，改用官方 WSL 3.0.3 MSI（SHA-256 核对）。发行版列表被 `raw.githubusercontent.com` 重置，改用 Ubuntu 官方 24.04 rootfs（SHA-256 核对）+ `wsl --import`。
+- 嵌套虚拟化：`qemu64` 基线报 `HCS_E_HYPERV_NOT_INSTALLED`；`--cpu host` 后 WSL2 可启动。SYSTEM 身份运行 `wsl` 会报 `WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED`，改用 `winlab` 的交互式最高权限任务。
+- 截图：`sites/windows-homes/src/assets/lab/win11-26h2-wsl2-devdrive.webp`。
+- 完成态快照：`win26h2-wsl2-devdrive`（2026-10-28 16:15，含 128GB 数据盘与 CPU host 配置）。
+- 限制：未做性能测试；不声称 Dev Drive 加速 Linux 文件（微软明确说不应期待）；Docker/VS Code/Node/Claude Code 未测；迁移已有发行版未测。
+
+### 内存完整性 / HVCI（VM 361，2026-10-28）
+
+- 基线：VBS 运行（`VirtualizationBasedSecurityStatus=2`），但 `SecurityServicesRunning={0}`，即 HVCI 未启用。
+- 开启后：`SecurityServicesConfigured={2}`、`SecurityServicesRunning={2}`；Windows 安全中心显示内存完整性 On（策略管理，开关只读）。
+- 基准：`winsat cpu -encryption`、`-compression`、`mem`，HVCI 关/开各 3 轮，XML 指标取中位数。
+  - AES256：4245.6 → 4246.3 MB/s（+0.02%）
+  - LZW：457.7 → 461.3 MB/s（+0.78%）
+  - 内存：33878.6 → 34033.8 MB/s（+0.46%）
+  - 差异均在轮次波动内；不声称 HVCI 提速，也不外推到游戏/驱动/开机。
+- HVCI 开启时 WSL2 Ubuntu 仍能启动（`dev`，内核 6.18；有嵌套 VM 警告）。
+- 截图：`sites/windows-homes/src/assets/lab/win11-26h2-hvci-ui.webp`。
+
+### DLL / VC++ 运行库（VM 360，2026-10-28）
+
+- 页面：`windows/fixes/dll-runtime`。
+- 复现：中文 Enterprise LTSC 2024，`26100.1742`；`System32` 与 `SysWOW64` 下的 `vcruntime140.dll` 均不存在。
+- 截图：`sites/windows-homes/src/assets/lab/win11-26100-vcruntime-missing-zh.webp`（修复前）。
+- 说明：截图只记录“缺失”状态；页面表格里的 `14.44.35211.0` 是同一路径在官方 VC++ 2015–2022 x64/x86 安装后的结果。本轮未重新安装，避免把未完成状态写成新证据。
+
+### 首启基线 / first-hour（VM 361，2026-10-28）
+
+- 页面：`windows/start/first-hour`。
+- 截图：Settings → System → About，`Windows 11 Pro`、`26H2`、`OS build 26300.9457`、安装日期 `10/28/2026`。
+- 资产：`sites/windows-homes/src/assets/lab/win11-26h2-about-settings.webp`。
+- 裁剪：只保留 Settings 顶部的 Windows info 区域，去掉右下角未激活水印；不覆盖、不修改系统状态。
+- 说明：这是更新步骤之前的基线；该轮未完成 Windows Update / BitLocker / 备份，页面仍按 E2 只声明安装与驱动部分。
+- 配方：`content/labs/win11-26h2-hvci.md`。
+- 快照：`win26h2-hvci-off`（基线）、`win26h2-hvci-on`（开启并完成测量）。
+
+## 限制
+
+- 这是 **LTSC 2024（26100.1742）**，不是 26H2（26300）。26H2 页面需要单独的 26H2 ISO。
+- 没有 GPU 直通；不能做 FPS/帧时间结论，只能做 UI/配置/兼容性 E2。
+- VM 100 原机未动：保持 `stopped`，内存配置 8196，快照 `yuans` 保留。
+- 两台虚拟机同名用户 `ivmm` 仍存在；日常测试用 `winlab`，不要改 `ivmm`。
+
+## 下一步
+
+1. 用中文机复现 `windows/start/versions` 的 LTSC 章节：`winver`、系统信息、激活状态、语言/版本界面，截图并记 E2。
+2. 用英文机复现 DLL/0xc000007b 页面：安装/检查 VC++ 运行库、位数、`sfc`/`DISM` 输出。
+3. 需要 26H2 页面时，先准备 26H2 ISO，再建第三台或替换英文机；不要在当前 LTSC 上假装 26H2。
+
+## E2 结果（2026-10-28）
+
+### 版本 / LTSC（VM 360）
+
+- Edition `EnterpriseS`，DisplayVersion `24H2`，Build **26100.1742**，x64。
+- TPM 2.0 ready，Secure Boot true。
+- 安装日期 2026-09-01；补丁 KB5043113 / KB5043080 / KB5042098。
+- LicenseStatus 5，宽限期 0：实验 ISO **未激活**，页面已注明。
+- 快照：`base-20261028`（OOBE 完成、winlab/RDP 就绪，含 RAM 状态）。
+
+### DLL / VC++ 运行库（VM 361）
+
+- 全新 LTSC 26100.1742 的 `System32` / `SysWOW64` 均没有 `vcruntime140.dll`、`msvcp140.dll`，只有 CLR 变体。
+- 安装官方 VC++ 2015–2022 x64/x86 redist 后：两处 DLL 均为 **14.44.35211.0**。
+- `DISM /CheckHealth`：No component store corruption detected。
+- `SFC /verifyonly`：**found integrity violations**（CBS.log 有细节，未修复）。
+- 未复现 `0xc000007b` 弹窗、破解 DLL 或位数错配；页面已明确边界。
+- 快照：`base-20261028`（同上）。
+
+### 26H2 Pro（VM 361，2026-10-28 重装）
+
+- ISO：`Windows11_Client_x64_en-us_26300_9457.iso`，9,047,330,816 bytes，SHA-256 `BD4307DF32BC8AF33B39CCECB1174AEB345386630F89A2B86C7A4E36B55EA650`（与公开英文 26H2 哈希匹配）。
+- 安装：26H2 Pro，en-US；系统盘先用 SATA 装（VirtIO SCSI 在安装器里不可见），装完安装 VirtIO 驱动。
+- `msinfo32`：Microsoft Windows 11 Pro，`10.0.26300 Build 26300`；`DisplayVersion=26H2`，`EditionID=Professional`，`UBR=0x24f1`（9457）。
+- UEFI，Secure Boot State **On**；`tpm.msc` 显示 **“The TPM is ready for use.”**（IBM vTPM）。
+- 安装日期 2026-10-28 03:40；IP `192.168.50.105`；计算机名 `WIN11-26H2-EN`。
+- 快照：`win26h2-net-20261028`（agent + RDP 就绪，含 RAM）；`win26h2-base-20261028`（纯桌面）；LTSC 旧状态仍在 `base-20261028`。
+- 后续：`qemu-ga` 运行，`qm agent 361 get-osinfo` 返回 `kernel-release 26300`；RDP 3389 在 guest 监听，局域网工作机可连。`virtio-win-gt-x64.msi` 没有生成 vioser 服务，改用 `pnputil /add-driver F:\vioserial\w11\amd64\vioser.inf /install` 绑定 `PCI\VEN_1AF4&DEV_1003`，重启 qemu-ga 后连通。
+- 计划任务：`WinHomesNet`（SYSTEM / Highest / AtStartup）运行 `C:\ProgramData\WinHomes\winhomes-net.cmd`，`LastTaskResult=0`；任务在 `win26h2-net-20261028` 快照之后创建，回滚后按配方重建。
+- WSL2 实验：`qm set 361 --cpu host` 暴露嵌套虚拟化；加 128GB `sata3`；D: 为 127.9GB ReFS DevDrive；WSL 3.0.3 + Ubuntu 24.04；`ext4.vhdx` 在 `D:\WSL\Ubuntu`。配方见 `content/labs/win11-26h2-wsl2-devdrive.md`。
+- 限制：VM 名已改为 `win11-26h2-en`；未评估激活；25H2/ARM 未测。PVE 宿主直连 guest 3389 被网络策略挡，不是 guest 防火墙问题。

@@ -1,0 +1,90 @@
+---
+title: "Local account vs Microsoft account on Windows 11"
+description: "Choose between a local Windows account and a Microsoft account by recovery, BitLocker, Store, sync and privacy trade-offs, without OOBE bypass scripts."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 local account', 'microsoft account vs local account', 'windows 11 sign in', 'offline account']
+sources:
+  - label: Microsoft — Windows 11 account setup
+    url: https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/local-accounts
+  - label: Microsoft — Microsoft account benefits
+    url: https://account.microsoft.com/account
+  - label: Microsoft — BitLocker recovery
+    url: https://support.microsoft.com/en-us/windows/security/encryption/find-your-bitlocker-recovery-key
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Home / Pro" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+A **Microsoft account** is an identity plus a recovery channel: Store, OneDrive, device encryption key escrow, Find my device and settings sync. A **local account** exists only on that PC: fewer cloud links, but you own every recovery path.
+
+For most home users, the Microsoft account is the safer default because the BitLocker recovery key can be escrowed. For a lab, kiosk, shared machine or offline system, a local account is often the better fit.
+
+<Aside type="caution" title="No OOBE bypass scripts">
+Some guides use registry edits, `ms-cxh` commands or a fake email to force a local account. We do not document those. Edition and build behaviour changes; a bypass may break OOBE, updates or support. Use a supported account flow, or use an edition/management path designed for local or domain accounts.
+</Aside>
+
+## What actually differs
+
+| Area | Microsoft account | Local account |
+|---|---|---|
+| Sign-in | Email/phone + password or passkey | Username + password |
+| Store/apps | Native | Store may still ask for a Microsoft account |
+| OneDrive | Built-in | Can sign in separately |
+| Settings sync | Optional | None |
+| BitLocker recovery key | Can be escrowed to the account | You must save it yourself |
+| Find my device | Available | Not available |
+| Password reset | Online | Local reset/recovery media |
+| Privacy | Identity linked across services | Less cross-service linkage |
+| Best for | Home daily driver | Lab, kiosk, shared, offline |
+
+## The recovery question
+
+This is the decision that matters most:
+
+- If you use a Microsoft account and enable device encryption, **verify that the recovery key is actually visible in your account** before you need it. Do not assume.
+- If you use a local account, save the BitLocker key to a password manager and a second offline place. A local account has no cloud escrow.
+- If the PC is the only place the key exists, you do not have a recovery plan.
+
+## The privacy question
+
+A local account reduces the identity link, not all telemetry. Windows still has diagnostic data, update services and Defender. Do not choose a local account and then disable security updates “for privacy”; that is a different trade.
+
+A Microsoft account does not require you to use OneDrive, Edge sync or a advertising ID. You can sign in and still turn those off. The account is not the same as every optional service.
+
+## Supported ways to get a local account
+
+Availability varies by edition, build and OOBE flow. Supported paths include:
+
+1. **Windows Pro/Enterprise joined to a domain or Entra ID** — the organisation controls identity.
+2. **Add a local user after setup:** Settings → Accounts → Other users → Add account → “I don’t have this person’s sign-in information” → “Add a user without a Microsoft account” (where the edition exposes it).
+3. **Windows Enterprise/Education with local account policy** — managed organisations can configure this.
+
+Windows 11 Home may require a Microsoft account and internet during OOBE in some builds. If that is your edition, plan for it instead of fighting OOBE.
+
+## Recommendations
+
+- **Home daily driver:** Microsoft account, with BitLocker key escrow verified; turn off sync features you do not want.
+- **Lab/test VM:** local account, snapshot, no personal cloud account.
+- **Shared/kiosk:** local standard user, no admin, no personal account.
+- **Work PC:** Entra ID/domain, not a personal Microsoft account.
+- **Offline/air-gapped:** local account and a written recovery-key procedure.
+
+## Lab note
+
+Our PVE Windows VMs use a local `winlab` administrator created by an answer file. That is a lab convenience, not a recommendation for a home PC. The lab does not test Microsoft-account OOBE or device-encryption escrow.
+
+<PageSources />

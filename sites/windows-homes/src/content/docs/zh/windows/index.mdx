@@ -1,0 +1,90 @@
+---
+title: Windows 桌面
+description: 按任务组织 Windows 11 26H2、25H2、LTSC 与 ARM64：安装、测量、开发、故障。
+---
+
+<div class="wh-home wh-hub">
+
+<p class="area-lede">先选对版本，再干净安装；先测量，再调优；始终留一条回滚路。每篇都写明适用的 build。</p>
+
+<p class="wh-hub-meta"><span>8 篇指南</span> · Windows 11 26H2 / LTSC 2024 / Arm64 · E1 文档 + E2 实验室</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">按任务选择</p>
+    <h2>你今天要做什么？</h2>
+    <p>先选任务，不按章节。类型标签会说明这是决策、清单、配置，还是实测调优。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/windows/start/versions/">
+      <span class="wh-type">概念</span>
+      <h3>选版本</h3>
+      <p>26H2、25H2、LTSC 2024、Arm64：支持周期、硬件与取舍。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/install/clean/">
+      <span class="wh-type">任务</span>
+      <h3>26H2 干净安装</h3>
+      <p>官方介质、UEFI、TPM 2.0、分区，以及装完后的核对。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/start/first-hour/">
+      <span class="wh-type">清单</span>
+      <h3>新机开荒</h3>
+      <p>更新、驱动、浏览器、隐私与备份，先于任何工具链。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/dev/wsl2/">
+      <span class="wh-type">配置</span>
+      <h3>WSL2 装到 Dev Drive</h3>
+      <p>Ubuntu 放 D:，ReFS 的限制写在前面，不藏。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/gaming/measure/">
+      <span class="wh-type">方法</span>
+      <h3>测量游戏性能</h3>
+      <p>先看帧时间和 1% low；一次只改一个变量。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/gaming/memory-integrity/">
+      <span class="wh-type">实测调优</span>
+      <h3>内存完整性 / VBS</h3>
+      <p>HVCI 开关各 3 轮；CPU 差异落在噪声内。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/fixes/dll-runtime/">
+      <span class="wh-type">排障</span>
+      <h3>修 DLL 与 0xc000007b</h3>
+      <p>找运行库、查位数、修组件存储——不要下载野 DLL。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/platform/arm64/">
+      <span class="wh-type">平台</span>
+      <h3>Windows on Arm</h3>
+      <p>Arm64 原生与 Prism、26H1/26H2 分流、驱动阻塞点。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section wh-path">
+  <div class="wh-section-head">
+    <p class="wh-kicker">如果你是新手</p>
+    <h2>选版本 → 安装 → 首次启动</h2>
+    <p>不要从“优化”开始。三页得到一台受支持的 PC，再回来选任务。</p>
+  </div>
+  <ol class="wh-steps">
+    <li><span class="wh-num">01</span><div><h3>选</h3><p>把版本、支持周期和硬件对上。</p><a href="/zh/windows/start/versions/">比较版本 →</a></div></li>
+    <li><span class="wh-num">02</span><div><h3>装</h3><p>官方介质、UEFI、TPM 2.0，以及能解释清楚的分区。</p><a href="/zh/windows/install/clean/">干净安装 →</a></div></li>
+    <li><span class="wh-num">03</span><div><h3>验</h3><p>在 guest 里读 build、固件和 TPM 状态。</p><a href="/zh/windows/start/first-hour/">新机 10 分钟 →</a></div></li>
+    <li><span class="wh-num">04</span><div><h3>深入</h3><p>按开发、测量或排障任务继续。</p><a href="/zh/windows/">回到任务列表 →</a></div></li>
+  </ol>
+</section>
+
+<section class="wh-trust">
+  <div><span class="wh-trust-icon">01</span><h3>写清 build</h3><p>26H2 就是 26300；每页写明适用 build 和版本。</p></div>
+  <div><span class="wh-trust-icon">02</span><h3>证据分级</h3><p>E1 官方文档，E2 实验室复现，E3 物理机。</p></div>
+  <div><span class="wh-trust-icon">03</span><h3>带回滚</h3><p>快照、还原点或反向命令。没有页面藏起回头路。</p></div>
+</section>
+
+</div>

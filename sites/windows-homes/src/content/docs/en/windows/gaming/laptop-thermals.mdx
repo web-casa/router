@@ -1,0 +1,85 @@
+---
+title: "Gaming laptop power and thermals: measure before you “optimise”"
+description: "Read GPU TGP, CPU package power, temperatures and clocks, identify real throttling, and avoid unsafe undervolt/BIOS advice."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['gaming laptop throttling', 'laptop thermal throttling', 'gpu tgp', 'laptop undervolt']
+sources:
+  - label: Intel — Performance maximizer / power
+    url: https://www.intel.com/content/www/us/en/gaming/resources/gaming-performance.html
+  - label: NVIDIA — Laptop GPU technology
+    url: https://www.nvidia.com/en-us/geforce/laptops/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+A gaming laptop is a **power and cooling** system, not just a GPU. Before changing anything, record:
+
+- GPU **TGP** and actual board power;
+- CPU package power and temperature;
+- GPU temperature, hotspot and clock;
+- fan mode/performance profile;
+- ambient temperature;
+- frame time and 1% low in one repeatable scene.
+
+If the GPU is at its power limit and temperatures are high, a software “optimisation” will not create watts. Cleaning the cooling path or lowering settings may.
+
+## The numbers that matter
+
+| Metric | Why | Tool |
+|---|---|---|
+| GPU board power | Shows whether the GPU is power-limited | HWiNFO64 / vendor overlay |
+| GPU temperature/hotspot | Thermal throttling | HWiNFO64 |
+| CPU package power | Shows PL1/PL2 behaviour | HWiNFO64 |
+| Effective clock | Detects downclocking | HWiNFO64 |
+| Frame time / 1% low | Actual smoothness | CapFrameX / PresentMon |
+| Fan RPM/noise | Cooling vs comfort | Vendor utility |
+| Battery report | Health/usage | `powercfg /batteryreport` |
+
+## A measurement session
+
+1. Plug in the laptop and select the vendor’s performance mode.
+2. Set a fixed resolution/preset and a repeatable scene.
+3. Run 10–15 minutes; discard the first minute (warm-up).
+4. Record averages and the last 5 minutes separately.
+5. Repeat in “balanced” mode.
+6. Compare frame time and power, not only temperature.
+
+If performance drops over time while temperature rises, that is thermal throttling. If power stays at the limit and temperature is stable, that is power limiting, not thermal.
+
+## What actually helps
+
+- Clean the fans/vents; dust is a real bottleneck.
+- Raise the rear of the laptop for airflow; a stand can help, but it is not magic.
+- Use the vendor performance mode when plugged in; balanced on battery.
+- Lower game settings or cap FPS to reduce heat/noise.
+- Undervolting **only** with vendor-supported tools and stability testing; it can crash or corrupt data if done blindly.
+- Repasting is a hardware modification; it can void warranty and is easy to get wrong.
+
+## What not to do
+
+- Do not flash a modified vBIOS or use “unlock” tools from forums.
+- Do not disable thermal protection.
+- Do not judge cooling by one 30-second run.
+- Do not compare a 140W laptop GPU with a 60W one by model name.
+- Do not use a cooling pad as a substitute for a clogged heatsink.
+
+<Aside type="caution" title="Undervolting is not free">
+A stable undervolt can reduce temperatures; an unstable one causes crashes, WHEA errors or corrupted saves. Test with a stress workload and keep a stock profile to revert.
+</Aside>
+
+<PageSources />

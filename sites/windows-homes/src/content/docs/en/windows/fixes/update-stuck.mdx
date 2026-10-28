@@ -1,0 +1,103 @@
+---
+title: "Windows Update stuck or rolling back: read the logs before deleting folders"
+description: "Diagnose Windows 11 26H2 update failures with update history, WindowsUpdate.log, CBS/DISM logs and the common 0x800… codes, without destructive folder deletion."
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows update stuck', 'windows update failed', '0x800f081f', 'windows update rollback']
+sources:
+  - label: Microsoft — Windows Update logs
+    url: https://learn.microsoft.com/en-us/windows/deployment/update/windows-update-logs
+  - label: Microsoft — Windows Update troubleshooting
+    url: https://support.microsoft.com/en-us/windows/windows-update-troubleshooter-19bc41ca-ad72-ae67-af3c-89ce169755dd
+  - label: Microsoft — DISM /RestoreHealth
+    url: https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/dism-operating-system-package-servicing-command-line-options
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+Do not start by deleting `SoftwareDistribution` and `catroot2`. First identify **which update**, **which stage** and **which error code** failed.
+
+A stuck update is usually one of:
+
+- a download/cache problem;
+- a servicing-stack/component-store problem;
+- a driver/firmware conflict;
+- not enough free disk space;
+- a policy/WSUS/Intune conflict.
+
+The logs tell you which.
+
+## 1. Record the state
+
+```powershell
+winver
+Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 10
+Get-WinEvent -LogName System -MaxEvents 100 |
+  Where-Object ProviderName -match 'WindowsUpdate|Servicing'
+```
+
+Also check **Settings → Windows Update → Update history** for the failed KB and error code.
+
+## 2. Read the right logs
+
+| Log | What it answers |
+|---|---|
+| Windows Update history | Which KB/error code |
+| `%windir%\Logs\WindowsUpdate` | Download/install orchestration |
+| `CBS.log` | Component servicing failures |
+| `DISM.log` | Image servicing operations |
+| Event Viewer → System | Reboots, service crashes, disk errors |
+| `Get-WindowsUpdateLog` | Merges ETW into a readable log |
+
+`Get-WindowsUpdateLog` writes to the desktop by default; it can take a minute. Read the tail and search for the failed KB/error code.
+
+## 3. Common patterns
+
+| Symptom | Likely area | First move |
+|---|---|---|
+| 0x800f081f | Component store/source missing | DISM `/RestoreHealth` with a source |
+| 0x80070070 | Disk space | Free space, then retry |
+| 0x80070643 | Installer/.NET/servicing | Check the specific KB notes |
+| 0x8024xxxx | Download/WSUS/network | Check proxy/WSUS/policy |
+| Reboot loop after update | Driver/firmware or incomplete servicing | WinRE, uninstall latest update |
+| Stuck at “Downloading 0%” | Network/cache | Check proxy/DNS first |
+
+Do not treat one code as one universal fix. The same code can have different causes on different builds.
+
+## 4. Safe repair order
+
+1. Free at least 20–30GB on C:.
+2. Reboot, retry once.
+3. Run the Windows Update troubleshooter.
+4. `DISM /Online /Cleanup-Image /CheckHealth`, then `/ScanHealth`, then `/RestoreHealth` if needed.
+5. `sfc /scannow` after DISM.
+6. Retry the update.
+7. Only then reset the update cache.
+
+<Aside type="caution" title="Cache reset is not the first step">
+Stopping `wuauserv`/`bits` and renaming `SoftwareDistribution` can fix a corrupt download, but it also removes update history/cache and can hide the real error. Record the error code first. Do not delete `catroot2` on a whim.
+</Aside>
+
+## 5. If it rolls back every time
+
+- Note the exact KB and whether it is a cumulative, .NET or driver update.
+- Check the KB’s known-issues section.
+- Remove third-party AV/anti-cheat temporarily only if the vendor documents a conflict.
+- Check free space and file-system health (`chkdsk /scan`).
+- If the machine cannot boot, use WinRE → Uninstall Updates / System Restore.
+
+<PageSources />

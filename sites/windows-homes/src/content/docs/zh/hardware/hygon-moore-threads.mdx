@@ -1,0 +1,75 @@
+---
+title: "海光与摩尔线程在 Windows 上：先讲支持边界，不编跑分"
+description: "Tier B 厂商指南：海光 CPU 与摩尔线程 GPU 在 Windows 11 上的官方驱动入口、平台限制，以及为什么没有实测就不发分数。"
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['海光 windows', '摩尔线程 windows', 'hygon windows', 'moore threads 驱动']
+sources:
+  - label: 海光 — 官网
+    url: https://www.hygon.cn/
+  - label: 摩尔线程 — 官网
+    url: https://www.mthreads.com/
+  - label: Microsoft — Windows 11 支持的处理器
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/supported/windows-11-26h1-supported-processors
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="厂商边界（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+**海光**（x86 CPU）和**摩尔线程**（GPU）在本站是 **Tier B**：记录官方支持边界和驱动入口，但没有硬件上 bench 就不发性能分数。
+
+两者都不是“随便装个 Windows 11 消费机”的默认推荐。支持取决于 OEM 整机、固件、驱动包和具体 Windows build。
+
+## 海光
+
+- 海光面向 OEM 服务器/工作站设计 x86-64 处理器。
+- Windows 支持是 **OEM/整机特定**的。CPU 是 x86-64，不代表它在 Microsoft 的 Windows 11 支持处理器列表里。
+- 芯片组、网卡、存储、BMC 驱动来自服务器/主板厂商，不是通用 Windows Update 包。
+- 服务器角色/驱动可能面向 Windows Server，不是 Windows 11 Pro。
+
+**不要**假设桌面 Windows 11 ISO 能在海光平台上安装并受支持。先查 OEM 的 OS 支持矩阵。
+
+## 摩尔线程
+
+- 摩尔线程（MTT）生产独立 GPU（如 MTT S 系列），Windows 驱动由厂商提供。
+- 驱动可用性和游戏兼容性随型号/分支变化；到官方下载页查你的具体卡。
+- 有 Windows 驱动不等于每个 DX11/DX12 游戏都验证过。兼容性要按游戏问。
+- 本页不做性能结论。实验室没有 MTT 硬件。
+
+## 我们会发布什么
+
+| 证据 | 支持什么 |
+|---|---|
+| 厂商驱动页 | 某型号/OS 有驱动 |
+| OEM 支持矩阵 | 整机销售时支持 Windows |
+| 我们的实验室安装 | E2：能启动、驱动能加载 |
+| 实测负载 | M-V/M-P：相对性能，带方法 |
+
+没有后两项，页面就停在**支持边界**。
+
+## 购买检查表
+
+1. OEM 是否明确支持 Windows 11（不只是 Linux/Server）？
+2. 具体型号和 build 有 Windows 驱动吗？
+3. 你要的应用/游戏验证过吗？
+4. 有退货窗口和支持联系人吗？
+5. 固件/驱动更新是否要过厂商账号迷宫？
+
+<Aside type="caution" title="没有“Tier B”跑分表">
+没有测过的硬件，我们不会编 FPS 或 SPEC 数字。Tier B 是“不同的支持/证据边界”，不是“差”。
+</Aside>
+
+<PageSources />

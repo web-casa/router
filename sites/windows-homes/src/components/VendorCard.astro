@@ -1,0 +1,46 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  vendor: string;
+  tier: 'A' | 'B';
+  officialSupport: boolean;
+  driver?: string;
+  note?: string;
+  href?: string;
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const t = pick(locale, {
+  en: {
+    tier: 'Tier',
+    support: 'Official support',
+    yes: 'Yes',
+    no: 'No',
+    driver: 'Driver',
+    open: 'Open vendor page',
+  },
+  zh: {
+    tier: '层级',
+    support: '官方支持',
+    yes: '是',
+    no: '否',
+    driver: '驱动',
+    open: '打开厂商页',
+  },
+});
+const { vendor, tier, officialSupport, driver, note, href } = Astro.props;
+---
+
+<article class="vendor-card">
+  <header>
+    <h3>{vendor}</h3>
+    <span class:list={['tier-badge', `tier-${tier.toLowerCase()}`]}>{t.tier} {tier}</span>
+  </header>
+  <dl>
+    <div><dt>{t.support}</dt><dd class:list={{ yes: officialSupport, no: !officialSupport }}>{officialSupport ? t.yes : t.no}</dd></div>
+    {driver && <div><dt>{t.driver}</dt><dd class="mono">{driver}</dd></div>}
+  </dl>
+  {note && <p>{note}</p>}
+  {href && <a class="vendor-link" href={href} rel="noopener noreferrer">{t.open} →</a>}
+</article>

@@ -1,0 +1,218 @@
+---
+title: "Windows.Homes — Windows 11 与 Windows Server，按任务查"
+description: "按眼前任务组织的 Windows 11 与 Windows Server 文档：安装、开荒、开发、测量、排障。写清版本、实验室证据和回滚路径。"
+template: splash
+---
+
+import { Image } from 'astro:assets';
+import cleanShot from '../../../assets/lab/win11-26h2-msinfo32.webp';
+import wslShot from '../../../assets/lab/win11-26h2-wsl2-devdrive.webp';
+import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
+
+<div class="wh-home wh-home-splash">
+
+<section class="wh-hero">
+  <div class="wh-hero-copy">
+    <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2 · build 26300.9457</p>
+    <h1>Windows 11 与 Windows Server，<span>少一点猜测。</span></h1>
+    <p class="wh-lede">先把系统装干净，再测量，最后才调优；每一步都留回头路。每篇都写明适用 build、证据等级，以及怎么撤销。</p>
+    <div class="wh-actions">
+      <a class="wh-btn wh-btn-primary" href="/zh/windows/start/versions/">从 Windows 开始 <span aria-hidden="true">→</span></a>
+      <a class="wh-btn" href="/zh/server/">Windows Server</a>
+      <a class="wh-btn wh-btn-quiet" href="/zh/hardware/">硬件专区</a>
+    </div>
+    <p class="wh-micro">E1 官方文档 · E2 实验室复现 · 不做 ISO 镜像、激活工具或 DLL 下载。</p>
+  </div>
+
+  <div class="wh-hero-visual" aria-label="Windows 11 26H2 实验室输出示例">
+    <div class="wh-window">
+      <div class="wh-window-bar">
+        <span class="wh-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <code>Windows PowerShell — VM 361</code>
+        <span class="wh-chip">E2</span>
+      </div>
+      <pre class="wh-term">{`PS> winver
+Windows 11 Pro 26H2  ·  26300.9457
+
+PS> wsl -l -v
+  NAME      STATE     VERSION
+* Ubuntu    Stopped   2
+
+PS> $dg.SecurityServicesRunning
+{2}  # HVCI 正在运行`}</pre>
+    </div>
+    <div class="wh-float">
+      <span>VM 361</span>
+      <strong>真实实验室输出</strong>
+      <small>UEFI · Secure Boot · TPM 2.0</small>
+    </div>
+  </div>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">从任务开始</p>
+    <h2>你想做什么？</h2>
+    <p>按事情选，不按章节选。每条路径都从决策开始，以可验证的结果结束。</p>
+  </div>
+  <div class="wh-use-grid">
+    <a class="wh-use" href="/zh/windows/install/clean/">
+      <span class="wh-type">任务</span>
+      <h3>干净安装 Windows</h3>
+      <p>官方 26H2 介质、UEFI、TPM 2.0，以及安装器自己的分区布局。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/start/first-hour/">
+      <span class="wh-type">清单</span>
+      <h3>新机开荒</h3>
+      <p>更新、驱动、浏览器、隐私和备份——最重要的头十分钟。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/dev/wsl2/">
+      <span class="wh-type">配置</span>
+      <h3>在 Windows 上开发</h3>
+      <p>WSL2 和 Ubuntu 装到 D: Dev Drive，并把 ReFS 的限制写在前面。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/gaming/measure/">
+      <span class="wh-type">方法</span>
+      <h3>测量游戏性能</h3>
+      <p>先看帧时间和 1% low；每次只改一个变量，并留下记录。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/windows/fixes/dll-runtime/">
+      <span class="wh-type">排障</span>
+      <h3>修 DLL 报错</h3>
+      <p>确认缺失的运行库、位数和组件存储——不要下载来历不明的 DLL。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/">
+      <span class="wh-type">运维</span>
+      <h3>运行 Windows Server</h3>
+      <p>版本、许可、PVE 安装，以及可重建 homelab 的最小角色。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section wh-path">
+  <div class="wh-section-head">
+    <p class="wh-kicker">如果你是新手</p>
+    <h2>四步，得到一台可信的 PC</h2>
+    <p>不要从“优化”开始。先选版本、装系统、完成首次启动。</p>
+  </div>
+  <ol class="wh-steps">
+    <li>
+      <span class="wh-num">01</span>
+      <div>
+        <h3>选版本</h3>
+        <p>26H2、25H2、LTSC 还是 Arm：按支持周期和硬件选，不按跑分截图选。</p>
+        <a href="/zh/windows/start/versions/">比较版本 →</a>
+      </div>
+    </li>
+    <li>
+      <span class="wh-num">02</span>
+      <div>
+        <h3>干净安装</h3>
+        <p>官方介质、UEFI、TPM 2.0，以及一套你能解释清楚的分区。</p>
+        <a href="/zh/windows/install/clean/">安装指南 →</a>
+      </div>
+    </li>
+    <li>
+      <span class="wh-num">03</span>
+      <div>
+        <h3>完成首次启动</h3>
+        <p>驱动、更新、RDP、加密和备份，先于任何工具链。</p>
+        <a href="/zh/windows/start/first-hour/">新机开荒 10 分钟 →</a>
+      </div>
+    </li>
+    <li>
+      <span class="wh-num">04</span>
+      <div>
+        <h3>按任务深入</h3>
+        <p>开发、测量、排障，或转向 Windows Server。</p>
+        <a href="/zh/windows/">浏览 Windows →</a>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">实验室内部</p>
+    <h2>截图，不是素材图。</h2>
+    <p>每个 E2 页面都来自复现过的 VM。这些就是指南背后的真实截图。</p>
+  </div>
+  <div class="wh-evidence-grid">
+    <a class="wh-evidence" href="/zh/windows/install/clean/">
+      <div class="wh-evidence-shot">
+        <Image src={cleanShot} alt="Windows 11 Pro 26H2 的 msinfo32，显示 build 26300、UEFI 和 Secure Boot On。" loading="eager" />
+      </div>
+      <div class="wh-evidence-body">
+        <span class="wh-type">E2 · 干净安装</span>
+        <h3>Windows 11 Pro 26H2，build 26300.9457</h3>
+        <p>UEFI、Secure Boot On、TPM 2.0 ready——在 guest 里读出来的，不是照着 VM 配置猜的。</p>
+      </div>
+    </a>
+    <a class="wh-evidence" href="/zh/windows/dev/wsl2/">
+      <div class="wh-evidence-shot">
+        <Image src={wslShot} alt="PowerShell 显示 D: 是 ReFS Dev Drive、WSL 3.0.3、Ubuntu 24.04，VHDX 位于 D:。" loading="eager" />
+      </div>
+      <div class="wh-evidence-body">
+        <span class="wh-type">E2 · 开发环境</span>
+        <h3>WSL2 + Ubuntu 装到 D: Dev Drive</h3>
+        <p>WSL 3.0.3、Ubuntu 24.04，ext4 VHDX 在 D:——ReFS 的性能限制明确写出来，不藏。</p>
+      </div>
+    </a>
+    <a class="wh-evidence" href="/zh/windows/gaming/memory-integrity/">
+      <div class="wh-evidence-shot">
+        <Image src={hvciShot} alt="Windows 安全中心内核隔离页面，显示内存完整性为开。" loading="eager" />
+      </div>
+      <div class="wh-evidence-body">
+        <span class="wh-type">E2 · 实测</span>
+        <h3>内存完整性：开、关、测</h3>
+        <p>每种状态 3 轮。CPU/内存差异落在噪声内；页面就写这个结论。</p>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section wh-cats">
+  <div class="wh-section-head">
+    <p class="wh-kicker">浏览文档库</p>
+    <h2>八种入口</h2>
+    <p>不要无尽侧边栏。先选分类，再选和任务匹配的页面。</p>
+  </div>
+  <div class="wh-cat-grid">
+    <a class="wh-cat" href="/zh/windows/start/versions/"><span class="wh-cat-num">01</span><strong>从这里开始</strong><small>版本、安装、首次启动</small></a>
+    <a class="wh-cat" href="/zh/windows/install/clean/"><span class="wh-cat-num">02</span><strong>安装与升级</strong><small>介质、UEFI、TPM、分区</small></a>
+    <a class="wh-cat" href="/zh/windows/dev/wsl2/"><span class="wh-cat-num">03</span><strong>开发</strong><small>WSL2、Dev Drive、工具链</small></a>
+    <a class="wh-cat" href="/zh/windows/gaming/measure/"><span class="wh-cat-num">04</span><strong>游戏与性能</strong><small>帧时间、1% low、HVCI</small></a>
+    <a class="wh-cat" href="/zh/windows/fixes/dll-runtime/"><span class="wh-cat-num">05</span><strong>故障排查</strong><small>DLL、运行库、0xc000007b</small></a>
+    <a class="wh-cat" href="/zh/windows/platform/arm64/"><span class="wh-cat-num">06</span><strong>Windows on Arm</strong><small>Prism、驱动、26H1/26H2</small></a>
+    <a class="wh-cat" href="/zh/server/"><span class="wh-cat-num">07</span><strong>Windows Server</strong><small>版本、许可、角色</small></a>
+    <a class="wh-cat" href="/zh/hardware/"><span class="wh-cat-num">08</span><strong>硬件专区</strong><small>NVIDIA、AMD、Intel、海光</small></a>
+  </div>
+</section>
+
+<section class="wh-trust">
+  <div>
+    <span class="wh-trust-icon">01</span>
+    <h3>写清 build</h3>
+    <p>每页都写明适用的 Windows build 和版本。26H2 就是 26300，不是笼统的“Windows 11”。</p>
+  </div>
+  <div>
+    <span class="wh-trust-icon">02</span>
+    <h3>证据分级</h3>
+    <p>E1 是官方文档，E2 是实验室复现，E3 是物理机。三者不混写。</p>
+  </div>
+  <div>
+    <span class="wh-trust-icon">03</span>
+    <h3>带回滚</h3>
+    <p>快照、还原点或反向命令。给不出回头路的页面，会明确写出来。</p>
+  </div>
+</section>
+
+<p class="wh-footnote">Windows.Homes 是独立文档站，与 Microsoft 无隶属关系；不做 ISO 镜像、激活工具或 DLL 下载。</p>
+
+</div>

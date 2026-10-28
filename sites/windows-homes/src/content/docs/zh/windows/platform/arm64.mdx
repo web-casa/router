@@ -1,0 +1,228 @@
+---
+title: "Windows on Arm 2026：Arm64、Prism、26H1 与 26H2"
+description: "Windows on Arm 是什么，Arm64 原生与 Prism 模拟有什么区别，26H1 和 26H2 为什么是两条分支，以及怎么判断你的软件和游戏到底能不能跑。"
+pageType: platform
+tested: false
+testedBuilds: []
+edition: 'Arm64（骁龙 X / X2、NVIDIA RTX Spark）'
+arch: arm64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+riskLevel: R0
+track: stable
+aliases: ['windows on arm', 'windows arm64', 'arm64 windows', '骁龙 x 笔记本', 'prism 模拟', 'windows 11 arm', 'arm 笔记本']
+sources:
+  - label: Microsoft Tech Community — Windows 11 26H1 说明
+    url: https://techcommunity.microsoft.com/blog/windows-itpro-blog/what-to-know-about-windows-11-version-26h1/4491941
+  - label: Microsoft Learn — Windows 11 26H2 新功能
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/whats-new-windows-11-version-26h2
+  - label: Microsoft Learn — Arm64EC
+    url: https://learn.microsoft.com/zh-cn/windows/arm/arm64ec
+  - label: Microsoft Learn — Windows 11 Arm ISO
+    url: https://learn.microsoft.com/zh-cn/windows/arm/iso
+  - label: Microsoft Learn — 调整 Arm 上的模拟设置
+    url: https://learn.microsoft.com/zh-cn/windows/arm/apps-on-arm-program-compat-troubleshooter
+  - label: OnArm.net — Windows on Arm 兼容性数据库
+    url: https://onarm.net/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26H1 / 26H2" edition="Arm64" arch="arm64" support="研究（E1；无 Arm 设备）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 先说结论
+
+Windows on Arm 是**为 Arm64 编译的完整 Windows 11**，不是移动系统，也不是“Windows 精简版”。桌面、浏览器、Microsoft Store 都是同一套。决定它适不适合你的，不是“Arm 快不快”，而是 **“我的具体软件能不能跑，它需不需要内核驱动？”**
+
+三件事能解释绝大多数意外：
+
+1. **Arm64 原生 vs Prism 模拟。** 大多数软件能跑，一部分靠翻译跑，少数完全跑不了。
+2. **驱动只认原生。** Prism 模拟的是用户态代码，不是内核驱动。VPN、终端安全、打印机和一些游戏反作弊，通常卡在这里。
+3. **26H1 和 26H2 是两条分支。** 26H1 是给新 Arm 设备的芯片使能版本；26H2 是 24H2/25H2 存量设备的年度更新。
+
+<Aside type="note" title="实验室没有 Arm 硬件">
+这篇是 **E1**：微软文档 + OnArm.net 兼容性数据库。实验室只有 x64 PVE 虚拟机，没有骁龙或 RTX Spark 设备，所以这里没有 E2 性能、续航或安装实测。把它当购买与兼容性指南，不要当跑分。
+</Aside>
+
+## 到底哪里不一样
+
+| 层 | x64 PC | Windows on Arm |
+|---|---|---|
+| CPU 指令集 | x86-64 | Arm64 |
+| Windows 构建 | x64 Windows 11 | Arm64 Windows 11 |
+| 原生软件 | x64 | Arm64 |
+| 旧 x86/x64 软件 | 直接跑 | 通过 **Prism** 模拟 |
+| 内核驱动 | x86/x64 驱动 | **只能用 Arm64 驱动** |
+| 固件 | UEFI + TPM 2.0 | UEFI + TPM 2.0（设备相关） |
+
+“Arm64”是 64 位 Arm 架构。Windows 桌面、Store、Win32 API 和管理栈基本一致；不同的是底层机器码。所以 Arm 笔记本可以前一分钟像正常 Windows，下一分钟变成一个兼容性项目。
+
+## 原生、模拟，还是被挡住
+
+| 类别 | 含义 | 体验 |
+|---|---|---|
+| **Arm64 原生** | 软件有 Arm 编译版本 | 性能与续航最好；没有翻译预热 |
+| **Prism 模拟** | x86/x64 版本在运行时翻译 | 办公、聊天、短时工具通常够用；持续负载代价更高 |
+| **ARM64EC 混合** | 同一进程里 Arm64 核心 + x64 兼容部分 | 厂商迁移期的常见形态；任务管理器显示 “ARM64 (x64 compatible)” |
+| **无法运行** | 内核驱动、内核反作弊或不支持的依赖 | 没有模拟技巧能修；换软件或换机器 |
+
+Prism 是**用户态**模拟，不能把 x86 内核驱动加载进 Arm 内核。这一条规则解释了大多数“软件装上了，但 VPN/反作弊/打印机工具不工作”的情况。
+
+## 26H1 vs 26H2：不要把数字当“更新”
+
+微软把 2026 年的发布拆成了两条。它们不是同一条升级路上的两个版本。
+
+| | Windows 11 26H1 | Windows 11 26H2 |
+|---|---|---|
+| 是什么 | 面向新 Arm 设备的芯片使能版本 | 面向存量 PC 的年度功能更新 |
+| 谁拿到 | 部分新 Arm 设备；首发为骁龙 X2 | 24H2 / 25H2 设备，包括老款骁龙 X Elite |
+| 怎么来 | 预装在新硬件上 | 小型 enablement package，通常一次重启 |
+| 升级路径 | 不能就地升到 26H2；微软称未来版本会提供路径 | 正常年度更新路径 |
+| 兼容模型 | 同样的 Arm64 原生 + Prism | 同样的 Arm64 原生 + Prism |
+| 选它的理由 | 你买的就是预装它的设备 | 你在更新现有的 Arm PC |
+
+微软 26H1 原文说得很清楚：26H1 **不是** 25H2 的功能更新，**不**作为 24H2/25H2 的就地升级提供；运行 26H1 的设备**不能升级到 2026 年下半年的下一个年度功能更新**，因为它基于不同的 Windows 内核；这些设备会在未来 Windows 版本获得升级路径。这是平台分支，不是质量排名。
+
+所以：
+
+- **不要因为“26H2 更新”就避开 26H1 设备。** 看设备支持路径和你的软件清单。
+- **不要指望 26H1 笔记本升到 26H2。** 它会继续收到每月的安全、质量和功能更新。
+- **不要把 26H2 叫“Arm 版”。** 在 Arm 硬件上，两条分支都是 Arm64。
+
+## 驱动是硬边界
+
+购买前按顺序检查：
+
+1. **VPN 客户端**——企业 VPN 是经典陷阱。它装内核驱动，必须有 Arm64 版本。
+2. **终端安全 / 杀毒**——Windows Defender 是原生的；公司指定的第三方 Agent 未必。
+3. **打印机、扫描仪、音频接口、加密狗**——标准打印常能走 Windows 内置栈；厂商工具和特殊外设要 Arm64 驱动。
+4. **带内核反作弊的游戏**——Easy Anti-Cheat 和 BattlEye 有 Arm64 客户端，但每个游戏要单独启用；内核反作弊是必须逐款确认的阻塞点。
+5. **你那个“奇怪的小工具”**——银行安全插件、计时器、公司老 ERP 客户端。这才是在退货窗口内要测的东西。
+
+Windows Update 能补一部分驱动，但不是保证。如果厂商只有 x86 驱动，这个设备在 Arm 上就是不受支持，软件模拟得再好也没用。
+
+## 游戏：先看反作弊，不只看帧率
+
+模拟游戏能跑，但竞技游戏是另一个问题。一条记录至少要看：
+
+- 游戏能不能启动；
+- 是 Arm64 原生，还是 Prism 下的 x86/x64；
+- 它的反作弊有没有为该游戏启用 Arm64 客户端；
+- 最近一次验证是什么时候。
+
+“某款单机游戏在 Arm 上能跑”的视频，不能推导到内核反作弊的射击游戏。买之前查具体游戏和反作弊状态。
+
+## 开发与创作
+
+原生版本在持续负载下最重要：大项目编译、视频编码、3D 渲染、本地 AI。很多开发工具有 Arm64 版本，但长尾是真实存在的：
+
+- **原生**：主流编辑器、Git、运行时和不少 CLI 工具。
+- **模拟**：老工具链、厂商 SDK、仅 x64 的插件。
+- **被挡住**：装内核驱动、虚拟化组件或硬件加密狗驱动的工具。
+
+如果你的工作流依赖特定 VM 栈、GPU 计算栈或音频插件，先验证那个确切版本。“应用能跑”不等于“应用里的插件能跑”。
+
+## 购买清单
+
+| 检查项 | 为什么重要 |
+|---|---|
+| 按确切名称列出必用软件 | “大多数软件能跑”不是你的软件的兼容性结论 |
+| VPN 与安全 Agent | 驱动型，最常见的硬阻塞 |
+| 打印机/扫描仪/音频接口 | 基础打印能用，不代表厂商工具能用 |
+| 游戏与反作弊 | 逐游戏启用，不是平台级“是” |
+| 开发工具链与 VM 栈 | 模拟适合短时工具，持续负载会难受 |
+| 内存与 SSD | 很多 Arm 笔记本内存焊死；按未来需求买 |
+| 屏幕、键盘、接口 | 后期基本不能升级 |
+| 退货窗口 | 唯一可靠的测试是你的软件跑在真机上 |
+
+NPU TOPS 和 “Copilot+ PC” 标签**不是**兼容性保证。它们描述 AI 加速，不决定你的 VPN 客户端或打印机驱动是否存在。
+
+## 安装 Windows on Arm
+
+用 **Arm64 ISO**，不是 x64 ISO。微软提供 Windows 11 Arm ISO，用于虚拟机、系统内安装和可启动介质。实际要注意：
+
+- 很多 Arm 笔记本自带恢复镜像；优先走 OEM 恢复。
+- 干净安装需要 Arm64 存储、网络和输入驱动；安装器看不到磁盘时，加载 OEM 驱动。
+- 普通 x64 PC 不能原生启动 Arm64 镜像。Arm 虚拟机需要 Arm 宿主机或模拟环境，不在本篇范围。
+- 不要把 x64 的[干净安装指南](/zh/windows/install/clean/)直接套到 Arm 设备上。分区概念相似，介质和驱动不同。
+
+## 怎么查一个具体软件
+
+最快的路径是兼容性数据库，不是论坛帖子。在 Windows 本机上，任务管理器能告诉你正在运行的软件是什么架构：
+
+1. **Ctrl + Shift + Esc** → **详细信息**。
+2. 右键列头 → **选择列** → 勾选 **架构**。
+3. 看 **ARM64**、**x64**、**x86** 或 **ARM64 (x64 compatible)**。
+
+这只能说明“现在在跑什么”，不能说明“另一个软件买之前能不能跑”。后者用下面的逐条数据库。
+
+## OnArm.net：逐条回答“能不能跑”
+
+[OnArm.net](https://onarm.net/) 是一个独立的 Windows on Arm 兼容性数据库。它的 About 页只回答一个问题：**这款 Windows 软件或游戏，在 Arm 电脑上能不能跑？** 它不是微软，也不是本站实验室数据；我们把它作为逐条查询的第三方参考。
+
+截至 2026-10-28，它公开的数字是：
+
+| OnArm.net | 数值 |
+|---|---|
+| 收录条目 | **9,215**（7,768 款软件，1,447 款游戏） |
+| Arm64 原生 | **2,319** |
+| 可在 Arm 运行 | **9,177** |
+| 发行商 | **3,390** |
+| 语言 | **9**（en、zh、zh-Hant、ja、ko、es、pt、fr、de） |
+| 数据来源 | Linaro `works-on-woa`（MIT），加上官方包信息与审核过的社区报告 |
+
+数字会随每次刷新变化。引用前看 [onarm.net/stats](https://onarm.net/stats)，不要把这些数字当成永久值。
+
+### 它擅长什么
+
+- **买前查软件。** 搜确切名称，看原生/模拟/不能跑，以及从哪个版本开始支持 Arm。
+- **反作弊。** 独立的 [anti-cheat 页面](https://onarm.net/anti-cheat) 按游戏跟踪 EAC/BattlEye/Vanguard 状态，比“游戏能跑”这种笼统说法有用。
+- **设备与芯片。** [Devices](https://onarm.net/devices) 和 [Chips](https://onarm.net/chips) 覆盖骁龙 X/X2 与 NVIDIA RTX Spark。
+- **指南。** [原生 vs 模拟](https://onarm.net/guides/native-vs-emulated)、[购买清单](https://onarm.net/guides/arm-pc-buying-checklist)、[Prism](https://onarm.net/guides/prism-emulation-explained)、[26H1/26H2 分流](https://onarm.net/guides/windows-arm-history)。
+- **机器可读数据。** 公开 [JSON API](https://onarm.net/api/projects.json)、[llms.txt](https://onarm.net/llms.txt) 和 RSS；适合自己做清单或监控变化。
+
+### 一条记录该怎么读
+
+不要只看“能跑”的绿色标记。至少读四个字段：
+
+1. **运行结论**——原生、模拟，还是不能跑。
+2. **最近测试时间**——有日期的设备报告。为空表示没有带日期的测试，不等于“今天刚验证”。
+3. **构建证据**——包架构、来源、版本和观察日期。商店里“架构中立”的包，不是 Arm64 构建的证明。
+4. **范围**——Windows 版本、设备和软件版本。某代骁龙的结果，不保证所有 Arm PC。
+
+OnArm.net 明确说：包可用性不能覆盖运行失败，发现日期不是发布日。对兼容性数据库来说，这种谨慎是对的。
+
+### 它不是什么
+
+- **不是跑分。** “能跑”不等于“你的帧率”或“原生级续航”。
+- **不是保证。** 驱动、软件版本和 Windows 构建都会变，记录会过期。
+- **不是本站的 E2 证据。** 我们链过去，但不会把它的数据改标成我们的实测。
+- **不能替代退货窗口。** 贵的机器，必须用自己的必用软件实测。
+
+<Aside type="tip" title="两页配合用">
+这篇讲平台取舍和 26H1/26H2 分支；OnArm.net 回答逐条软件问题。购买流程：读这篇 → 列出必用软件 → 在 OnArm.net 逐条查 → 在退货窗口内实测。
+</Aside>
+
+## 这篇不声称什么
+
+| 结论 | 状态 |
+|---|---|
+| 26H1 是面向新 Arm 设备的芯片使能版本；26H2 是 24H2/25H2 的年度更新 | E1，微软 26H1 原文 + 26H2 Learn |
+| Prism 是用户态模拟；内核驱动必须 Arm64 | E1，Microsoft Learn + OnArm 指南 |
+| 逐条兼容性数字 | E1/第三方，OnArm.net 截至 2026-10-28 |
+| 续航、帧率、编译时间 | **未测量**；实验室没有 Arm 设备 |
+| 某款 Arm 笔记本的干净安装 | **未测试**；OEM 恢复与驱动各不相同 |
+
+## 相关页面
+
+- [选哪个 Windows 11？](/zh/windows/start/versions/)：26H2、25H2、LTSC 与 ARM64 一页看完。
+- [26H2 干净安装](/zh/windows/install/clean/)：x64 干净安装，不是 Arm 介质路径。
+- [新机开荒 10 分钟](/zh/windows/start/first-hour/)：Arm 也适用，但先确认 Arm64 驱动。
+- [游戏测量](/zh/windows/gaming/measure/)：先测量，再相信“Arm 上很快”的说法。
+
+<PageSources />

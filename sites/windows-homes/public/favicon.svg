@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Windows.Homes">
+  <rect width="64" height="64" rx="14" fill="#0b1220"/>
+  <path d="M13 19.5 31 17v14H13V19.5Zm20-3 18-2.5V31H33V16.5ZM13 33h18v14l-18-2.5V33Zm20 0h18v15.5L33 46V33Z" fill="#4aa8ff"/>
+</svg>

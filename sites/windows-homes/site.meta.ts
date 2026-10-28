@@ -1,0 +1,412 @@
+import type { SiteMeta } from '@fleet/docs-kit';
+import fleet from '../../fleet.config.json';
+
+const base = fleet.sites.find((site) => site.id === 'windows-homes');
+if (!base) throw new Error('windows-homes missing from fleet.config.json');
+
+const zh = (label: string) => ({ 'zh-CN': label });
+
+/**
+ * Three product areas, one site. The sidebar groups are filtered at render time
+ * by `components/Sidebar.astro`; shared groups (no product links) stay visible.
+ */
+const meta = {
+  ...base,
+  customCss: [
+    '@fontsource-variable/geist',
+    '@fontsource-variable/geist-mono',
+    './src/styles/theme.css',
+  ],
+  components: {
+    Head: './src/components/Head.astro',
+    Sidebar: './src/components/Sidebar.astro',
+  },
+  starlight: {
+    favicon: '/favicon.svg',
+  },
+  sidebar: [
+    {
+      label: 'Windows',
+      translations: zh('Windows 桌面'),
+      items: [
+        {
+          label: 'Start here',
+          translations: zh('从这里开始'),
+          items: [
+            { label: 'Windows overview', translations: zh('概览'), slug: 'windows' },
+            {
+              label: 'Which version?',
+              translations: zh('版本怎么选'),
+              slug: 'windows/start/versions',
+            },
+            {
+              label: '26H2: what changed',
+              translations: zh('26H2 改了什么'),
+              slug: 'windows/start/whats-new-26h2',
+            },
+            {
+              label: '25H2 vs 26H2',
+              translations: zh('25H2 还是 26H2'),
+              slug: 'windows/start/25h2-vs-26h2',
+            },
+            {
+              label: 'LTSC 2024',
+              translations: zh('LTSC 2024'),
+              slug: 'windows/start/ltsc',
+            },
+            {
+              label: 'Buying a Windows PC',
+              translations: zh('买 Windows 电脑'),
+              slug: 'windows/start/buying-guide',
+            },
+            {
+              label: 'First 10 minutes',
+              translations: zh('新机开荒 10 分钟'),
+              slug: 'windows/start/first-hour',
+            },
+            {
+              label: 'Moving to a new PC',
+              translations: zh('换新电脑迁移'),
+              slug: 'windows/start/migration',
+            },
+          ],
+        },
+        {
+          label: 'Install & upgrade',
+          translations: zh('安装与升级'),
+          items: [
+            {
+              label: 'Install preflight',
+              translations: zh('装前检查'),
+              slug: 'windows/install/preflight',
+            },
+            {
+              label: 'Official ISO & SHA-256',
+              translations: zh('官方 ISO 与 SHA-256'),
+              slug: 'windows/install/iso',
+            },
+            {
+              label: 'Boot media',
+              translations: zh('启动盘'),
+              slug: 'windows/install/boot-media',
+            },
+            {
+              label: 'Clean install 26H2',
+              translations: zh('26H2 干净安装'),
+              slug: 'windows/install/clean',
+            },
+            {
+              label: 'Partitions',
+              translations: zh('分区布局'),
+              slug: 'windows/install/partitions',
+            },
+            {
+              label: 'Driver order',
+              translations: zh('驱动顺序'),
+              slug: 'windows/install/drivers',
+            },
+            {
+              label: 'Windows + Linux dual boot',
+              translations: zh('Windows + Linux 双系统'),
+              slug: 'windows/install/dual-boot',
+            },
+          ],
+        },
+        {
+          label: 'Security & backup',
+          translations: zh('安全与备份'),
+          items: [
+            {
+              label: 'Local vs Microsoft account',
+              translations: zh('本地账户 vs Microsoft 账户'),
+              slug: 'windows/security/account',
+            },
+            {
+              label: 'BitLocker',
+              translations: zh('BitLocker'),
+              slug: 'windows/security/bitlocker',
+            },
+            {
+              label: 'Backup',
+              translations: zh('备份'),
+              slug: 'windows/security/backup',
+            },
+            {
+              label: 'Privacy',
+              translations: zh('隐私'),
+              slug: 'windows/security/privacy',
+            },
+            {
+              label: 'Defender & SmartScreen',
+              translations: zh('Defender 与 SmartScreen'),
+              slug: 'windows/security/defender',
+            },
+            {
+              label: 'Rollback & recovery',
+              translations: zh('回滚与恢复'),
+              slug: 'windows/security/rollback',
+            },
+          ],
+        },
+        {
+          label: 'Develop',
+          translations: zh('开发'),
+          items: [
+            {
+              label: 'WSL2 + Dev Drive',
+              translations: zh('WSL2 + Dev Drive'),
+              slug: 'windows/dev/wsl2',
+            },
+            {
+              label: 'WSL2 networking',
+              translations: zh('WSL2 网络'),
+              slug: 'windows/dev/wsl-networking',
+            },
+            {
+              label: 'Terminal + PowerShell 7',
+              translations: zh('Terminal + PowerShell 7'),
+              slug: 'windows/dev/terminal',
+            },
+            {
+              label: 'winget',
+              translations: zh('winget'),
+              slug: 'windows/dev/winget',
+            },
+          ],
+        },
+        {
+          label: 'Virtualization',
+          translations: zh('虚拟化'),
+          items: [
+            {
+              label: 'Hyper-V coexistence',
+              translations: zh('Hyper-V 共存'),
+              slug: 'windows/dev/hyperv-coexistence',
+            },
+            {
+              label: 'Windows on PVE',
+              translations: zh('PVE 上的 Windows'),
+              slug: 'windows/dev/pve-windows-vm',
+            },
+            {
+              label: 'GPU passthrough',
+              translations: zh('GPU 直通'),
+              slug: 'windows/dev/gpu-passthrough',
+            },
+          ],
+        },
+        {
+          label: 'Gaming & performance',
+          translations: zh('游戏与性能'),
+          items: [
+            {
+              label: 'Gaming measurement',
+              translations: zh('游戏测量'),
+              slug: 'windows/gaming/measure',
+            },
+            {
+              label: 'NVIDIA clean install',
+              translations: zh('NVIDIA 干净安装'),
+              slug: 'windows/gaming/nvidia-clean-install',
+            },
+            {
+              label: 'NVIDIA settings',
+              translations: zh('NVIDIA 设置'),
+              slug: 'windows/gaming/nvidia-settings',
+            },
+            {
+              label: 'AMD Adrenalin',
+              translations: zh('AMD Adrenalin'),
+              slug: 'windows/gaming/amd',
+            },
+            {
+              label: 'Intel Arc',
+              translations: zh('Intel Arc'),
+              slug: 'windows/gaming/intel-arc',
+            },
+            {
+              label: 'VRR / G-SYNC',
+              translations: zh('VRR / G-SYNC'),
+              slug: 'windows/gaming/vrr',
+            },
+            {
+              label: 'HDR',
+              translations: zh('HDR'),
+              slug: 'windows/gaming/hdr',
+            },
+            {
+              label: 'Game Mode & Game Bar',
+              translations: zh('游戏模式与 Game Bar'),
+              slug: 'windows/gaming/game-mode',
+            },
+            {
+              label: 'Laptop power & thermals',
+              translations: zh('游戏本功耗与散热'),
+              slug: 'windows/gaming/laptop-thermals',
+            },
+            {
+              label: 'Memory integrity / VBS',
+              translations: zh('内存完整性 / VBS'),
+              slug: 'windows/gaming/memory-integrity',
+            },
+          ],
+        },
+        {
+          label: 'Troubleshoot',
+          translations: zh('故障修复'),
+          items: [
+            {
+              label: 'DLL & 0xc000007b',
+              translations: zh('DLL 与 0xc000007b'),
+              slug: 'windows/fixes/dll-runtime',
+            },
+            {
+              label: 'Windows Update stuck',
+              translations: zh('Windows Update 卡住'),
+              slug: 'windows/fixes/update-stuck',
+            },
+            {
+              label: 'Boot loop & WinRE',
+              translations: zh('启动循环与 WinRE'),
+              slug: 'windows/fixes/boot-loop',
+            },
+            {
+              label: 'DISM & SFC',
+              translations: zh('DISM 与 SFC'),
+              slug: 'windows/fixes/dism-sfc',
+            },
+            {
+              label: 'DNS & proxy',
+              translations: zh('DNS 与代理'),
+              slug: 'windows/fixes/dns',
+            },
+            {
+              label: 'Wi-Fi & Bluetooth',
+              translations: zh('Wi-Fi 与蓝牙'),
+              slug: 'windows/fixes/wifi-bluetooth',
+            },
+            {
+              label: 'Explorer & shell extensions',
+              translations: zh('资源管理器与 shell 扩展'),
+              slug: 'windows/fixes/explorer',
+            },
+          ],
+        },
+        {
+          label: 'Platform',
+          translations: zh('平台'),
+          items: [
+            {
+              label: 'Windows on Arm',
+              translations: zh('Windows on Arm'),
+              slug: 'windows/platform/arm64',
+            },
+            {
+              label: 'Arm64 compatibility',
+              translations: zh('Arm64 兼容性'),
+              slug: 'windows/platform/arm64-compatibility',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Windows Server',
+      translations: zh('Windows Server'),
+      items: [
+        {
+          label: 'Start here',
+          translations: zh('从这里开始'),
+          items: [
+            { label: 'Server overview', translations: zh('概览'), slug: 'server' },
+            {
+              label: 'Editions & licensing',
+              translations: zh('版本与许可'),
+              slug: 'server/start/editions-licensing',
+            },
+            {
+              label: 'Evaluation install on PVE',
+              translations: zh('PVE 安装评估版'),
+              slug: 'server/start/eval-install',
+            },
+          ],
+        },
+        {
+          label: 'Roles',
+          translations: zh('角色'),
+          items: [
+            {
+              label: 'First AD DS domain',
+              translations: zh('首个 AD DS 域'),
+              slug: 'server/roles/ad-ds',
+            },
+            {
+              label: 'SMB share & permissions',
+              translations: zh('SMB 共享与权限'),
+              slug: 'server/roles/smb',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Hardware',
+      translations: zh('硬件专区'),
+      items: [
+        {
+          label: 'Start here',
+          translations: zh('从这里开始'),
+          items: [
+            { label: 'Hardware overview', translations: zh('总览'), slug: 'hardware' },
+            {
+              label: 'Vendor matrix',
+              translations: zh('厂商矩阵'),
+              slug: 'hardware/overview',
+            },
+          ],
+        },
+        {
+          label: 'Vendors',
+          translations: zh('厂商'),
+          items: [
+            { label: 'NVIDIA', translations: zh('NVIDIA'), slug: 'hardware/nvidia' },
+            {
+              label: 'Hygon & Moore Threads',
+              translations: zh('海光与摩尔线程'),
+              slug: 'hardware/hygon-moore-threads',
+            },
+          ],
+        },
+        {
+          label: 'Components',
+          translations: zh('部件'),
+          items: [
+            {
+              label: 'SSD classes',
+              translations: zh('SSD 等级'),
+              slug: 'hardware/ssd',
+            },
+            {
+              label: 'RAM sizing',
+              translations: zh('内存容量'),
+              slug: 'hardware/ram',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Lab',
+      translations: zh('实验室'),
+      items: [
+        {
+          label: 'Test method',
+          translations: zh('测试方法'),
+          slug: 'lab/method',
+        },
+      ],
+    },
+  ],
+} as SiteMeta;
+
+export default meta;

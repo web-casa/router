@@ -1,0 +1,75 @@
+---
+title: "NVIDIA on Windows 11 26H2: driver branch, control panel and rollback"
+description: "A vendor page skeleton for NVIDIA: driver branch, installation order, the settings that matter, and how to roll back without a clean install."
+pageType: vendor
+vendor: NVIDIA
+tier: A
+officialSupport: true
+tested: false
+testedBuilds: ['26300.9711']
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-27'
+aliases: ['nvidia driver windows 11', 'nvidia control panel', 'nvidia rollback', 'nvidia latency']
+sources:
+  - label: NVIDIA — driver downloads
+    url: https://www.nvidia.com/en-us/drivers/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import VendorCard from '@components/VendorCard.astro';
+import Step from '@components/Step.astro';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9711" edition="Pro" arch="x64" support="Vendor page" verified="2026-10-27" />
+
+<EvidenceBadge level="E1" date="2026-10-27" />
+
+<VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="Driver branch and control-panel path. Measurement entries are added only when the lab card is installed." href="https://www.nvidia.com/en-us/drivers/" />
+
+## What this page covers
+
+- Which driver branch to pick (Game Ready vs Studio) and why “latest” is not always “best”.
+- Install order: chipset → GPU → reboot → verify.
+- The settings that change behavior: power management, low latency mode, VRR, HAGS.
+- Rollback with DDU only when the normal uninstall fails.
+
+## Install and verify
+
+<Step where="settings" title="Record the current state" expected="Driver version, Windows build and the reason for the change are written down.">
+Check `Settings → System → About` for the build and the NVIDIA control panel for the driver version. If the system is stable, export the current settings.
+</Step>
+
+<Step where="terminal" title="Install with the vendor installer" expected="A clean install completes and Device Manager shows no warning.">
+Prefer the vendor installer over a “driver pack”. Use the custom install option to remove the previous driver only when you are actually changing branches.
+</Step>
+
+<Step where="terminal" title="Verify the stack" expected="`nvidia-smi` reports the driver and the GPU; no code 43.">
+```powershell
+nvidia-smi
+```
+Then launch one reproducible workload. A driver that installs but drops the display under load is not “done”.
+</Step>
+
+## Settings that actually change behavior
+
+| Setting | Effect | Risk |
+|---|---|---|
+| Power management mode | Prefer maximum performance reduces downclocking | Higher idle power and heat |
+| Low latency mode | Queues fewer frames in some titles | Can reduce throughput; test per game |
+| VRR / G-SYNC | Removes tearing within the refresh window | Depends on display and cable |
+| HAGS | GPU scheduling in hardware | Driver/OS dependent; measure |
+
+## Rollback
+
+1. Try the vendor installer’s “clean install” first.
+2. If the display is unstable, boot Safe Mode and remove the driver.
+3. Use DDU only when the normal uninstall leaves the system unusable; it is a last resort, not a routine.
+4. Reinstall the previous known-good branch and re-check the build.
+
+## Not yet measured
+
+This page is a skeleton. The lab has not published `M-V`/`M-P` rows for a specific NVIDIA card yet, so there are no percentage claims here. When the card is in the passthrough VM, the rows go into the Tweak Ledger with the build and driver version.
+
+<PageSources />

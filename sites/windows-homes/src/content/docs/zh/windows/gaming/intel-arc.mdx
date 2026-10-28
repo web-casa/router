@@ -1,0 +1,80 @@
+---
+title: "Windows 11 上的 Intel Arc：驱动、Resizable BAR 与兼容性"
+description: "正确安装 Intel Arc 驱动，验证 Resizable BAR 和 Above 4G decoding，并在购买前理解兼容性边界。"
+pageType: platform
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['intel arc 驱动', 'intel arc resizable bar', 'arc a770 windows 11', 'intel arc control']
+sources:
+  - label: Intel — Arc 显卡支持
+    url: https://www.intel.com/content/www/us/en/support/products/225909/graphics.html
+  - label: Intel — Driver & Support Assistant
+    url: https://www.intel.com/content/www/us/en/support/detect.html
+  - label: Intel — Resizable BAR
+    url: https://www.intel.com/content/www/us/en/support/articles/000090863/graphics.html
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+Intel Arc 是真正的 Windows 11 GPU 家族，但比典型独显更依赖平台配置。先查 **Resizable BAR**、**Above 4G decoding**、主板 BIOS 和具体驱动包，再怪显卡。
+
+Resizable BAR 对 Arc 不是“锦上添花”。没有它，一些游戏性能会明显下降。要验证，不要假设 BIOS 默认已开。
+
+## 安装前
+
+| 检查 | 原因 |
+|---|---|
+| 主板支持 Resizable BAR | Arc 需要它发挥性能 |
+| Above 4G decoding 开启 | 大 BAR 的前提 |
+| BIOS 较新 | 早期固件可能 ReBAR 实现有问题 |
+| CSM/Legacy 关闭，UEFI 开启 | 现代 GPU + Windows 11 基线 |
+| Windows build 受支持 | 用对应驱动包 |
+| 笔记本 OEM 还是桌面 | 笔记本 Arc 驱动可能 OEM 专属 |
+
+## 安装顺序
+
+1. 厂商列出 ReBAR 修复时，更新主板 BIOS。
+2. 固件里开启 **Above 4G decoding** 和 **Resizable BAR**。
+3. 启动 Windows，必要时装 Intel 芯片组驱动。
+4. 从 Intel 官网页安装 Arc 驱动。
+5. 重启并验证。
+
+```powershell
+Get-PnpDevice -Class Display | Select-Object FriendlyName, Status
+```
+
+Intel 支持工具可以报告是否检测到 ReBAR。“无法确定”通常意味着工具读不到平台，不代表 ReBAR 关闭；到固件/GPU-Z 确认。
+
+## 兼容性现实
+
+- **DX12/Vulkan 游戏**通常最合适。
+- **老 DX9/DX11 游戏**可能需要驱动修复；看具体游戏的 release notes。
+- **反作弊和创作应用**的验证可能慢于 NVIDIA/AMD。
+- **笔记本 Arc** 可能和核显配合，显示输出走 iGPU。看 OEM 规格。
+- **AV1 编码**是 Arc 的真实优势，前提是你的工作流用得上。
+
+## 值得动的设置
+
+- 驱动保持较新，但升级分支前读 release notes。
+- 先用游戏自己的预设；Arc Control 的覆盖会和游戏设置叠加。
+- 台式机确认显示器接在 Arc 输出，不是主板输出。
+- 测一个重负载游戏 + 一个老游戏；单个 benchmark 不代表兼容性。
+
+<Aside type="caution" title="不要给不支持 ReBAR 的平台买 Arc">
+主板/CPU 组合开不了 Resizable BAR 时，Arc 可能能亮，但你不是在验证配置里。换 GPU 或升级平台。
+</Aside>
+
+<PageSources />

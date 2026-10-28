@@ -1,0 +1,43 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  where: 'settings' | 'terminal' | 'pve' | 'vm' | 'physical';
+  title?: string;
+  expected?: string;
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const t = pick(locale, {
+  en: {
+    settings: 'Settings',
+    terminal: 'Terminal (admin)',
+    pve: 'PVE host',
+    vm: 'Virtual machine',
+    physical: 'Physical PC',
+    expected: 'Expected',
+  },
+  zh: {
+    settings: '设置',
+    terminal: '终端（管理员）',
+    pve: 'PVE 宿主机',
+    vm: '虚拟机',
+    physical: '物理机',
+    expected: '预期结果',
+  },
+});
+
+const { where, title, expected } = Astro.props;
+---
+
+<div class="step" data-where={where}>
+  <div class="step-rail" aria-hidden="true"><span></span></div>
+  <div class="step-body">
+    <div class="step-head">
+      <span class="step-where">{t[where]}</span>
+      {title && <strong>{title}</strong>}
+    </div>
+    <div class="step-content"><slot /></div>
+    {expected && <p class="step-expected"><span>{t.expected}</span>{expected}</p>}
+  </div>
+</div>

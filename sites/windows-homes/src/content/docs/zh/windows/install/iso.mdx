@@ -1,0 +1,108 @@
+---
+title: "Windows 11 ISO：下载、校验 SHA-256、识别 build"
+description: "获取官方 Windows 11 26H2 ISO，记录 SHA-256，与下载来源公布的哈希比对，并识别版本、语言与架构，避免修改版镜像。"
+pageType: task
+tested: true
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E2
+testEnvironment: '实验室 ISO Windows11_Client_x64_en-us_26300_9457.iso；安装前已核对 SHA-256'
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 iso 下载', 'windows 11 sha256', '校验 iso 哈希', '26h2 iso']
+sources:
+  - label: Microsoft — 下载 Windows 11
+    url: https://www.microsoft.com/zh-cn/software-download/windows11
+  - label: Microsoft — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft — Windows 11 发布信息
+    url: https://learn.microsoft.com/zh-cn/windows/release-health/windows11-release-information
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="实验室（ISO 已校验）" verified="2026-10-28" />
+
+<EvidenceBadge level="E2" date="2026-10-28" />
+
+## 一句话结论
+
+从 **Microsoft 官方页面**或你的**批量许可门户**下载 Windows 11。记录文件名、大小和 SHA-256，并与**同一个下载来源**公布的哈希比对。
+
+哈希一致只能证明文件在哈希发布后没有变化，**不能**证明随便一个镜像站安全。如果来源不公布哈希，你自己记录的哈希只是以后重新下载的基线，不是真实性证明。
+
+<Aside type="danger" title="不要用修改版 ISO">
+不要用第三方站的“精简版”“游戏版”“LTSC 转换版”或 TPM 绕过镜像。你无法验证来源，还会继承未知驱动、脚本和更新。
+</Aside>
+
+## 1. 先确认拿到的是什么
+
+| 字段 | 要记录什么 | 示例 |
+|---|---|---|
+| 版本 | 26H2 | 2026 年度功能更新 |
+| 架构 | x64 或 Arm64 | 必须和 PC 匹配 |
+| 语言 | en-us、zh-cn…… | 和你要的界面一致 |
+| 版本 | 家庭/专业/企业/LTSC | 一个 ISO 可能含多个 edition |
+| 文件名 | 完整名称 | `Windows11_Client_x64_en-us_26300_9457.iso` |
+| 大小 | 字节 | 实验室为 9,047,330,816 字节 |
+| SHA-256 | 64 位十六进制 | 实验室为 `BD4307…A650` |
+
+实验室镜像的完整哈希：
+
+```text
+BD4307DF32BC8AF33B39CCECB1174AEB345386630F89A2B86C7A4E36B55EA650
+```
+
+这是**我们这台英文 x64 26H2 ISO** 的哈希。换语言、架构、版本或补丁级别，哈希就会不同。不要把这段复制到另一个文件上宣称“已验证”。
+
+## 2. 在 Windows 上计算
+
+```powershell
+Get-FileHash .\Windows11_Client_x64_en-us_26300_9457.iso -Algorithm SHA256
+```
+
+或命令提示符：
+
+```bat
+certutil -hashfile Windows11_Client_x64_en-us_26300_9457.iso SHA256
+```
+
+比对**完整的 64 个字符**，不要只比前八位。大小写不影响结果。
+
+## 3. 在 Linux / macOS 上计算
+
+```bash
+sha256sum Windows11_Client_x64_en-us_26300_9457.iso
+```
+
+```bash
+shasum -a 256 Windows11_Client_x64_en-us_26300_9457.iso
+```
+
+## 4. 检查镜像内容
+
+挂载 ISO，查看 `sources` 目录：
+
+- 应该有 `sources/install.wim` 或 `sources/install.esd`；
+- 应该有 `setup.exe`；
+- 运行 Setup 时，报告的 Windows 版本应与预期一致。
+
+如果它是厂商恢复盘或只有 ESD 的“恢复镜像”，行为可能不像干净安装 ISO。不要把恢复介质和干净安装指南混在一起。
+
+## 5. 哈希不一致怎么办
+
+1. 从同一个官方来源重新下载。下载不完整是最常见原因。
+2. 核对文件大小。
+3. 只有来源支持断点续传时，才换浏览器/下载器重试。
+4. 如果来源公布了哈希且仍然不一致，停下，不要安装。
+
+## 实验室说明
+
+我们下载英文 x64 26H2 ISO，记录为 9,047,330,816 字节，安装前核对 SHA-256 `BD4307…A650`。安装后报告 build **26300.9457**。哈希校验和 build 校验是两件事，都要做。
+
+**范围：** 仅英文 x64 26H2 ISO。本页没有验证 Arm64、其他语言或 25H2 介质。
+
+<PageSources />

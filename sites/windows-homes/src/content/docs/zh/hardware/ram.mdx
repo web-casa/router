@@ -1,0 +1,82 @@
+---
+title: "Windows 11、WSL 和游戏：16、32 还是 64GB 内存？"
+description: "按负载选 Windows 11 内存，理解已提交内存和页面文件，测试 XMP/EXPO 稳定性，不迷信“内存清理器”。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows 11 多少内存', '32gb 还是 64gb', 'xmp 稳定性', 'windows 内存清理']
+sources:
+  - label: Microsoft — 内存管理
+    url: https://learn.microsoft.com/zh-cn/windows/win32/memory/memory-management
+  - label: Microsoft — 性能监视器
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/windows-commands/typeperf
+  - label: Microsoft — Windows 内存诊断
+    url: https://support.microsoft.com/en-us/windows/windows-memory-diagnostic
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+- **16GB：** 浏览器、Office、轻游戏、一次一个 VM。
+- **32GB：** 游戏 + 浏览器/Discord、WSL2、容器、照片编辑。性能用户甜点。
+- **64GB：** 本地 LLM、大 VM、8K 视频、重 CAD。为具体负载买，不为“战未来”。
+
+更多内存不会让 CPU/GPU 变快。内存太少会让一切都像坏了。
+
+## 按负载
+
+| 负载 | 舒适容量 | 备注 |
+|---|---|---|
+| 网页/Office/视频 | 16GB | 8GB 配现代浏览器很痛苦 |
+| 1080p 游戏 | 16GB | 浏览器/Discord 常开就 32GB |
+| 1440p+ 游戏 + 直播 | 32GB | 采集/覆盖层也吃内存 |
+| WSL2/容器 | 32GB+ | WSL 能吃很多；在 `.wslconfig` 限制 |
+| 本地 LLM | 64GB+ | 模型 + 上下文 + OS |
+| VM | 32–64GB | 内存通常最先不够 |
+
+## 读对数字
+
+- **使用中**不是全部；Windows 会积极缓存。
+- **已提交**（任务管理器 → 性能 → 内存）显示 commit charge 和上限。
+- **硬错误/秒**和分页活动说明压力。
+- 释放 standby 内存的“内存清理器”通常让性能更差。
+
+```powershell
+Get-Counter '\Memory\Available MBytes','\Memory\% Committed Bytes In Use'
+```
+
+## 双通道与频率
+
+- 两根匹配内存插在正确槽位 > 一根。
+- 只有套装和主板支持时才开 XMP/EXPO。
+- 开启后测稳定：启动、压力测试、无 WHEA/随机崩溃。
+- 不稳定的高速条比稳定的慢条更糟。
+
+## 页面文件
+
+不要为了“省 SSD 写入”关页面文件。它会导致崩溃/低内存错误，还会破坏一些应用。让 Windows 管理，或有明确理由时设合理固定大小。
+
+## 怀疑内存之前先测
+
+- **Windows 内存诊断**（`mdsched.exe`）做基础检查。
+- 超频的话用 MemTest86（第三方）长测。
+- 一次一根，隔离坏条。
+- 买极限套装前查主板/CPU 的 QVL。
+
+<Aside type="caution" title="XMP 是超频">
+XMP/EXPO 由内存套装厂商验证，不由 CPU/主板组合保证。开启后随机崩溃，先回 JEDEC 默认测试，再考虑 RMA。
+</Aside>
+
+<PageSources />

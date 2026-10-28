@@ -1,0 +1,37 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  level?: 'R0' | 'R1' | 'R2' | 'R3';
+  track?: 'stable' | 'extreme';
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const level = Astro.props.level ?? 'R0';
+const track = Astro.props.track;
+
+const labels = pick(locale, {
+  en: {
+    R0: 'Info',
+    R1: 'Reversible',
+    R2: 'System-level',
+    R3: 'Destructive',
+    stable: 'Stable',
+    extreme: 'Extreme Lab',
+  },
+  zh: {
+    R0: '信息',
+    R1: '可逆',
+    R2: '系统级',
+    R3: '破坏性',
+    stable: '稳定轨',
+    extreme: '实验轨',
+  },
+});
+---
+
+<span class:list={['risk-badge', `risk-${level.toLowerCase()}`]}>
+  <span class="risk-code">{level}</span>
+  <span class="risk-label">{labels[level]}</span>
+  {track && <span class:list={['track-badge', `track-${track}`]}>{labels[track]}</span>}
+</span>
