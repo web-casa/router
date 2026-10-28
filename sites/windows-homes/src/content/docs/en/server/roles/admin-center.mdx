@@ -29,6 +29,7 @@ import wacServerShot from '../../../../../assets/lab/wac-server-overview.webp';
 import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
 import wacLoginShot from '../../../../../assets/lab/wac-login.png';
 import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
+import wacSecurityShot from '../../../../../assets/lab/wac-security.webp';
 
 <BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="Lab (WAC 2606 gateway)" verified="2026-10-29" />
 
@@ -154,6 +155,12 @@ The PowerShell tool is not a replacement for a terminal profile or a full IDE, b
     </a>
     <figcaption>PowerShell tool: a real remote prompt through the gateway. If this loads, WinRM is working.</figcaption>
   </figure>
+  <figure>
+    <a class="shot-link" href={wacSecurityShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacSecurityShot} alt="Windows Admin Center Security tool showing Virus and threat protection, real-time protection On and the latest scan schedule." />
+    </a>
+    <figcaption>Security tool: Defender summary. It is a view, not a replacement for event/EDR history.</figcaption>
+  </figure>
 </div>
 
 ## Security model
@@ -188,6 +195,7 @@ WAC is a **management plane**. Treat it like a domain controller console, not a 
 | Login page loops/403 | Cookies, time, certificate, auth | Check clock, cert trust, browser cookies; try a private window |
 | “Connecting to server” hangs | WinRM blocked | `Test-WSMan <node>` from gateway; firewall 5985/5986 |
 | Files fail, tools work | SMB 445 blocked | Test `445` from gateway; firewall/file sharing |
+| Files tool stuck on “Hang on…” | SMB/extension load | Test 445; restart the gateway service; check the Files extension |
 | Certificate warning | Self-signed/name mismatch | Install a trusted cert with the DNS name |
 | Domain sign-in fails | DNS/time/Kerberos | `Resolve-DnsName`, `w32tm /query /status` |
 | Tool loads but actions fail | Credentials/rights | Use “manage as” with the right local admin |
@@ -209,5 +217,6 @@ Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
 - Only the gateway itself is managed; no second node, domain, Azure Arc, HA, CredSSP or enterprise CA.
 - Self-signed certificate was accepted explicitly for the lab.
 - The browser observation (Firefox worked, Chromium `ERR_NETWORK_CHANGED` through the same SSH tunnel) is not a general browser compatibility claim.
+- The Files tool stayed on “Hang on…” for more than 20 seconds in this lab; it was not used as a screenshot. This is a lab observation, not a claim that Files is broken generally.
 
 <PageSources />

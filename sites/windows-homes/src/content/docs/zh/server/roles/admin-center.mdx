@@ -29,6 +29,7 @@ import wacServerShot from '../../../../../assets/lab/wac-server-overview.webp';
 import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
 import wacLoginShot from '../../../../../assets/lab/wac-login.png';
 import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
+import wacSecurityShot from '../../../../../assets/lab/wac-security.webp';
 
 <BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="实验室（WAC 2606 网关）" verified="2026-10-29" />
 
@@ -154,6 +155,12 @@ PowerShell 工具不是终端配置或完整 IDE 的替代，但它是验证 Win
     </a>
     <figcaption>PowerShell 工具：通过网关的真实远程提示符。这里能加载，WinRM 就是通的。</figcaption>
   </figure>
+  <figure>
+    <a class="shot-link" href={wacSecurityShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacSecurityShot} alt="Windows Admin Center 的 Security 工具：病毒与威胁防护、实时保护开启、最近扫描计划。" />
+    </a>
+    <figcaption>Security 工具：Defender 摘要。它是视图，不替代事件/EDR 历史。</figcaption>
+  </figure>
 </div>
 
 ## 安全模型
@@ -188,6 +195,7 @@ WAC 是**管理平面**。当域控控制台对待，不是当网站：
 | 登录页循环/403 | Cookie、时间、证书、认证 | 查时钟、证书信任、浏览器 cookie；用隐私窗口 |
 | “正在连接服务器”卡住 | WinRM 被挡 | 网关上 `Test-WSMan <node>`；防火墙 5985/5986 |
 | 文件失败、工具正常 | SMB 445 被挡 | 网关测 445；防火墙/文件共享 |
+| 文件工具卡在“Hang on…” | SMB/扩展加载 | 测 445；重启网关服务；检查 Files 扩展 |
 | 证书警告 | 自签/名称不匹配 | 装 DNS 名正确的受信任证书 |
 | 域登录失败 | DNS/时间/Kerberos | `Resolve-DnsName`、`w32tm /query /status` |
 | 工具能开、操作失败 | 凭据/权限 | 用“管理身份”给对的本地管理员 |
@@ -209,5 +217,6 @@ Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
 - 只管理网关自身；没有第二节点、域、Azure Arc、HA、CredSSP 或企业 CA。
 - 自签证书是实验室里显式接受的。
 - 浏览器观察（Firefox 可用、Chromium 在同一 SSH 隧道报 `ERR_NETWORK_CHANGED`）不是通用兼容性结论。
+- 本实验室 Files 工具停在“Hang on…”超过 20 秒，因此没有用它做截图。这是实验室观察，不是“Files 普遍坏了”的结论。
 
 <PageSources />
