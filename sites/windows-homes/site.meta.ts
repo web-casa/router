@@ -26,6 +26,37 @@ const meta = {
   },
   sidebar: [
     {
+      label: 'Downloads',
+      translations: zh('下载'),
+      items: [
+        {
+          label: 'Download hub',
+          translations: zh('下载中心'),
+          slug: 'downloads',
+        },
+        {
+          label: 'Windows 11 & 10 ISOs',
+          translations: zh('Windows 11 与 10 ISO'),
+          slug: 'downloads/windows',
+        },
+        {
+          label: 'Windows Server evaluations',
+          translations: zh('Windows Server 评估版'),
+          slug: 'downloads/server',
+        },
+        {
+          label: 'Admin & developer tools',
+          translations: zh('管理与开发工具'),
+          slug: 'downloads/tools',
+        },
+        {
+          label: 'Lab & media utilities',
+          translations: zh('实验室与介质工具'),
+          slug: 'downloads/lab',
+        },
+      ],
+    },
+    {
       label: 'Windows',
       translations: zh('Windows 桌面'),
       items: [

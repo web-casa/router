@@ -1,0 +1,94 @@
+---
+title: "Windows 管理与开发工具：WAC、RSAT、Sysinternals、PowerShell 7"
+description: "Windows Admin Center、RSAT、Sysinternals、PowerShell 7、Windows Terminal、WinGet、.NET 与 VC++ 运行库的官方下载，以及哪些该装在服务器上。"
+pageType: vendor
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows admin center 下载', 'rsat 下载', 'sysinternals 下载', 'powershell 7 安装']
+sources:
+  - label: Microsoft Learn — Windows Admin Center
+    url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/overview
+  - label: Microsoft Learn — 安装 RSAT
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/install-remote-server-administration-tools
+  - label: Microsoft Learn — Sysinternals
+    url: https://learn.microsoft.com/zh-cn/sysinternals/downloads/sysinternals-suite
+  - label: Microsoft Learn — 最新受支持的 VC++ 运行库
+    url: https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DownloadGrid from '@components/DownloadGrid.astro';
+import { windowsToolDownloads } from '../../../../data/downloads';
+import PageSources from '@components/PageSources.astro';
+
+## 哪些装服务器，哪些装管理机
+
+常见错误是把所有东西都装到服务器上。更耐用的划分：
+
+- **装服务器**：应用需要的运行时（VC++ 运行库、.NET Hosting Bundle）、监控要求的 agent、以及你**刻意选择**用 WAC 管理时的 WAC。
+- **装管理机**：RSAT、Windows Terminal、PowerShell 7、Sysinternals、WinGet、ADK。
+
+服务器上每多一个工具，就多一个要打补丁的对象，也多一个被入侵后能被利用的入口。
+
+<DownloadGrid items={windowsToolDownloads} lang="zh" />
+
+## Windows Admin Center
+
+WAC 是浏览器里的管理网关：服务器概览、服务、事件日志、文件、PowerShell、更新，以及存储/群集视图，不必把 RDP 开到公网。
+
+宣传里不会大声说的两件事：
+
+- 安装包是**你自己托管的网关**，不是云服务。`aka.ms/WACDownload` 短链解析到当前 MSI。
+- 它装在管理机上、向外连服务器。不要把 WAC 网关直接暴露到公网；放在 VPN 或带认证的反代后面，并使用安装时你选的 HTTPS 端口。
+
+[Windows Admin Center 实验指南](/zh/server/roles/admin-center/) 记录了安装、证书选择和当时遇到的隧道问题。
+
+## RSAT
+
+RSAT 不是一个程序，而是一组 MMC 插件和 PowerShell 模块：AD DS、DNS、DHCP、组策略、Hyper-V、IIS、故障转移群集、存储。
+
+Windows 11 上它是**可选功能**（`设置 → 系统 → 可选功能 → 添加功能 → RSAT: ...`），不是可下载的 MSI。Windows Server 上对应工具作为功能安装。如果你照着旧博客去下 `WindowsTH-RSAT_...msi`，那是 Windows 10 1809 时代的文件，装不上。
+
+## Sysinternals
+
+回答“这个进程在干什么”最快的一套：
+
+- `Process Explorer` — 句柄与 DLL 视图，逐进程签名检查。
+- `Autoruns` — 所有自启位置，含计划任务和服务。
+- `Procmon` — 文件/注册表/网络跟踪；不加过滤会被淹没。
+- `sigcheck` — 下载文件的哈希与签名链。
+- `PsExec` — 远程执行；也是攻击者爱用的工具，所以在服务器上看到它本身就是一个发现项。
+
+下载 ZIP，从文件夹直接运行，不要安装。Sysinternals 工具都有签名；用高权限运行前先验证签名。
+
+## PowerShell 7 与 Windows Terminal
+
+PowerShell 7 与 Windows PowerShell 5.1 **并存**安装。不要删 5.1：部分 Windows 组件和老模块依赖它。
+
+Server Core 没有微软商店，`winget install Microsoft.WindowsTerminal` 会失败。要么用 GitHub 发布版的 MSIX，要么按多数人的做法——终端装在桌面机，用 SSH/WinRM 连过去。
+
+## .NET 与 VC++ 运行库
+
+- 托管 ASP.NET Core 应用的服务器要 **Hosting Bundle**，不是 SDK。
+- 构建机要 SDK。
+- `vcruntime140.dll` 缺失（错误 `0xC0000135`）正是 VC++ 运行库修的。这也是刚解压的 PHP 或 Node 二进制起不来的最常见原因。
+
+<Aside type="tip" title="固定版本，不要一路点下一步">
+```powershell
+winget install --id Microsoft.PowerShell --version 7.6.9 --silent
+winget install --id Microsoft.Sysinternals --silent
+```
+WinGet 让实验虚拟机可复现。在生产服务器上 `winget upgrade` 是变更窗口，不是日常习惯。
+</Aside>
+
+## 相关
+
+- [Windows Admin Center 实验](/zh/server/roles/admin-center/)
+- [Windows Server 评估版](/zh/downloads/server/)
+- [实验室与介质工具](/zh/downloads/lab/)
+
+<PageSources />

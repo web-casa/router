@@ -1,0 +1,83 @@
+---
+title: "Windows 11 与 Windows 10 ISO 官方下载"
+description: "Windows 11 26H2 x64/Arm64 ISO、媒体创建工具、安装助手、企业版与 IoT LTSC 评估版在哪下，以及 Windows 10 停止支持后还能不能下。"
+pageType: vendor
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows 11 iso', 'windows 11 下载', 'windows 10 iso', 'windows 11 arm64 iso', '媒体创建工具']
+sources:
+  - label: Microsoft — 下载 Windows 11
+    url: https://www.microsoft.com/zh-cn/software-download/windows11
+  - label: Microsoft — 下载 Windows 11 Arm64
+    url: https://www.microsoft.com/zh-cn/software-download/windows11arm64
+  - label: Microsoft — 下载 Windows 10
+    url: https://www.microsoft.com/zh-cn/software-download/windows10
+  - label: Microsoft Learn — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DownloadGrid from '@components/DownloadGrid.astro';
+import { windowsClientDownloads } from '../../../../data/downloads';
+import PageSources from '@components/PageSources.astro';
+
+## Windows 11 是当前客户端版本
+
+下载页目前提供 **Windows 11 26H2** 多版本 ISO。家庭版、专业版、教育版是同一个文件，安装时由产品密钥决定装哪个。
+
+<DownloadGrid items={windowsClientDownloads} lang="zh" />
+
+## 三个下载按钮，三件不同的事
+
+微软把一个页面塞了三个选项，却没解释差别：
+
+- **安装助手**升级你正在运行它的这台机器。它不制作介质，且仅 x64。
+- **媒体创建工具**写可启动 U 盘或 ISO 文件。仅 x64。物理机全新安装用它。
+- **磁盘映像（ISO）**是原始镜像。Proxmox、Hyper-V、VMware 里挂载用它。多版本、x64；Arm64 有独立页面。
+
+如果你在虚拟机里装，别用工具，直接拿 ISO。创建工具在 hypervisor 里只是多一步。
+
+## x64 与 Arm64 是两个下载
+
+安装助手和媒体创建工具**无法**制作 Arm64 介质，这是微软页面上写明的。Arm64 版 Windows（骁龙笔记本、Apple 芯片或 Ampere 主机上的 Arm 虚拟机）需要单独的 Arm64 ISO 页面。
+
+## Windows 10：还能下，但已停止支持
+
+Windows 10 ISO 页面仍然可用，而且页面自己已经挂出提示：**2025-10-14** 之后，Windows 10 不再获得免费软件更新、技术支持和安全修复。
+
+实际含义：
+
+- 复现老 bug、测试遗留应用、查看旧注册表结构——可以。
+- 放在你无法控制的网络里对外提供服务——不可以。
+- 组织可通过付费计划获得 ESU；本站不涉及任何绕过方式。
+
+## 评估版不等于“免费 Windows”
+
+**Windows 11 企业版评估**提供企业版和企业版 LTSC 镜像，多语言。需要看组策略、AppLocker、BitLocker 行为而这些在家庭/专业版看不到时很有用。它是限时的，期限说明在注册前的页面上。
+
+**Windows 11 IoT 企业版 LTSC 2024 评估**是 90 天构建，面向固定功能设备。微软自己写得很直白：不要用它升级现有 Windows，这是会重格盘的替换安装。
+
+**预览体验 ISO**需要微软账户加入 Windows 预览体验计划。它们是预发布构建——看变化可以，作为要长期保留的实验基础不行。先做快照；有些构建无法回退。
+
+<Aside type="caution" title="TPM 2.0 与安全启动">
+Windows 11 要求 UEFI、安全启动能力、TPM 2.0 和受支持的 CPU。在 Proxmox 上这意味着 OVMF + 模拟 TPM + VirtIO 磁盘。用工具改安装器跳过这些检查，得到的是微软不支持的状态——作为明确的实验选择可以，作为文档化的生产构建不行。
+</Aside>
+
+## 下载之后
+
+1. 算哈希（`Get-FileHash`），与同一厂商页面、同一语言下的值比对。
+2. 虚拟机：挂 ISO 启动，安装过程中加载 VirtIO 存储驱动，否则磁盘列表是空的。
+3. 装完先跑 Windows Update，再装角色或应用。
+4. 记录 build 号；“Windows 11”不是版本号。作为参考，本站实验室跑的是 26H2 build 26300.9457。
+
+## 相关
+
+- [Windows Server 评估版与部署套件](/zh/downloads/server/)
+- [安装前校验 Windows ISO](/zh/downloads/#安装前先校验)
+- [Windows 全新安装步骤](/zh/windows/install/clean/)
+
+<PageSources />

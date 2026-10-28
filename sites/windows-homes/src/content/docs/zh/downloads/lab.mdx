@@ -1,0 +1,83 @@
+---
+title: "实验室下载：Proxmox VE、VirtIO 驱动、Rufus、Ventoy"
+description: "本站 Windows 实验室实际用到的工具——Proxmox VE ISO、VirtIO Windows 驱动、U 盘写入工具和 7-Zip——以及首次启动前的校验步骤。"
+pageType: vendor
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['proxmox ve iso', 'virtio 驱动 windows', 'rufus 下载', 'ventoy 下载']
+sources:
+  - label: Proxmox VE 下载
+    url: https://www.proxmox.com/en/downloads/proxmox-virtual-environment
+  - label: Windows 的 VirtIO 驱动（稳定版）
+    url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/
+  - label: Rufus
+    url: https://rufus.ie/
+  - label: Ventoy
+    url: https://www.ventoy.net/en/download.html
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DownloadGrid from '@components/DownloadGrid.astro';
+import { labDownloads } from '../../../../data/downloads';
+import PageSources from '@components/PageSources.astro';
+
+## 真正会被用到的短清单
+
+这里没有微软的东西，阅读本站也不需要它们。但每次搭 Windows 实验环境都绕不开：一个 hypervisor、让 Windows 能在里面跑起来的驱动、以及写 U 盘介质的工具。
+
+<DownloadGrid items={labDownloads} lang="zh" />
+
+## VirtIO 是最容易被忘的那个
+
+KVM/Proxmox 上的 Windows 来宾会停在“你想把 Windows 装在哪里？”，**磁盘列表是空的**，因为安装程序没有 VirtIO 存储驱动。两条路：
+
+1. 把 `virtio-win.iso` 作为第二个光驱挂上，安装过程中从里面加载 **vioscsi** 或 **viostor** 驱动。
+2. 用 DISM 预注入 `boot.wim` —— 更麻烦，但更适合可重复模板。
+
+装完之后，用同一个 ISO 里的 guest tools 安装程序补上网络、balloon 和串口驱动。没有 `netkvm`，Windows 虚拟机连网卡都没有。
+
+在意可复现性就固定驱动版本：归档目录保留每个历史构建，也是新版打挂旧来宾时的回退来源。
+
+## 介质写入工具：选一个就够
+
+- **Rufus** —— Windows 上最快、便携，并提供 TPM/安全启动绕过。那个绕过让不受支持的配置能启动，但不会让它变成受支持。实验可以，写成生产构建不行。
+- **Ventoy** —— 一个 U 盘放多个 ISO，拷文件即可。频繁重装机器时最好用。记得更新 Ventoy 本身，它的引导链有过安全修复。
+- **balenaEtcher** —— 跨平台且会校验写入。慢一些，但更不容易出错。
+
+装虚拟机这些都不需要：挂 ISO。
+
+## Proxmox VE
+
+本站实验室运行的 hypervisor。两个下载页上不会写的运维注意点：
+
+- Proxmox 会公布校验值；启动前核对 SHA-256。
+- 无订阅源适合实验，但不是受支持的企业补丁路径。用了就要自己承担升级风险。
+
+## 先校验，再启动
+
+```powershell
+Get-FileHash .\proxmox-ve_9.2.iso -Algorithm SHA256
+Get-FileHash .\virtio-win.iso -Algorithm SHA256
+```
+
+与你**下载来源页面**上公布的值比对。经过“更快镜像”或聊天工具传过来的文件，用一个你在同一个聊天里看到的哈希去校验，等于没校验。
+
+<Aside type="danger" title="启动介质是你处理过的权限最高的文件">
+ISO 或 U 盘镜像在任何杀毒软件之前运行，拥有完整硬件访问权。被改过的 `boot.wim` 或被动过手脚的 hypervisor 安装器可以植入一个在来宾重装后依然存在的后门。从厂商下载、算哈希、保留已验证副本。
+</Aside>
+
+## 本站实验室用什么
+
+作为参考：本站 Windows 实验室是单台宿主上的 Proxmox VE 9.2.2，Windows 来宾使用 VirtIO SCSI 磁盘和 OVMF 固件。[Windows 安装](/zh/windows/install/iso/) 和 [Server 评估版安装](/zh/server/start/eval-install/) 里的步骤都基于这套环境。
+
+## 相关
+
+- [Windows ISO](/zh/downloads/windows/)
+- [Windows Server 评估版](/zh/downloads/server/)
+- [实验方法：什么才算证据](/zh/lab/method/)
+
+<PageSources />

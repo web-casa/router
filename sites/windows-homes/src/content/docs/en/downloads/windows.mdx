@@ -1,0 +1,83 @@
+---
+title: "Windows 11 and Windows 10 ISO downloads (official)"
+description: "Where to get Windows 11 26H2 x64/Arm64 ISOs, Media Creation Tool, Installation Assistant, Enterprise and IoT LTSC evaluations, and what Windows 10 end of support means for downloads."
+pageType: vendor
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows 11 iso', 'windows 11 download', 'windows 10 iso', 'windows 11 arm64 iso', 'media creation tool']
+sources:
+  - label: Microsoft — Download Windows 11
+    url: https://www.microsoft.com/software-download/windows11
+  - label: Microsoft — Download Windows 11 Arm64
+    url: https://www.microsoft.com/software-download/windows11arm64
+  - label: Microsoft — Download Windows 10
+    url: https://www.microsoft.com/software-download/windows10
+  - label: Microsoft Learn — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DownloadGrid from '@components/DownloadGrid.astro';
+import { windowsClientDownloads } from '../../../../data/downloads';
+import PageSources from '@components/PageSources.astro';
+
+## Windows 11 is the current client release
+
+The download page currently serves the **Windows 11 26H2** multi-edition ISO. Home, Pro and Education are the same file; your product key selects the edition at install time.
+
+<DownloadGrid items={windowsClientDownloads} lang="en" />
+
+## Three download buttons, three different jobs
+
+Microsoft puts three options on one page and does not explain the difference well:
+
+- **Installation Assistant** upgrades the machine you are running it on. It does not create media. x64 only.
+- **Media Creation Tool** writes a bootable USB stick or an ISO file. x64 only. This is what you want for a clean install on physical hardware.
+- **Disk image (ISO)** is the raw image. This is what you mount in Proxmox, Hyper-V or VMware. Multi-edition, x64 — Arm64 has its own page.
+
+If you are building a VM, skip the tools and take the ISO. The Creation Tool adds a step and no value inside a hypervisor.
+
+## x64 and Arm64 are separate downloads
+
+The Installation Assistant and Media Creation Tool **cannot** produce Arm64 media; Microsoft states this on the page. Arm64 Windows (Snapdragon laptops, Arm VMs on Apple silicon or Ampere hosts) needs the separate Arm64 ISO page.
+
+## Windows 10: still downloadable, no longer supported
+
+The Windows 10 ISO page still works, and it now carries the warning itself: after **2025-10-14** Windows 10 no longer receives free software updates, technical support or security fixes.
+
+What that means practically:
+
+- Fine for reproducing an old bug, testing a legacy app, or reading an old registry layout.
+- Not fine for anything reachable from a network you do not control.
+- Extended Security Updates exist for organisations under a paid programme; this site does not cover bypasses.
+
+## Evaluations are not the same as “free Windows”
+
+**Windows 11 Enterprise evaluation** gives you Enterprise and Enterprise LTSC images in many languages — useful when you need Group Policy, AppLocker or BitLocker behaviour that Home/Pro will not show you. It is time-limited; Microsoft states the window before you register.
+
+**Windows 11 IoT Enterprise LTSC 2024 evaluation** is a 90-day build aimed at fixed-function devices. Microsoft's own note is blunt: do not upgrade an existing Windows with it, it is a replacement install that reformats the disk.
+
+**Insider Preview ISOs** require joining the Insider programme with a Microsoft account. They are pre-release builds — good for seeing what changes, bad as the base of a lab you plan to keep. Snapshot first; some builds cannot be rolled back.
+
+<Aside type="caution" title="TPM 2.0 and Secure Boot">
+Windows 11 requires UEFI, Secure Boot capability, TPM 2.0 and a supported CPU. On Proxmox that means OVMF + an emulated TPM plus a VirtIO disk. Tools that patch the installer to skip these checks produce a machine Microsoft does not support — fine as a deliberate lab choice, never as a documented production build.
+</Aside>
+
+## After you download
+
+1. Hash the file (`Get-FileHash`) and compare with the value on the same vendor page and language.
+2. For a VM: attach the ISO, boot, and load VirtIO storage drivers during setup — otherwise the disk list is empty.
+3. Install, then run Windows Update before adding roles or applications.
+4. Record the build number; “Windows 11” is not a version. This site's lab, for reference, runs 26H2 build 26300.9457.
+
+## Related
+
+- [Windows Server evaluations and deployment kits](/en/downloads/server/)
+- [Verify a Windows ISO before you install](/en/downloads/#verify-before-you-install)
+- [Windows install: clean install walkthrough](/en/windows/install/clean/)
+
+<PageSources />

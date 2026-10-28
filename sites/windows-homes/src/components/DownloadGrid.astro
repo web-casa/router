@@ -1,0 +1,140 @@
+---
+import type { DownloadItem, L10n } from '../data/downloads';
+
+interface Props {
+  items: DownloadItem[];
+  lang: 'en' | 'zh';
+}
+
+const { items, lang } = Astro.props;
+const t = (v: L10n) => v[lang];
+const label = {
+  en: { channel: 'Channel', licence: 'Licence', vendor: 'Vendor', open: 'Open vendor page' },
+  zh: { channel: '渠道', licence: '许可', vendor: '厂商', open: '打开厂商页面' },
+}[lang];
+---
+
+<ul class="dl-grid">
+  {
+    items.map((item) => (
+      <li class="dl-card">
+        <p class="dl-tags">
+          <span class="dl-tag dl-tag-strong">{t(item.format)}</span>
+          <span class="dl-tag">{t(item.license)}</span>
+        </p>
+        <h3>{t(item.name)}</h3>
+        <p class="dl-note">{t(item.notes)}</p>
+        <dl class="dl-meta">
+          <div>
+            <dt>{label.channel}</dt>
+            <dd>{t(item.channel)}</dd>
+          </div>
+          <div>
+            <dt>{label.vendor}</dt>
+            <dd>{item.vendor}</dd>
+          </div>
+        </dl>
+        <a class="dl-link" href={item.url} target="_blank" rel="noopener noreferrer nofollow">
+          {label.open}
+          <span aria-hidden="true">→</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .dl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 1.4rem 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .dl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 1.05rem 0.9rem;
+    border: 1px solid var(--wh-line, var(--sl-color-hairline));
+    border-radius: 0.75rem;
+    background: var(--wh-panel, var(--sl-color-black));
+  }
+  .dl-card:hover {
+    border-color: var(--sl-color-accent);
+  }
+  .dl-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+  }
+  .dl-tag {
+    font-family: var(--wh-font-mono, ui-monospace, monospace);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.42rem;
+    border-radius: 999px;
+    border: 1px solid var(--wh-line, var(--sl-color-hairline));
+    color: var(--wh-muted, var(--sl-color-gray-3));
+    white-space: nowrap;
+  }
+  .dl-tag-strong {
+    color: var(--sl-color-accent-high, var(--sl-color-accent));
+    border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+  }
+  .dl-card h3 {
+    margin: 0.15rem 0 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .dl-note {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--wh-muted, var(--sl-color-gray-3));
+  }
+  .dl-meta {
+    margin: 0.15rem 0 0;
+    display: grid;
+    gap: 0.15rem;
+    font-size: 0.74rem;
+  }
+  .dl-meta > div {
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .dl-meta dt {
+    flex: 0 0 auto;
+    color: var(--wh-muted, var(--sl-color-gray-3));
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.64rem;
+    padding-top: 0.1rem;
+  }
+  .dl-meta dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .dl-link {
+    margin-top: auto;
+    padding-top: 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--sl-color-accent);
+  }
+  .dl-link:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 50rem) {
+    .dl-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

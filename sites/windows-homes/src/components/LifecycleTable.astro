@@ -1,0 +1,109 @@
+---
+import type { L10n } from '../data/downloads';
+
+interface Row {
+  product: L10n;
+  start: string;
+  mainstream: string;
+  extended: string | null;
+  status: L10n;
+}
+
+interface Props {
+  rows: readonly Row[];
+  lang: 'en' | 'zh';
+}
+
+const { rows, lang } = Astro.props;
+const t = (v: L10n) => v[lang];
+const head = {
+  en: { product: 'Product', start: 'Start', mainstream: 'Mainstream end', extended: 'Extended end', status: 'Status', none: '—' },
+  zh: { product: '产品', start: '发布', mainstream: '主流支持结束', extended: '扩展支持结束', status: '状态', none: '—' },
+}[lang];
+---
+
+<div class="lc-wrap">
+  <table class="lc">
+    <thead>
+      <tr>
+        <th scope="col">{head.product}</th>
+        <th scope="col">{head.start}</th>
+        <th scope="col">{head.mainstream}</th>
+        <th scope="col">{head.extended}</th>
+        <th scope="col">{head.status}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            <th scope="row">{t(row.product)}</th>
+            <td data-label={head.start}>{row.start}</td>
+            <td data-label={head.mainstream}>{row.mainstream}</td>
+            <td data-label={head.extended}>{row.extended ?? head.none}</td>
+            <td data-label={head.status}>{t(row.status)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .lc-wrap {
+    margin: 1.3rem 0 2rem;
+    overflow-x: auto;
+  }
+  .lc {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  .lc th,
+  .lc td {
+    text-align: left;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid var(--wh-line, var(--sl-color-hairline));
+    white-space: nowrap;
+  }
+  .lc thead th {
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--wh-muted, var(--sl-color-gray-3));
+    font-weight: 600;
+  }
+  .lc tbody th {
+    font-weight: 600;
+  }
+  @media (max-width: 46rem) {
+    .lc thead {
+      display: none;
+    }
+    .lc,
+    .lc tbody,
+    .lc tr,
+    .lc th,
+    .lc td {
+      display: block;
+      width: 100%;
+    }
+    .lc tr {
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--wh-line, var(--sl-color-hairline));
+    }
+    .lc tbody th,
+    .lc td {
+      border: 0;
+      padding: 0.12rem 0;
+      white-space: normal;
+    }
+    .lc td::before {
+      content: attr(data-label) ': ';
+      color: var(--wh-muted, var(--sl-color-gray-3));
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+  }
+</style>
