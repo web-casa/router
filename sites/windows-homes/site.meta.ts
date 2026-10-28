@@ -329,6 +329,11 @@ const meta = {
               translations: zh('PVE 安装评估版'),
               slug: 'server/start/eval-install',
             },
+            {
+              label: 'Server Core vs Desktop',
+              translations: zh('Server Core vs 桌面体验'),
+              slug: 'server/start/core-vs-desktop',
+            },
           ],
         },
         {
@@ -341,9 +346,19 @@ const meta = {
               slug: 'server/roles/ad-ds',
             },
             {
+              label: 'DNS & DHCP',
+              translations: zh('DNS 与 DHCP'),
+              slug: 'server/roles/dns-dhcp',
+            },
+            {
               label: 'SMB share & permissions',
               translations: zh('SMB 共享与权限'),
               slug: 'server/roles/smb',
+            },
+            {
+              label: 'Hyper-V role',
+              translations: zh('Hyper-V 角色'),
+              slug: 'server/roles/hyper-v',
             },
           ],
         },

@@ -1,0 +1,107 @@
+---
+title: "Server Core 还是 Desktop Experience：安装时就要选对"
+description: "按管理方式、应用兼容、补丁面和实验流程比较 Windows Server 2025 Core 与 Desktop Experience，避免装错再折腾。"
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['server core 和桌面体验', 'windows server core', 'server 2025 图形界面', 'sconfig']
+sources:
+  - label: Microsoft Learn — Server Core 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/server-core/what-is-server-core
+  - label: Microsoft Learn — Windows Server 安装
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+  - label: Microsoft Learn — SConfig
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/server-core/server-core-sconfig
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="文档（E1）" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## 一句话结论
+
+- **Server Core：** 无桌面 shell；磁盘/内存更小、组件更少，用 `sconfig`、WinRM、PowerShell、RSAT 或 Windows Admin Center 管理。
+- **Desktop Experience：** 完整 GUI；第一次实验、厂商工具和 GUI-only agent 更容易；补丁和攻击面更多。
+- **把它当安装时决定。** 某些情况下实验室能转换，但生产不要围绕来回切换做计划。
+
+学角色，Desktop 通常更快；学服务器运维，Core 更诚实。
+
+## 决策表
+
+| 需求 | Core | Desktop Experience |
+|---|---|---|
+| 最低占用 | 是 | 否 |
+| GUI-only 厂商工具 | 通常不行 | 是 |
+| PowerShell/WinRM 管理 | 是 | 是 |
+| `sconfig` 首启配置 | 是 | 是 |
+| 服务器上开浏览器 | 否 | 是 |
+| RDP 到桌面 | 否 | 是 |
+| 更小补丁面 | 是 | 更大 |
+| 第一个 AD 实验 | 可以 | 更容易 |
+
+## “无 GUI”到底意味着什么
+
+你仍然有：
+
+- PowerShell、`cmd.exe`、`sconfig`、`regedit`（适用处）；
+- 从管理 PC 用 RSAT 的 MMC 插件；
+- 另一台机器上的服务器管理器；
+- Windows Admin Center（如果部署）。
+
+你没有：
+
+- 作为日常 shell 的资源管理器；
+- 本地浏览器下载厂商工具；
+- 需要桌面会话的 GUI 安装器。
+
+选 Core 前先想好怎么拷文件、跑安装器。
+
+## Core 首启
+
+```powershell
+sconfig
+```
+
+用它设置：
+
+1. 计算机名并重启；
+2. 静态 IP/DNS；
+3. Windows Update；
+4. 远程管理/WinRM；
+5. 加入域/工作组。
+
+然后从 RSAT/WAC 管理。不要为了管理“能用”去开 SMB1 或关防火墙。
+
+<Aside type="caution" title="不要随手转换生产服务器">
+GUI/Core 转换不是每个版本/状态都支持的一键操作。当实验室实验；生产用正确安装介质重建。
+</Aside>
+
+## 实验建议
+
+| 实验目标 | 选择 |
+|---|---|
+| 首个 AD DS/SMB 实验 | Desktop Experience |
+| 只做 DNS/DHCP | Core |
+| Hyper-V 宿主 | Core（远程管理） |
+| 带 GUI 的备份 agent | Desktop 或先确认 agent 支持 |
+| 学 `sconfig`/WinRM | Core |
+
+## 验证装了什么
+
+```powershell
+Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
+Get-WindowsFeature Server-Gui-Shell
+```
+
+`Server-Gui-Shell` 不存在/未安装就是 Core。把选择写进 VM 名（`srv2025-core`、`srv2025-gui`），别让下一个人猜。
+
+<PageSources />

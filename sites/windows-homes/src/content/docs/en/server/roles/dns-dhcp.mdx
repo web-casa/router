@@ -1,0 +1,101 @@
+---
+title: "DNS and DHCP on Windows Server 2025: a lab that does not break the LAN"
+description: "Install DNS and DHCP roles on a Windows Server 2025 lab DC, set forwarders, scopes and options, authorize DHCP, and test without creating a rogue server."
+pageType: role
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-28'
+aliases: ['windows server dns dhcp', 'dhcp scope options', 'dns forwarders server 2025', 'authorize dhcp']
+sources:
+  - label: Microsoft Learn — DNS overview
+    url: https://learn.microsoft.com/en-us/windows-server/networking/dns/dns-top
+  - label: Microsoft Learn — DHCP overview
+    url: https://learn.microsoft.com/en-us/windows-server/networking/technologies/dhcp/dhcp-top
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="Lab (E1)" verified="2026-10-28" />
+
+<EvidenceBadge level="E1" date="2026-10-28" />
+
+## The short answer
+
+DNS and DHCP are easy to install and easy to break a LAN with. In a lab:
+
+- DNS is usually installed **with AD DS**; add forwarders for external names.
+- DHCP must be **authorized** in AD before it serves clients.
+- Never run a second DHCP server on a network that already has one unless you control the scope and the switch.
+
+If you only need name resolution for the lab, DNS alone is enough. Add DHCP when you need clients to get addresses automatically.
+
+## DNS
+
+On the DC:
+
+```powershell
+Get-DnsServerForwarder
+Add-DnsServerForwarder -IPAddress 1.1.1.1,9.9.9.9
+Resolve-DnsName microsoft.com
+```
+
+- The DC’s own DNS should point to itself; forwarders handle external names.
+- Do not put a public DNS server on the DC’s adapter; it can create a split-brain resolution path.
+- Keep recursion on for a lab; a public-facing DNS server needs a different design.
+- Test both internal (`dc1.lab.internal`) and external names.
+
+## DHCP
+
+```powershell
+Install-WindowsFeature DHCP -IncludeManagementTools
+Add-DhcpServerv4Scope -Name 'Lab' -StartRange 10.10.10.100 -EndRange 10.10.10.199 -SubnetMask 255.255.255.0
+Set-DhcpServerv4OptionValue -ScopeId 10.10.10.0 -Router 10.10.10.1 -DnsServer 10.10.10.10 -DnsDomain lab.internal
+Add-DhcpServerInDC -DnsName dc1.lab.internal -IPAddress 10.10.10.10
+```
+
+Then:
+
+- set option 003 (router), 006 (DNS), 015 (domain);
+- exclude the DC/router addresses;
+- add reservations for servers/printers;
+- test with a client `ipconfig /renew`;
+- check `Get-DhcpServerv4Lease`.
+
+<Aside type="danger" title="Rogue DHCP can take down the LAN">
+An unauthorized DHCP server can hand out wrong gateway/DNS and break every client. Authorize it in AD and confirm no other DHCP server is active on the segment. In a shared lab, use an isolated virtual network.
+</Aside>
+
+## Verify
+
+```powershell
+Get-DhcpServerv4Scope
+Get-DhcpServerv4OptionValue
+Get-DhcpServerInDC
+Get-DnsServerZone
+Resolve-DnsName dc1.lab.internal
+```
+
+From a client:
+
+```powershell
+ipconfig /all
+ipconfig /renew
+nltest /dsgetdc:lab.internal
+```
+
+If the client gets an address but cannot resolve the domain, check option 006 and the DC’s DNS service before rebuilding anything.
+
+## Lab boundaries
+
+- One DNS/DHCP server is a lab, not redundancy.
+- DHCP failover is a separate design; do not pretend a single scope is highly available.
+- Keep the scope inside the isolated lab network; do not leak it to the home LAN.
+- Snapshot before changing scope/options; document the rollback.
+
+<PageSources />
