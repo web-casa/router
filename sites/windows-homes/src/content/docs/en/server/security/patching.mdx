@@ -1,0 +1,93 @@
+---
+title: "Patching and supply chain for a Windows web tier"
+description: "Patch Windows, IIS/Nginx, runtimes and dependencies on a schedule, verify artifacts, and plan rollback before the maintenance window."
+pageType: method
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows server patching web', 'iis patch', 'dependency scanning', 'sbom windows']
+sources:
+  - label: OWASP — Dependency-Check
+    url: https://owasp.org/www-project-dependency-check/
+  - label: NIST — SSDF
+    url: https://csrc.nist.gov/Projects/ssdf
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Patch four layers:
+
+1. **Windows** (OS/Defender/.NET).
+2. **Web server** (IIS comes with Windows; Nginx/Caddy/Apache are separate downloads).
+3. **Runtime** (PHP/Java/Node/Python).
+4. **Dependencies** (Composer/npm/Maven/pip).
+
+And verify **what you install**: hash/signature, source, version.
+
+## Cadence
+
+- Monthly OS/runtime patch window; emergency out-of-band for critical CVEs.
+- Web server updates on the same window (Nginx zip replacement + `nginx -t` + reload).
+- Dependency updates per release; automated PRs are fine, but tests decide.
+- Snapshot/backup before the window; a rollback plan after it.
+
+## Inventory
+
+You cannot patch what you cannot see:
+
+```powershell
+Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 10
+C:\nginx\nginx.exe -v
+C:\PHP\8.4\php.exe -v
+& C:\node\20\node.exe --version
+```
+
+For dependencies: `composer.lock`, `package-lock.json`, `packages.lock.json`, `requirements.txt`/lock, Maven effective POM. Keep an SBOM or at least a lockfile per app.
+
+## Verify downloads
+
+- HTTPS from the vendor.
+- SHA-256 against the vendor’s checksum.
+- Signature where available (Windows binaries/MSI).
+- No “PHP for Windows” repack, no random Nginx build.
+
+## Stage and roll back
+
+1. Snapshot/backup + config export.
+2. Patch staging; run smoke + integration.
+3. Patch one production node/site.
+4. Watch errors, latency, 5xx, login.
+5. Continue or roll back.
+
+For Nginx/ PHP, keep the old directory; for IIS, `appcmd` backup + Windows rollback plan.
+
+<Aside type="caution" title="A patch is a change">
+Patching PHP/Node major versions can break extensions/native modules. Treat a runtime major as an upgrade, not a patch; test side-by-side.
+</Aside>
+
+## Supply-chain hygiene
+
+- Pin versions and lockfiles.
+- Remove unused dependencies.
+- Scan dependencies in CI and at runtime.
+- Do not run install scripts from untrusted packages as a privileged account.
+- Restrict who can publish/deploy artifacts.
+- Keep build logs/artifacts for audit.
+
+## Lab boundary
+
+E1. The lab installed IIS/PHP/Nginx manually and did not run a patch pipeline or dependency scanner. The cadence is the production process for Server 2025.
+
+<PageSources />

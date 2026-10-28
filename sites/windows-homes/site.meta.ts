@@ -579,6 +579,26 @@ const meta = {
               translations: zh('最小权限'),
               slug: 'server/security/least-privilege',
             },
+            {
+              label: 'Upload security',
+              translations: zh('上传安全'),
+              slug: 'server/security/upload',
+            },
+            {
+              label: 'Logging & SIEM',
+              translations: zh('日志与 SIEM'),
+              slug: 'server/security/logging',
+            },
+            {
+              label: 'Patching & supply chain',
+              translations: zh('补丁与供应链'),
+              slug: 'server/security/patching',
+            },
+            {
+              label: 'Backup & IR',
+              translations: zh('备份与事件响应'),
+              slug: 'server/security/backup-ir',
+            },
           ],
         },
         {
