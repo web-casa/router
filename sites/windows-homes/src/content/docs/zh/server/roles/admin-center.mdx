@@ -1,89 +1,213 @@
 ---
-title: "Windows Admin Center：不把 RDP 开到公网来管理 Server 2025"
-description: "把 Windows Admin Center 装成实验管理网关，使用证书和最小权限，避免把管理端口暴露到公网。"
+title: "Windows Admin Center：安装、加固，以及真正拿它干活"
+description: "实验室实测的 Windows Admin Center 2606 长文：装在 Windows 11、证书与端口选择、添加服务器、工具、最小权限和故障矩阵。"
 pageType: role
-tested: false
-testedBuilds: ['26100.33650']
+tested: true
+testedBuilds: ['26300.9457']
 edition: Standard / Datacenter
 arch: x64
-evidenceLevel: E1
-lastVerifiedAt: '2026-10-28'
-aliases: ['windows admin center', 'wac server 2025', '不用 rdp 管理服务器', 'wac 证书']
+evidenceLevel: E2
+testEnvironment: 'PVE VM 361；Windows 11 Pro 26H2 26300.9457 网关；WAC 2606；HTTPS 6516；自签证书；本地管理员 winlab'
+testRecipe: 'content/labs/win11-26h2-wac.md'
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows admin center', 'wac server 2025', 'wac 安装', 'wac 证书', 'windows admin center 端口']
 sources:
   - label: Microsoft Learn — Windows Admin Center 概述
     url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/overview
   - label: Microsoft Learn — 安装 Windows Admin Center
     url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/deploy/install
+  - label: Microsoft Learn — 管理服务器
+    url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/use/manage-servers
 ---
 
 import BuildCard from '@components/BuildCard.astro';
 import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import wacServerShot from '../../../../../assets/lab/wac-server-overview.webp';
+import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
+import wacLoginShot from '../../../../../assets/lab/wac-login.png';
+import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
 
-<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="实验（E1）" verified="2026-10-28" />
+<BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="实验室（WAC 2606 网关）" verified="2026-10-29" />
 
-<EvidenceBadge level="E1" date="2026-10-28" />
+<EvidenceBadge level="E2" date="2026-10-29" />
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={wacServerShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={wacServerShot} alt="Windows Admin Center 2606 的 win11-26h2-en 服务器概览：Windows 11 Pro 26300、QEMU 型号、8GB 内存和完整工具列表。" />
+    </a>
+    <figcaption>VM 361：WAC 2606 管理 Windows 11 26H2 网关自身。工具列表和概览是真实的；没有复现 Server 2025 专属管理。点击查看原图。</figcaption>
+  </figure>
+</div>
 
 ## 一句话结论
 
-Windows Admin Center（WAC）是浏览器管理网关。想管 Core 服务器、集群或几台实验 VM，又不想逐台 RDP，它很有用。
+Windows Admin Center 是**浏览器管理网关**。装在 Windows Server 或 Windows 客户端上，打开 `https://gateway:port` 登录，再添加要管理的机器。
 
-安全规则很简单：**WAC 是管理平面。** 不要把端口直接暴露到公网；放管理网/VPN，上证书，用最小权限账号。
+它不是监控平台，不是备份，也不是把 RDP 或 WAC 开到公网的理由。心智模型：
 
-## 它不是什么
+- **网关**——WAC 服务、证书、端口、身份。
+- **被管节点**——通过 WinRM/SMB 访问的服务器/PC。
+- **工具**——按节点加载的扩展（文件、PowerShell、注册表、更新……）。
 
-- 不是有监控的备份替代品。
-- 不是家庭实验室的公网门户。
-- 不是关防火墙、全用一个域管的理由。
-- 不是长期性能监控平台；它有视图，不是时序数据库。
+本页对**网关安装和 UI 是 E2**（Windows 11 26H2 上的 WAC 2606），对 **Server 2025 专属管理是 E1**，因为实验室没有第二台 Server 节点或域。
 
-## 实验安装
+## 实验室实际做了什么
 
-1. 用专用管理 VM/Windows 10/11 PC 或 Server Core 网关。
-2. 从微软下载 WAC MSI。
-3. 默认端口 `6516`（或自定义）安装。
-4. 选证书：
-   - 实验：自签，在管理 PC 上信任；
-   - 更好：内部 CA 证书，DNS 名正确。
-5. 从管理网打开 `https://wac.lab.internal:6516`。
-6. 按名称加服务器；只有特定功能需要 CredSSP 时才用，并理解风险。
-
-## 访问模型
-
-| 账号 | 用途 |
+| 项目 | 实验值 |
 |---|---|
-| 域管理员 | 只做域级任务，不日常浏览 |
-| 服务器管理员 | 管理指定服务器 |
-| 委派 | WAC delegation 限制用户 |
-| 本地管理员 | 破窗/实验，不共享 |
+| 网关 OS | Windows 11 Pro 26H2，26300.9457 |
+| WAC | 2606 |
+| 端口 | HTTPS 6516 |
+| 证书 | 安装时生成的自签证书 |
+| 登录 | 本地管理员 `winlab` |
+| 被管节点 | 网关自身（`win11-26h2-en`） |
+| 浏览器 | Firefox 经 SSH 隧道；同一隧道下 Chromium 报 `ERR_NETWORK_CHANGED` |
 
-不要在共享管理 PC 的浏览器里存密码。用密码管理器，给能访问 WAC 的身份上 MFA。
+本次从 `aka.ms/WACDownload` 下到的是 **PE 可执行文件**，不是 MSI。这决定命令：
 
-## 证书与网络
+```bat
+C:\WAC.msi /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /HTTPSPortNumber=6516 /SSL_CERTIFICATE_OPTION=generate
+```
 
-- 证书用 DNS 名，不用 IP。
-- 入站 `6516` 只允许管理子网/VPN。
-- 只有理解认证模型才放反向代理后面；不要匿名发布。
-- WAC 网关也要像管理服务一样打补丁。
+真正的 MSI 才用 `msiexec /i ... SME_PORT=... SSL_CERTIFICATE_OPTION=generate`。先看文件头：`MZ` 是 EXE，`D0 CF 11 E0` 是 MSI。
 
-<Aside type="danger" title="不要端口转发 WAC">
-暴露到公网的管理网关是高价值目标。用 VPN/零信任、MFA 和管理网。“有 HTTPS”不是安全模型。
+## 安装选择
+
+| 选择 | 实验室 | 生产建议 |
+|---|---|---|
+| 网关 OS | Windows 11 客户端 | 共享管理网关用 Windows Server；单管理员客户端也可 |
+| 端口 | 6516 | 任意空闲 HTTPS 端口；写进文档 |
+| 证书 | 自签 | 内部 CA/受信任证书，DNS 名正确 |
+| 身份 | 本地管理员 | Entra ID/AD + 最小权限；访问层上 MFA |
+| 网络 | 管理 LAN/VPN | 绝不把 WAC 端口转发到公网 |
+| HA | 无 | WAC 支持 HA 配置，但那是另一套设计 |
+
+安装前检查：
+
+```powershell
+winver
+Get-Service WindowsAdminCenter -ErrorAction SilentlyContinue
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
+```
+
+装完先确认服务和监听；服务没起来时的浏览器报错不是 WAC bug。
+
+## 登录与添加服务器
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacLoginShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacLoginShot} alt="Windows Admin Center 登录页，含用户名和密码输入框。" />
+    </a>
+    <figcaption>网关登录。实验室外用具名管理员账户，不要共享本地管理员。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wacDashShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacDashShot} alt="Windows Admin Center 所有连接视图，列出一个网关连接。" />
+    </a>
+    <figcaption>所有连接：网关自身作为 Windows PC 列出。服务器可按名称添加或导入列表。</figcaption>
+  </figure>
+</div>
+
+1. 打开 `https://<gateway>:6516/` 登录。
+2. **添加** → 服务器/PC → 输入计算机名。
+3. 用对**被管节点**有本地管理员（或委派）权限的账户，不一定是域管。
+4. 提供凭据；需要时用“管理身份”切换账户。
+5. 打开节点 → **概览** → 看名称、OS、版本、内存、工具。
+
+被管节点要求：
+
+- 网关能访问 WinRM（5985/5986）；
+- 文件操作用 SMB 445；
+- DNS 能解析名称；
+- 域认证时时间在 Kerberos 容差内；
+- 防火墙只对管理网放行，不是全网。
+
+<Aside type="caution" title="有凭据不等于有权限">
+域管能管一切，所以更不该做日常 WAC 账户。用服务器本地管理员或 WAC 委派；域管只做域级任务。
 </Aside>
 
-## 实验室里管什么
+## 值得用的工具
 
-- Server Core：计算机名、IP、更新、服务、事件日志。
-- 存储：卷、共享、配额（部分 FSRM 任务仍要 FSRM 控制台）。
-- Hyper-V：基础 VM 生命周期；高级网络仍建议 PowerShell。
-- 更新：清单和编排；先测 ring。
+| 工具 | 用来 | 什么时候改用 PowerShell |
+|---|---|---|
+| 概览 | 名称、OS、运行时间、CPU/内存 | 需要历史/指标 |
+| 文件与文件共享 | 浏览、上传下载、共享 | 批量 ACL/递归操作 |
+| PowerShell | 临时命令、快速检查 | 长脚本/自动化 |
+| 注册表 | 查看某个键 | 批量/导出改动 |
+| 服务/进程 | 重启/停止、查看 | 可重复的服务配置 |
+| 更新 | 清单/安装更新 | 环/WSUS/Intune 策略 |
+| 存储 | 卷、磁盘、共享 | Storage Spaces/MPIO 细节 |
+| 安全 | Defender/防火墙状态 | 策略/EDR 集成 |
+| 虚拟机 | 基础 VM 生命周期 | 嵌套网络/高级配置 |
 
-## 验证
+PowerShell 工具不是终端配置或完整 IDE 的替代，但它是验证 WinRM 通道最快的方式：
 
-- `https://<gateway>:6516` 用受信任证书加载。
-- 标准管理员只看得到该看的服务器。
-- 错误证书/主机名会失败，不会静默降级。
-- 网关从公网不可达。
-- WAC 挂了仍能用 RSAT/PowerShell 管理服务器。
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacPowershellShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacPowershellShot} alt="Windows Admin Center 的 PowerShell 工具已连接网关，显示 Windows PowerShell 提示符。" />
+    </a>
+    <figcaption>PowerShell 工具：通过网关的真实远程提示符。这里能加载，WinRM 就是通的。</figcaption>
+  </figure>
+</div>
+
+## 安全模型
+
+WAC 是**管理平面**。当域控控制台对待，不是当网站：
+
+- 放管理 VLAN/VPN；6516 对公网阻断。
+- 用网关 DNS 名的受信任证书；自签只限实验室。
+- MFA 放在 VPN/身份层；WAC 本地表单登录本身不是 MFA。
+- 最小权限，按节点用“管理身份”。
+- 网关按月打补丁；扩展也是代码。
+- 除非具体工具要求，避免 CredSSP；它会委托凭据、放大爆炸半径。
+- 记录并审查登录；网关是高价值目标。
+
+<Aside type="danger" title="不要端口转发 WAC">
+“有 HTTPS”不是安全模型。只通过 VPN/零信任 + MFA + 管理网发布。公网 WAC 登录页是攻击面，不是功能。
+</Aside>
+
+## 日常运维
+
+- 网关按月打补丁，像任何管理服务一样。
+- 扩展有意识地更新，先读 release notes。
+- 保留本地破窗路径（RSAT/PowerShell/控制台），WAC 挂了还能干活。
+- 记录证书到期时间和端口。
+- 依赖连接列表就备份 WAC 设置；不要把网关当备份。
+- 清理过期连接和旧管理员账户。
+
+## 故障矩阵
+
+| 现象 | 可能原因 | 检查/修复 |
+|---|---|---|
+| 登录页循环/403 | Cookie、时间、证书、认证 | 查时钟、证书信任、浏览器 cookie；用隐私窗口 |
+| “正在连接服务器”卡住 | WinRM 被挡 | 网关上 `Test-WSMan <node>`；防火墙 5985/5986 |
+| 文件失败、工具正常 | SMB 445 被挡 | 网关测 445；防火墙/文件共享 |
+| 证书警告 | 自签/名称不匹配 | 装 DNS 名正确的受信任证书 |
+| 域登录失败 | DNS/时间/Kerberos | `Resolve-DnsName`、`w32tm /query /status` |
+| 工具能开、操作失败 | 凭据/权限 | 用“管理身份”给对的本地管理员 |
+| 扩展报错 | 版本不匹配/网关更新 | 更新 WAC/扩展；查日志 |
+| 6516 不可达 | 防火墙/网络 | `Get-NetTCPConnection`；管理 VLAN/VPN |
+
+网关上有用命令：
+
+```powershell
+Test-WSMan win11-26h2-en
+Test-NetConnection win11-26h2-en -Port 445
+Get-Service WindowsAdminCenter
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
+```
+
+## 实验室边界
+
+- 网关是 Windows 11，不是 Server 2025。
+- 只管理网关自身；没有第二节点、域、Azure Arc、HA、CredSSP 或企业 CA。
+- 自签证书是实验室里显式接受的。
+- 浏览器观察（Firefox 可用、Chromium 在同一 SSH 隧道报 `ERR_NETWORK_CHANGED`）不是通用兼容性结论。
 
 <PageSources />

@@ -112,6 +112,15 @@
 - 未复现 `0xc000007b` 弹窗、破解 DLL 或位数错配；页面已明确边界。
 - 快照：`base-20261028`（同上）。
 
+### Windows Admin Center（VM 361，2026-10-29）
+
+- 安装 WAC 2606，HTTPS 6516，自签证书，网关装在 Windows 11 Pro 26H2 上。
+- `https://aka.ms/WACDownload` 本次下载为 PE 安装器（`MZ` 头），不是 MSI；用 `/VERYSILENT /HTTPSPortNumber=6516 /SSL_CERTIFICATE_OPTION=generate` 安装。
+- 服务 `WindowsAdminCenter` 运行，6516 监听；防火墙仅放行管理网。
+- 真实截图：登录页、连接列表、服务器概览、PowerShell 工具。
+- 限制：只管理网关自身；没有第二台 Server 节点、域、Azure Arc、HA、CredSSP 或企业 CA。
+- 配方：`content/labs/win11-26h2-wac.md`。
+
 ### 26H2 Pro（VM 361，2026-10-28 重装）
 
 - ISO：`Windows11_Client_x64_en-us_26300_9457.iso`，9,047,330,816 bytes，SHA-256 `BD4307DF32BC8AF33B39CCECB1174AEB345386630F89A2B86C7A4E36B55EA650`（与公开英文 26H2 哈希匹配）。

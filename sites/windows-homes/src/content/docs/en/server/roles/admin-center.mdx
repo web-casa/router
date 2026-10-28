@@ -1,89 +1,213 @@
 ---
-title: "Windows Admin Center: manage Server 2025 without opening RDP to the internet"
-description: "Install Windows Admin Center as a lab gateway, use a certificate and least privilege, and avoid exposing the management port to the public internet."
+title: "Windows Admin Center: install, secure and actually use the gateway"
+description: "A lab-tested Windows Admin Center 2606 walkthrough: install on Windows 11, certificate and port choices, add a server, tools, least privilege and a troubleshooting matrix."
 pageType: role
-tested: false
-testedBuilds: ['26100.33650']
+tested: true
+testedBuilds: ['26300.9457']
 edition: Standard / Datacenter
 arch: x64
-evidenceLevel: E1
-lastVerifiedAt: '2026-10-28'
-aliases: ['windows admin center', 'wac server 2025', 'manage server without rdp', 'wac certificate']
+evidenceLevel: E2
+testEnvironment: 'PVE VM 361; Windows 11 Pro 26H2 26300.9457 gateway; WAC 2606; HTTPS 6516; self-signed cert; local admin winlab'
+testRecipe: 'content/labs/win11-26h2-wac.md'
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows admin center', 'wac server 2025', 'wac install', 'wac certificate', 'windows admin center ports']
 sources:
   - label: Microsoft Learn — Windows Admin Center overview
     url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview
   - label: Microsoft Learn — Install Windows Admin Center
     url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/deploy/install
+  - label: Microsoft Learn — Manage servers
+    url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/use/manage-servers
 ---
 
 import BuildCard from '@components/BuildCard.astro';
 import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import wacServerShot from '../../../../../assets/lab/wac-server-overview.webp';
+import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
+import wacLoginShot from '../../../../../assets/lab/wac-login.png';
+import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
 
-<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="Lab (E1)" verified="2026-10-28" />
+<BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="Lab (WAC 2606 gateway)" verified="2026-10-29" />
 
-<EvidenceBadge level="E1" date="2026-10-28" />
+<EvidenceBadge level="E2" date="2026-10-29" />
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={wacServerShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={wacServerShot} alt="Windows Admin Center 2606 server overview for win11-26h2-en, showing Windows 11 Pro 26300, QEMU model, 8GB RAM and the full tools list." />
+    </a>
+    <figcaption>VM 361: WAC 2606 managing the Windows 11 26H2 gateway itself. The tools list and overview are real; Server 2025-specific management was not reproduced. Click to open full size.</figcaption>
+  </figure>
+</div>
 
 ## The short answer
 
-Windows Admin Center (WAC) is a browser-based management gateway. It is useful when you want to manage a Core server, a cluster or a few lab VMs without RDPing into each one.
+Windows Admin Center is a **browser-based management gateway**. You install it on a Windows Server or Windows client, open `https://gateway:port`, sign in, and add the machines you want to manage.
 
-The security rule is simple: **WAC is management plane.** Do not expose its port directly to the internet. Put it on a management network/VPN, use a certificate, and use least-privilege accounts.
+It is not a monitoring stack, not a backup, and not a reason to expose RDP or WAC to the internet. The useful mental model:
 
-## What it is not
+- **Gateway** — the WAC service, certificate, port, identity.
+- **Managed node** — a server/PC reached over WinRM/SMB.
+- **Tools** — extensions loaded per node (files, PowerShell, registry, updates…).
 
-- Not a replacement for a monitored backup.
-- Not a public web portal for your home lab.
-- Not a reason to disable the firewall or use one domain admin for everything.
-- Not a performance monitoring stack; it has views, not long-term metrics.
+This page is **E2 for the gateway install and UI** (WAC 2606 on Windows 11 26H2) and **E1 for Server 2025-specific management**, because the lab had no second Server node or domain.
 
-## Lab install
+## What the lab actually did
 
-1. Use a dedicated management VM/Windows 10/11 PC or a Server Core gateway.
-2. Download the WAC MSI from Microsoft.
-3. Install with the default port `6516` (or a custom port).
-4. Choose a certificate:
-   - lab: self-signed, trusted on your admin PC;
-   - better: an internal CA certificate with the correct DNS name.
-5. Open `https://wac.lab.internal:6516` from the management network.
-6. Add servers by name; use CredSSP only if a specific feature requires it, and understand the risk.
-
-## Access model
-
-| Account | Use |
+| Item | Lab value |
 |---|---|
-| Domain admin | Only for domain-level tasks, not daily browsing |
-| Server admin | Manage specific servers |
-| Delegated | WAC delegation for limited users |
-| Local admin | Break-glass/lab, not shared |
+| Gateway OS | Windows 11 Pro 26H2, 26300.9457 |
+| WAC | 2606 |
+| Port | HTTPS 6516 |
+| Certificate | Self-signed, generated at install |
+| Sign-in | Local admin `winlab` |
+| Managed node | The gateway itself (`win11-26h2-en`) |
+| Browser | Firefox through an SSH tunnel; Chromium failed with `ERR_NETWORK_CHANGED` on the same tunnel |
 
-Do not store passwords in a browser profile on a shared admin PC. Use a password manager and MFA for the identity that can reach WAC.
+The installer downloaded from `aka.ms/WACDownload` was a **PE executable**, not an MSI, in this run. That matters:
 
-## Certificate and network
+```bat
+C:\WAC.msi /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /HTTPSPortNumber=6516 /SSL_CERTIFICATE_OPTION=generate
+```
 
-- Use a DNS name, not an IP, in the certificate.
-- Restrict inbound `6516` to the management subnet/VPN.
-- Put WAC behind a reverse proxy only if you understand the auth model; do not publish it anonymously.
-- Patch the WAC gateway like any management service.
+A real MSI would use `msiexec /i ... SME_PORT=... SSL_CERTIFICATE_OPTION=generate`. Check the file header before choosing the command; `MZ` means EXE, `D0 CF 11 E0` means MSI.
 
-<Aside type="danger" title="Do not port-forward WAC">
-A management gateway exposed to the internet is a high-value target. Use VPN/Zero Trust access, MFA and a management network. “It has HTTPS” is not a security model.
+## Install choices
+
+| Choice | Lab | Production guidance |
+|---|---|---|
+| Gateway OS | Windows 11 client | Windows Server for a shared admin gateway; client is fine for a single admin |
+| Port | 6516 | Any free HTTPS port; document it |
+| Certificate | Self-signed | Internal CA/trusted cert with the DNS name |
+| Identity | Local admin | Entra ID/AD with least privilege; MFA at the access layer |
+| Network | Management LAN/VPN | Never port-forward WAC to the internet |
+| HA | None | WAC supports HA configurations; treat as a separate design |
+
+Minimum checks before install:
+
+```powershell
+winver
+Get-Service WindowsAdminCenter -ErrorAction SilentlyContinue
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
+```
+
+After install, verify the service and listener; a browser error before the service is running is not a WAC bug.
+
+## Sign in and add a server
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacLoginShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacLoginShot} alt="Windows Admin Center sign-in page with username and password fields." />
+    </a>
+    <figcaption>Gateway sign-in. Use a named admin account, not a shared local admin, outside the lab.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wacDashShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacDashShot} alt="Windows Admin Center All connections view with one gateway connection." />
+    </a>
+    <figcaption>All connections: the gateway itself is listed as a Windows PC. Add servers by name or import a list.</figcaption>
+  </figure>
+</div>
+
+1. Open `https://<gateway>:6516/` and sign in.
+2. **Add** → server/PC → enter the computer name.
+3. Use an account that is local admin (or delegated) on the **managed node**, not necessarily a domain admin.
+4. Provide credentials; choose “manage as” if you need a different account.
+5. Open the node → **Overview** → check name, OS, version, RAM, tools.
+
+Requirements on the managed node:
+
+- WinRM (5985/5986) reachable from the gateway;
+- SMB 445 for file operations;
+- DNS resolves the name;
+- time is within Kerberos tolerance for domain auth;
+- firewall rules for the management network, not the whole internet.
+
+<Aside type="caution" title="Credentials are not the same as rights">
+A domain admin can manage everything, which is exactly why it should not be the daily WAC account. Use server-local admin or delegated WAC access, and keep domain admin for domain-level tasks.
 </Aside>
 
-## What to manage in a lab
+## The tools worth knowing
 
-- Server Core: computer name, IP, updates, services, event logs.
-- Storage: volumes, shares, quotas (some FSRM tasks still need the FSRM console).
-- Hyper-V: basic VM lifecycle; advanced networking still benefits from PowerShell.
-- Updates: inventory and orchestration; test rings first.
+| Tool | Use it for | Prefer PowerShell when |
+|---|---|---|
+| Overview | Name, OS, uptime, CPU/RAM | You need history/metrics |
+| Files & file sharing | Browse, upload/download, shares | Bulk ACL/recurse operations |
+| PowerShell | Ad-hoc commands, quick checks | Long scripts/automation |
+| Registry | Inspect a key | Bulk/exported changes |
+| Services/Processes | Restart/stop, inspect | Repeatable service config |
+| Updates | Inventory/install updates | Rings/WSUS/Intune policy |
+| Storage | Volumes, disks, shares | Storage Spaces/detailed MPIO |
+| Security | Defender/firewall status | Policy/EDR integration |
+| Virtual machines | Basic VM lifecycle | Nested networking/advanced config |
 
-## Verify
+The PowerShell tool is not a replacement for a terminal profile or a full IDE, but it is the fastest way to prove the WinRM channel works:
 
-- `https://<gateway>:6516` loads with a trusted certificate.
-- A standard admin can see only the intended servers.
-- A wrong certificate/hostname fails, not silently downgrades.
-- The gateway is unreachable from the public internet.
-- You can still manage the server with RSAT/PowerShell if WAC is down.
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacPowershellShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacPowershellShot} alt="Windows Admin Center PowerShell tool connected to the gateway, showing a Windows PowerShell prompt." />
+    </a>
+    <figcaption>PowerShell tool: a real remote prompt through the gateway. If this loads, WinRM is working.</figcaption>
+  </figure>
+</div>
+
+## Security model
+
+WAC is a **management plane**. Treat it like a domain controller console, not a website:
+
+- Put it on a management VLAN/VPN; block 6516 from the internet.
+- Use a trusted certificate with the gateway DNS name; self-signed is lab-only.
+- Use MFA at the VPN/identity layer; WAC’s local form login is not MFA by itself.
+- Use least privilege and “manage as” for specific nodes.
+- Keep the gateway patched; extensions are code.
+- Avoid CredSSP unless a specific tool requires it; it delegates credentials and widens the blast radius.
+- Log and review sign-ins; a gateway is a high-value target.
+
+<Aside type="danger" title="Do not port-forward WAC">
+“It has HTTPS” is not a security model. Publish it only through VPN/Zero Trust, with MFA and a management network. A public WAC login page is an attack surface, not a feature.
+</Aside>
+
+## Daily operations
+
+- Patch the gateway monthly, like any management service.
+- Update extensions deliberately; read the release notes.
+- Keep a local break-glass path (RSAT/PowerShell/console) for when WAC is down.
+- Document the certificate expiry and port.
+- Back up WAC settings/connections if you rely on them; do not treat the gateway as the backup.
+- Remove stale connections and old admin accounts.
+
+## Troubleshooting matrix
+
+| Symptom | Likely cause | Check/fix |
+|---|---|---|
+| Login page loops/403 | Cookies, time, certificate, auth | Check clock, cert trust, browser cookies; try a private window |
+| “Connecting to server” hangs | WinRM blocked | `Test-WSMan <node>` from gateway; firewall 5985/5986 |
+| Files fail, tools work | SMB 445 blocked | Test `445` from gateway; firewall/file sharing |
+| Certificate warning | Self-signed/name mismatch | Install a trusted cert with the DNS name |
+| Domain sign-in fails | DNS/time/Kerberos | `Resolve-DnsName`, `w32tm /query /status` |
+| Tool loads but actions fail | Credentials/rights | Use “manage as” with the right local admin |
+| Extension error | Version mismatch/gateway update | Update WAC/extensions; check logs |
+| Cannot reach 6516 | Firewall/network | `Get-NetTCPConnection`; management VLAN/VPN |
+
+Useful commands from the gateway:
+
+```powershell
+Test-WSMan win11-26h2-en
+Test-NetConnection win11-26h2-en -Port 445
+Get-Service WindowsAdminCenter
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
+```
+
+## Lab limits
+
+- Gateway is Windows 11, not Server 2025.
+- Only the gateway itself is managed; no second node, domain, Azure Arc, HA, CredSSP or enterprise CA.
+- Self-signed certificate was accepted explicitly for the lab.
+- The browser observation (Firefox worked, Chromium `ERR_NETWORK_CHANGED` through the same SSH tunnel) is not a general browser compatibility claim.
 
 <PageSources />
