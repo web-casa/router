@@ -355,6 +355,16 @@ const meta = {
               translations: zh('应用池与权限'),
               slug: 'server/web/iis-app-pools',
             },
+            {
+              label: 'Bindings, host headers & SNI',
+              translations: zh('绑定、主机头与 SNI'),
+              slug: 'server/web/iis-bindings',
+            },
+            {
+              label: 'URL Rewrite',
+              translations: zh('URL Rewrite'),
+              slug: 'server/web/iis-url-rewrite',
+            },
           ],
         },
         {
