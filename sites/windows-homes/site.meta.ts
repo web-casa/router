@@ -482,6 +482,26 @@ const meta = {
               translations: zh('Python WSGI'),
               slug: 'server/runtimes/python-wsgi',
             },
+            {
+              label: 'Java behind a proxy',
+              translations: zh('Java 反代'),
+              slug: 'server/runtimes/java-proxy',
+            },
+            {
+              label: 'Node behind a proxy',
+              translations: zh('Node 反代'),
+              slug: 'server/runtimes/node-proxy',
+            },
+            {
+              label: 'ASP.NET Core on IIS',
+              translations: zh('ASP.NET Core on IIS'),
+              slug: 'server/runtimes/aspnet-core',
+            },
+            {
+              label: 'Go single binary',
+              translations: zh('Go 单二进制'),
+              slug: 'server/runtimes/go-service',
+            },
           ],
         },
         {
