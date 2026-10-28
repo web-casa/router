@@ -515,6 +515,22 @@ const meta = {
           ],
         },
         {
+          label: 'TLS & traffic',
+          translations: zh('TLS 与流量'),
+          items: [
+            {
+              label: 'DNS & hostnames',
+              translations: zh('DNS 与主机名'),
+              slug: 'server/tls/dns',
+            },
+            {
+              label: 'Certificates & win-acme',
+              translations: zh('证书与 win-acme'),
+              slug: 'server/tls/certificates',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [
