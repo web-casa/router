@@ -1,0 +1,122 @@
+---
+title: "Windows Server 上的 Nginx：安装、测试与做成服务"
+description: "在 Windows 解压 Nginx，从正确目录测试配置，跑在 8081，并用包装器做成服务；不把它当成 Linux Nginx。"
+pageType: setup
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+testEnvironment: 'Nginx 1.28.0 在 VM 361 Windows 11 26H2，8081 端口；Server 2025 服务包装为 E1'
+lastVerifiedAt: '2026-10-29'
+aliases: ['nginx windows server', 'windows 安装 nginx', 'nginx windows 服务', 'nginx -t windows']
+sources:
+  - label: nginx — Windows
+    url: https://nginx.org/en/docs/windows.html
+  - label: nginx — 入门指南
+    url: https://nginx.org/en/docs/beginners_guide.html
+  - label: nginx — 命令行参数
+    url: https://nginx.org/en/docs/switches.html
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import nginxWelcomeShot from '../../../../../assets/lab/nginx-welcome.webp';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={nginxWelcomeShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={nginxWelcomeShot} alt="Windows 11 26H2 上 Nginx 1.28.0 在 8081 端口提供的 Welcome to nginx 页面。" />
+    </a>
+    <figcaption>VM 361：Nginx 1.28.0 解压在 `C:\nginx`，默认页跑在 `http://localhost:8081`。Windows 11 UI；Server 2025 服务配置为 E1。</figcaption>
+  </figure>
+</div>
+
+## 一句话结论
+
+Windows 上的 Nginx 默认是**控制台程序**，不是 Windows 服务：
+
+```bat
+cd C:\nginx
+nginx.exe -t
+start nginx
+nginx.exe -s reload
+nginx.exe -s stop
+```
+
+官方 Windows 构建适合实验、内网站点或兼容层。它不等价于 Linux Nginx：没有 php-fpm、没有 HTTP/3 模块、调优项更少。不要把它写成高并发生产边缘。
+
+## 安装
+
+1. 从 nginx.org 下载 Windows zip。
+2. 解压到 `C:\nginx`（避开 `Program Files` 的空格和 ACL 麻烦）。
+3. 改 `conf/nginx.conf`；IIS 已占 80 就先 `listen 8081;`。
+4. **在 `C:\nginx` 下**跑 `nginx -t`，再 `start nginx`。
+5. 防火墙只对实验网开放。
+
+本次实验：
+
+```text
+C:\nginx\nginx.exe -v   -> nginx/1.28.0
+listen 8081
+http://localhost:8081/  -> 200 "Welcome to nginx!"
+```
+
+## 为什么在错误目录 `nginx -t` 会失败
+
+Nginx 用**工作目录**解析 `conf/nginx.conf`、`logs/error.log` 和相对 `root`。在 `C:\Windows\System32` 下运行会报：
+
+```text
+CreateFile() "C:\WINDOWS\system32/conf/nginx.conf" failed
+```
+
+不是安装坏了。先 `cd C:\nginx`，或在配置/服务包装器里写绝对路径。
+
+## 做成服务
+
+用 WinSW 或 NSSM 包装。WinSW 最小意图：
+
+- executable：`C:\nginx\nginx.exe`
+- working directory：`C:\nginx`
+- stop：`nginx.exe -s stop`（或用包装器的 stop）
+- 账户：专用低权限账户，`C:\nginx` 读，`logs`/`temp` 写
+- 启动：自动，失败重启
+
+不要因为“服务能起来”就用 LocalSystem。Nginx 只需要自己的目录。
+
+## Windows 边界
+
+| 主题 | Windows Nginx |
+|---|---|
+| php-fpm | 没有；用 PHP-CGI/FastCGI |
+| HTTP/3 | `ngx_http_v3_module` 不能在 Win32 构建 |
+| 性能 | 不等价 Linux；先测再报数字 |
+| 服务 | 需要包装器 |
+| 信号 | `nginx -s reload/stop`，不是 Unix signal |
+
+<Aside type="caution" title="不要照抄 Linux 路径">
+`/etc/nginx`、`/var/log/nginx`、`include /etc/nginx/...` 这里不存在。用 `C:/nginx/conf/...` 或 `C:\nginx` 下的正斜杠相对路径。
+</Aside>
+
+## 验证
+
+```powershell
+cd C:\nginx
+.\nginx.exe -t
+Get-Process nginx
+Invoke-WebRequest http://localhost:8081/ -UseBasicParsing | Select-Object StatusCode
+Get-Content .\logs\error.log -Tail 20
+```
+
+## 实验室边界
+
+Nginx 1.28.0 在 Windows 11 26H2 上解压并跑在 8081。Server 2025 的防火墙/服务包装仍是 E1；不声称性能或 HTTP/3 已验证。
+
+<PageSources />

@@ -1,6 +1,6 @@
 # Windows Server 应用托管 51 篇路线图
 
-状态：Phase 1 完成（1-11，2026-10-29）；Phase 2 待开始
+状态：Phase 1 完成（1-11）；Phase 2 进行中（12-15，2026-10-29）
 目标：在 Windows.Homes 的 Server 区补齐 **Web Server → 多版本运行时 → TLS/流量 → 安全运维 → 可靠性** 的完整托管栈，中英双语。
 
 ## 为什么是 51 篇
@@ -44,7 +44,9 @@
 | 10 | 请求过滤/上传/超时 | `server/web/iis-request-limits` | 413/504 |
 | 11 | 配置备份/导出/共享配置 | `server/web/iis-config` | 迁移与回滚 |
 
-## Phase 2 — Nginx/Apache/Caddy + HTTP/3（7）
+## Phase 2 — Nginx/Apache/Caddy + HTTP/3（7，已完成 4）
+
+进度：12 Nginx 安装、13 server blocks/反代、14 Nginx+PHP、15 TLS/HTTP2 已完成；Nginx 1.28.0 在 VM 361 8081 实测，页面标 E1。剩余 16 Apache、17 Caddy、51 HTTP/3。
 
 | # | 页面 | slug | 关键产出 |
 |---|---|---|---|

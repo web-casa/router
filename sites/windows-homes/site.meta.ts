@@ -398,6 +398,32 @@ const meta = {
           ],
         },
         {
+          label: 'Nginx & edge',
+          translations: zh('Nginx 与边缘'),
+          items: [
+            {
+              label: 'Nginx on Windows',
+              translations: zh('Windows Nginx'),
+              slug: 'server/web/nginx-install',
+            },
+            {
+              label: 'Server blocks & proxy',
+              translations: zh('Server block 与反代'),
+              slug: 'server/web/nginx-sites',
+            },
+            {
+              label: 'Nginx + PHP FastCGI',
+              translations: zh('Nginx + PHP FastCGI'),
+              slug: 'server/web/nginx-php',
+            },
+            {
+              label: 'TLS & HTTP/2',
+              translations: zh('TLS 与 HTTP/2'),
+              slug: 'server/web/nginx-tls',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [
