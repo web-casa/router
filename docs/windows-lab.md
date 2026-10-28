@@ -129,6 +129,7 @@
 - 截图：IIS Manager 首页、站点列表、Lab 站点、应用池、绑定。
 - 边界：Windows 11 UI 参考，不是 Server 2025 E2；Server 2025 VM 362 待建。
 - 配方：`content/labs/win11-26h2-iis.md`。
+- 2026-10-29 追加 PHP 8.4.27 NTS + IIS FastCGI：`C:\PHP\8.4`，`info.php` 返回 200，phpinfo 显示 `CGI/FastCGI`；截图 `php-info.webp`。VC++ 2015-2022 x64 运行库必需。
 
 ### 26H2 Pro（VM 361，2026-10-28 重装）
 

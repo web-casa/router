@@ -53,3 +53,14 @@ Verified: `Invoke-WebRequest http://localhost:8080/` returned 200.
 - No PHP/Java/Node/Python yet.
 - No HTTPS/certificate; port 8080 HTTP only.
 - Do not claim Server 2025 E2 until VM 362 is built and the role is installed there.
+
+
+## PHP 8.4 FastCGI (2026-10-29)
+
+- PHP 8.4.27 NTS, `php-8.4.27-1-nts-Win32-vs17-x64.zip`, extracted to `C:\PHP\8.4`.
+- Installed Visual C++ 2015-2022 x64 runtime (without it php.exe exits 0xC0000135).
+- Added `IIS-CGI`, `php.ini` (`fastcgi.impersonate=1`, `cgi.fix_pathinfo=0`, `date.timezone=UTC`).
+- WebAdministration: FastCGI fullPath `C:\PHP\8.4\php-cgi.exe`; handler `PHP_via_FastCGI` for `*.php`.
+- `http://localhost:8080/info.php` returned 200; phpinfo shows Server API `CGI/FastCGI`, loaded `C:\PHP\8.4\php.ini`.
+- Screenshot: `php-info.webp`.
+- Boundary: Windows 11 26H2, not Server 2025; Server role/cmdlet remains E1.

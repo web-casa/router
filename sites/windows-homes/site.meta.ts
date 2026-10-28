@@ -365,6 +365,16 @@ const meta = {
               translations: zh('URL Rewrite'),
               slug: 'server/web/iis-url-rewrite',
             },
+            {
+              label: 'ARR reverse proxy',
+              translations: zh('ARR 反向代理'),
+              slug: 'server/web/iis-arr',
+            },
+            {
+              label: 'PHP FastCGI',
+              translations: zh('PHP FastCGI'),
+              slug: 'server/web/iis-php',
+            },
           ],
         },
         {

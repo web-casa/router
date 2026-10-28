@@ -1,6 +1,6 @@
 # Windows Server 应用托管 51 篇路线图
 
-状态：Phase 1 进行中（1-5 已完成，2026-10-29）
+状态：Phase 1 进行中（1-7 已完成，2026-10-29）
 目标：在 Windows.Homes 的 Server 区补齐 **Web Server → 多版本运行时 → TLS/流量 → 安全运维 → 可靠性** 的完整托管栈，中英双语。
 
 ## 为什么是 51 篇
@@ -25,9 +25,9 @@
 - **EOL**：文章 31 引用 [eol.wiki](https://eol.wiki) 做版本盘点入口，同时要求核对 PHP/Java/Node/Python/.NET 官方支持矩阵；不把第三方日期当唯一依据。
 - **不写**：激活工具、破解、未授权镜像、绕过许可、真实攻击利用步骤。
 
-## Phase 1 — IIS 基础（11，已完成 5）
+## Phase 1 — IIS 基础（11，已完成 7）
 
-进度：1 IIS 安装、2 站点/应用/虚拟目录、3 应用池身份、4 绑定/主机头/SNI、5 URL Rewrite 已完成；截图来自 VM 361 Windows 11 26H2，页面标 E1。
+进度：1 IIS 安装、2 站点/应用/虚拟目录、3 应用池身份、4 绑定/主机头/SNI、5 URL Rewrite、6 ARR、7 PHP FastCGI 已完成；IIS/PHP 截图来自 VM 361 Windows 11 26H2，页面标 E1（PHP FastCGI 机制为 E2-Win11）。
 
 
 | # | 页面 | slug | 关键产出 |
