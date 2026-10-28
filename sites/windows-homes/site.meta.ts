@@ -375,6 +375,26 @@ const meta = {
               translations: zh('PHP FastCGI'),
               slug: 'server/web/iis-php',
             },
+            {
+              label: 'Node/Python hosting',
+              translations: zh('Node/Python 托管'),
+              slug: 'server/web/iis-node-python',
+            },
+            {
+              label: 'Logs & failed tracing',
+              translations: zh('日志与失败跟踪'),
+              slug: 'server/web/iis-logs',
+            },
+            {
+              label: 'Request limits & timeouts',
+              translations: zh('请求限制与超时'),
+              slug: 'server/web/iis-request-limits',
+            },
+            {
+              label: 'Config backup & migration',
+              translations: zh('配置备份与迁移'),
+              slug: 'server/web/iis-config',
+            },
           ],
         },
         {
