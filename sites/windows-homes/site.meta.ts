@@ -439,6 +439,32 @@ const meta = {
           ],
         },
         {
+          label: 'Runtimes',
+          translations: zh('运行时'),
+          items: [
+            {
+              label: 'Multiple PHP versions',
+              translations: zh('PHP 多版本'),
+              slug: 'server/runtimes/php-multi-version',
+            },
+            {
+              label: 'Multiple Java versions',
+              translations: zh('Java 多版本'),
+              slug: 'server/runtimes/java-multi-version',
+            },
+            {
+              label: 'Multiple Node.js versions',
+              translations: zh('Node.js 多版本'),
+              slug: 'server/runtimes/node-multi-version',
+            },
+            {
+              label: 'Multiple Python versions',
+              translations: zh('Python 多版本'),
+              slug: 'server/runtimes/python-multi-version',
+            },
+          ],
+        },
+        {
           label: 'Roles',
           translations: zh('角色'),
           items: [

@@ -1,6 +1,6 @@
 # Windows Server 应用托管 51 篇路线图
 
-状态：Phase 1 完成（1-11）；Phase 2 完成（12-17、51，2026-10-29）；Phase 3 待开始
+状态：Phase 1 完成（1-11）；Phase 2 完成（12-17、51）；Phase 3 进行中（18、20、23、26 已完成，2026-10-29）
 目标：在 Windows.Homes 的 Server 区补齐 **Web Server → 多版本运行时 → TLS/流量 → 安全运维 → 可靠性** 的完整托管栈，中英双语。
 
 ## 为什么是 51 篇
@@ -58,7 +58,9 @@
 | 17 | Caddy 自动 TLS | `server/web/caddy` | 小团队快速上线 |
 | 51 | HTTP/3 on Windows Server | `server/web/http3` | IIS/ASP.NET Core、Alt-Svc、Nginx Win32 限制 |
 
-## Phase 3 — 多版本运行时（14）
+## Phase 3 — 多版本运行时（14，已完成 4）
+
+进度：18 PHP、20 Java、23 Node、26 Python 多版本已完成；PHP 8.4 FastCGI 已在 VM 361 验证，8.3/Java/Node/Python 并存为 E1。
 
 | # | 页面 | slug | 关键产出 |
 |---|---|---|---|
