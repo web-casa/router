@@ -30,6 +30,7 @@ import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
 import wacLoginShot from '../../../../../assets/lab/wac-login.png';
 import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
 import wacSecurityShot from '../../../../../assets/lab/wac-security.webp';
+import wacAddShot from '../../../../../assets/lab/wac-add-resources.webp';
 
 <BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="Lab (WAC 2606 gateway)" verified="2026-10-29" />
 
@@ -119,6 +120,15 @@ After install, verify the service and listener; a browser error before the servi
 3. Use an account that is local admin (or delegated) on the **managed node**, not necessarily a domain admin.
 4. Provide credentials; choose “manage as” if you need a different account.
 5. Open the node → **Overview** → check name, OS, version, RAM, tools.
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacAddShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacAddShot} alt="Windows Admin Center Add or create resources panel with Servers, Windows PCs, Server clusters and Azure VMs." />
+    </a>
+    <figcaption>“Add or create resources”: Servers, Windows PCs, clusters and Azure VMs. The lab only added the gateway itself.</figcaption>
+  </figure>
+</div>
 
 Requirements on the managed node:
 

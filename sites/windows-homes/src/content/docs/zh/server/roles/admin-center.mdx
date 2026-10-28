@@ -30,6 +30,7 @@ import wacDashShot from '../../../../../assets/lab/wac-dashboard.webp';
 import wacLoginShot from '../../../../../assets/lab/wac-login.png';
 import wacPowershellShot from '../../../../../assets/lab/wac-powershell.webp';
 import wacSecurityShot from '../../../../../assets/lab/wac-security.webp';
+import wacAddShot from '../../../../../assets/lab/wac-add-resources.webp';
 
 <BuildCard build="26300.9457" edition="Standard / Datacenter" arch="x64" support="实验室（WAC 2606 网关）" verified="2026-10-29" />
 
@@ -119,6 +120,15 @@ Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 6516
 3. 用对**被管节点**有本地管理员（或委派）权限的账户，不一定是域管。
 4. 提供凭据；需要时用“管理身份”切换账户。
 5. 打开节点 → **概览** → 看名称、OS、版本、内存、工具。
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wacAddShot.src} target="_blank" rel="noreferrer">
+      <Image loading="lazy" src={wacAddShot} alt="Windows Admin Center 的“添加或创建资源”面板：服务器、Windows PC、服务器群集和 Azure VM。" />
+    </a>
+    <figcaption>“添加或创建资源”：服务器、Windows PC、群集、Azure VM。实验室只添加了网关自身。</figcaption>
+  </figure>
+</div>
 
 被管节点要求：
 
