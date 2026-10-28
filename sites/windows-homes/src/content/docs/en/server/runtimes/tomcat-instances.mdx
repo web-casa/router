@@ -1,0 +1,102 @@
+---
+title: "Multiple Tomcat instances on Windows with CATALINA_BASE"
+description: "Share one Tomcat install, create isolated CATALINA_BASE directories, change ports, and register each instance as its own service."
+pageType: task
+tested: false
+testedBuilds: ['26100.33650']
+edition: Standard / Datacenter
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['tomcat multiple instances windows', 'catalina_base', 'tomcat 多实例', 'tomcat service windows']
+sources:
+  - label: Apache Tomcat — RUNNING
+    url: https://tomcat.apache.org/tomcat-10.1-doc/RUNNING.txt
+  - label: Apache Tomcat — Windows service
+    url: https://tomcat.apache.org/tomcat-10.1-doc/windows-service-howto.html
+  - label: Apache Tomcat — Configuration
+    url: https://tomcat.apache.org/tomcat-10.1-doc/config/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Standard / Datacenter" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+`CATALINA_HOME` is the Tomcat binaries. `CATALINA_BASE` is one instance’s config, logs, webapps and work.
+
+Run two instances from one install:
+
+```text
+C:\tomcat\            CATALINA_HOME
+C:\tomcat\instances\a CATALINA_BASE
+C:\tomcat\instances\b CATALINA_BASE
+```
+
+Each base has its own `conf/server.xml` with different ports.
+
+## Create an instance
+
+```powershell
+$home = 'C:\tomcat'
+$base = 'C:\tomcat\instances\a'
+New-Item -ItemType Directory -Force $base\conf,$base\logs,$base\temp,$base\webapps,$base\work | Out-Null
+Copy-Item "$home\conf\*" "$base\conf" -Recurse -Force
+```
+
+Do not copy `logs`/`work` content; create empty directories. Copy `conf` as the starting point, then edit.
+
+## Ports
+
+In `C:\tomcat\instances\a\conf\server.xml`:
+
+```xml
+<Server port="8005" shutdown="SHUTDOWN">
+  <Connector port="8080" protocol="HTTP/1.1" connectionTimeout="20000" />
+  <Connector port="8009" protocol="AJP/1.3" secretRequired="true" />
+</Server>
+```
+
+For instance B use `8006`, `8081`, `8010` (or disable AJP if unused). Every port must be unique across instances: shutdown, HTTP, AJP, redirect.
+
+## Start an instance
+
+```bat
+set "CATALINA_HOME=C:\tomcat"
+set "CATALINA_BASE=C:\tomcat\instances\a"
+C:\tomcat\bin\catalina.bat run
+```
+
+For services, register each base separately. With the Tomcat service manager, use a distinct service name and point it at the base; do not register the same service twice. Verify:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='java.exe'" |
+  Select-Object ProcessId, CommandLine
+Invoke-WebRequest http://localhost:8080/ -UseBasicParsing | Select-Object StatusCode
+Invoke-WebRequest http://localhost:8081/ -UseBasicParsing | Select-Object StatusCode
+```
+
+`-Dcatalina.base=...` in the command line proves which base each JVM uses.
+
+## Deploy and isolate
+
+- Put each app in its own `webapps` or deploy a context XML pointing at an external path.
+- Keep `logs`, `temp`, `work` per base.
+- Do not share a JDK unless intended; pin `JAVA_HOME` per instance (see Java multi-version).
+- One instance crashing should not take the other’s ports or logs.
+
+<Aside type="caution" title="Copying the whole Tomcat folder is not multi-instance">
+Two full copies work but waste disk and drift on upgrades. One `CATALINA_HOME` + separate `CATALINA_BASE` is the supported multi-instance model.
+</Aside>
+
+## Lab boundary
+
+E1. The lab did not install Tomcat; the layout and commands are the multi-instance procedure to verify on Server 2025.
+
+<PageSources />

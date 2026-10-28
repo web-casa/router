@@ -462,6 +462,26 @@ const meta = {
               translations: zh('Python 多版本'),
               slug: 'server/runtimes/python-multi-version',
             },
+            {
+              label: 'PHP extensions & OPcache',
+              translations: zh('PHP 扩展与 OPcache'),
+              slug: 'server/runtimes/php-config',
+            },
+            {
+              label: 'Tomcat instances',
+              translations: zh('Tomcat 多实例'),
+              slug: 'server/runtimes/tomcat-instances',
+            },
+            {
+              label: 'Node as a service',
+              translations: zh('Node 服务化'),
+              slug: 'server/runtimes/node-service',
+            },
+            {
+              label: 'Python WSGI',
+              translations: zh('Python WSGI'),
+              slug: 'server/runtimes/python-wsgi',
+            },
           ],
         },
         {
