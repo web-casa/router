@@ -528,6 +528,26 @@ const meta = {
               translations: zh('证书与 win-acme'),
               slug: 'server/tls/certificates',
             },
+            {
+              label: 'TLS hardening (Schannel)',
+              translations: zh('TLS 加固（Schannel）'),
+              slug: 'server/tls/schannel',
+            },
+            {
+              label: 'HTTP/2, compression & cache',
+              translations: zh('HTTP/2、压缩与缓存'),
+              slug: 'server/tls/http2',
+            },
+            {
+              label: 'Proxy headers & path base',
+              translations: zh('反代头与路径前缀'),
+              slug: 'server/tls/proxy-headers',
+            },
+            {
+              label: 'Large files & timeouts',
+              translations: zh('大文件与超时'),
+              slug: 'server/tls/large-files',
+            },
           ],
         },
         {
