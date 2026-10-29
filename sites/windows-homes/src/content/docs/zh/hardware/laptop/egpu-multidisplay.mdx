@@ -1,0 +1,103 @@
+---
+title: "笔记本外接显卡与多屏：带宽与坑"
+description: "雷电/USB4 外接显卡能做什么、为什么内屏表现不同，以及笔记本多屏方案怎么规划。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['外接显卡', 'egpu', '笔记本 多屏', 'thunderbolt 显卡']
+sources:
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+  - label: Microsoft Learn — 监视器驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/monitor-drivers
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+eGPU 把桌面显卡挂在雷电/USB4 链路上。它能用，但相对台式机**永远受带宽限制**：
+
+- 雷电 3/4 与 USB4 40Gbps 给显卡的带宽大致相当于 **PCIe 3.0 ×4**；
+- 渲染内屏时，帧还要沿同一根线送回来；
+- 显示器直接接在 eGPU 上就避开了回传路径。
+
+所以：**外接显示器接 eGPU 比用 eGPU 驱动内屏表现更好。**
+
+## 什么场景好用
+
+- 外接显示器直接接 eGPU。
+- 计算类负载（渲染、ML）——数据成批传。
+- 中端/老显卡，链路不是瓶颈时。
+
+不好用的场景：
+
+- 高刷内屏游戏（帧要回传）。
+- 打满链路的多卡负载。
+- 持续小数据量、延迟敏感的工作。
+
+## 看 Windows 认到了什么
+
+```powershell
+Get-PnpDevice -Class Display | Select-Object FriendlyName,Status,InstanceId
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentRefreshRate
+```
+
+两个显示适配器、其中一个 `Status : OK` 但没接显示器，对 eGPU 来说是正常的。如果 eGPU 显示 `Error`，问题在扩展箱或驱动，不在链路。
+
+## 多屏规划
+
+限制是**按链路**算的，不是按笔记本：
+
+| 方案 | 可能的限制 |
+|---|---|
+| 2× 1080p60 走 USB-C DP alt mode | 多数口都行 |
+| 2× 1440p60 | 需要 DP 1.4 / USB4 + DSC |
+| 2× 4K60 | 雷电/USB4、DSC，或带双 DP 输出的扩展坞 |
+| 3 屏以上 | DisplayLink 扩展坞，或两条链路 |
+
+**DisplayLink**（USB 显卡）能用，但走软件渲染：办公可以，视频和游戏不行。
+
+## 值得知道的失败模式
+
+| 现象 | 原因 |
+|---|---|
+| 显示器正常，eGPU 不识别 | 扩展箱供电、线材，或雷电认证 |
+| eGPU 识别了，游戏跑核显 | 应用 GPU 偏好；按应用设置 |
+| 能用到睡眠 | 链路没重新建立；重插或更新固件 |
+| 只有内屏卡顿 | 帧沿链路回传 |
+| 第二块屏掉到 30Hz | 带宽：降刷新/色深，或换接口 |
+
+<Aside type="caution" title="雷电安全级别会挡住扩展箱">
+固件的雷电安全设置（"用户批准"/"SL1"）会拒绝设备，直到你在厂商的雷电软件里批准。如果扩展箱始终不出现，先查这个再当成硬件故障。
+</Aside>
+
+## 2026 年 eGPU 值不值
+
+- **值**：需要在随身笔记本上偶尔用桌面级显卡算力。
+- **值**：想一根线兼顾桌面与移动。
+- **不值**：期待内屏获得台式机同等游戏体验。
+- **不值**：能上台式机——同样的钱能买到更强的显卡且没有链路损耗。
+
+## 相关
+
+- [USB4 与扩展坞](/zh/hardware/display/usb4-dock/)
+- [虚拟机显卡](/zh/hardware/gpu/passthrough/)
+- [显示器选择与 VRR](/zh/hardware/display/monitor-choice/)
+
+## 实验室边界
+
+E1。链路带宽与显示行为由雷电/USB4 与 DisplayPort 标准定义。实验室没有 eGPU 和笔记本，未测吞吐。
+
+<PageSources />

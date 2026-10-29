@@ -902,6 +902,58 @@ const meta = {
           ],
         },
         {
+          label: 'Laptops & power',
+          translations: zh('笔记本与供电'),
+          items: [
+            {
+              label: 'Modern Standby',
+              translations: zh('Modern Standby'),
+              slug: 'hardware/laptop/modern-standby',
+            },
+            {
+              label: 'Battery report',
+              translations: zh('电池报告'),
+              slug: 'hardware/laptop/battery-report',
+            },
+            {
+              label: 'Thermal or power limit',
+              translations: zh('温度墙与功耗墙'),
+              slug: 'hardware/laptop/throttling',
+            },
+            {
+              label: 'eGPU and multi-monitor',
+              translations: zh('外接显卡与多屏'),
+              slug: 'hardware/laptop/egpu-multidisplay',
+            },
+            {
+              label: 'Power plans',
+              translations: zh('电源计划'),
+              slug: 'hardware/laptop/power-plans',
+            },
+          ],
+        },
+        {
+          label: 'Build & firmware',
+          translations: zh('整机与固件'),
+          items: [
+            {
+              label: 'PSU sizing',
+              translations: zh('电源选型'),
+              slug: 'hardware/build/psu',
+            },
+            {
+              label: 'First boot checklist',
+              translations: zh('首次开机清单'),
+              slug: 'hardware/build/first-boot',
+            },
+            {
+              label: 'UEFI settings',
+              translations: zh('UEFI 设置'),
+              slug: 'hardware/build/uefi-settings',
+            },
+          ],
+        },
+        {
           label: 'Vendors',
           translations: zh('厂商'),
           items: [

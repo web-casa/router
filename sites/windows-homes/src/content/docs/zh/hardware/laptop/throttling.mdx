@@ -1,0 +1,104 @@
+---
+title: "笔记本降频：分清热墙与功耗墙"
+description: "用 Windows 计数器把温度限制和固件功耗限制分开，再判断换硅脂、加散热还是改电源计划有没有用。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['笔记本 降频', 'thermal throttling', '功耗墙', '温度墙']
+sources:
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+  - label: Microsoft Learn — Powercfg 命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/device-experiences/powercfg-command-line-options
+  - label: Microsoft Learn — Windows 处理器要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/windows-processor-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+"降频"是两件不同的事，解法也不同：
+
+- **温度墙**——CPU/GPU 撞到温度上限，降频以维持在该上限之下。解法：散热、风道、换硅脂、降低环境温度。
+- **功耗墙**——固件直接限制持续功率，与温度无关。解法：换电源模式、BIOS 设置，或者无解（这就是设计）。
+
+冷而慢 = 功耗受限。热而慢 = 温度受限。两者一起测才能分开。
+
+## 同时测频率与温度
+
+```powershell
+Get-Counter '\Processor Information(_Total)\% of Maximum Frequency',
+            '\Processor Information(_Total)\% Processor Performance' -MaxSamples 10 -SampleInterval 2
+
+Get-CimInstance -Namespace root\wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue |
+  Select-Object InstanceName,CurrentTemperature
+```
+
+两点注意：
+
+- `% of Maximum Frequency` 是**相对标称频率**的，100% 不代表在加速。负载下长期停在 60% 左右就是降频。
+- `MSAcpi_ThermalZoneTemperature` 是固件 ACPI 温度区，不是核心传感器。很多笔记本在这里报不出有用数据，厂商工具或第三方传感器读取更可靠。
+
+## 能回答问题的那次实验
+
+1. 跑**稳定**负载 10 分钟（不是 30 秒突发）。
+2. 每 2 秒记录 `% of Maximum Frequency`、封装温度、封装功耗。
+3. 把三条曲线画在一起。
+
+看形状：
+
+| 形状 | 含义 |
+|---|---|
+| 温度升到上限后频率下降 | 温度墙 |
+| 频率立刻下降，温度并不高 | 功耗墙 |
+| 频率随风扇起伏振荡 | 带回滞的温度墙 |
+| 电池下正常、插电下降 | 电源策略配置 |
+| 前两分钟正常然后塌陷 | 小散热器缓慢饱和（温度墙） |
+
+## 什么真的有用
+
+| 原因 | 有效做法 |
+|---|---|
+| 散热鳍片积灰 | 清理——常常降 10–20°C |
+| 硅脂干涸（3 年以上） | 换质量好的硅脂 |
+| 放在软表面 | 硬表面或支架 |
+| 电源模式是"静音" | 切平衡/性能 |
+| 固件限制（轻薄本设计） | 无解——这就是设计 |
+| 支持降压 | 同频降压，发热更少 |
+
+降压与风扇曲线改动是厂商/固件相关的，且越来越被锁。不要照抄别的机型的教程——设置往往不存在，或者名字不一样。
+
+<Aside type="caution" title="不要只凭风扇噪音判断">
+很吵的笔记本可能在好好散热；很安静的也许正在悄悄降频。计数器告诉你发生了什么，噪音只告诉你厂商选择怎么反应。
+</Aside>
+
+## 根本不是降频的情况
+
+- **电池模式**：很多笔记本在电池下硬性限制持续功率，这是设计。
+- **单线程负载**：不会占满所有核，封装功耗本来就低。
+- **存储瓶颈**：CPU 在等，频率自然降。
+- **Windows 电源滑块**：拉到"最佳能效"就是主动限制性能。
+
+## 相关
+
+- [Modern Standby](/zh/hardware/laptop/modern-standby/)
+- [电源计划](/zh/hardware/laptop/power-plans/)
+- [核心还是频率](/zh/hardware/cpu/cores-vs-clock/)
+
+## 实验室边界
+
+E1。计数器与电源状态模型有微软文档依据。实验室没有物理笔记本，因此不发布任何温度或频率数据——本文给的是方法。
+
+<PageSources />

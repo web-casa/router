@@ -1,0 +1,121 @@
+---
+title: "首次开机清单：从散件到装好 Windows"
+description: "安全的装配与上电顺序、必须先设对的固件选项，以及第一天上电就会遇到的故障。"
+pageType: checklist
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['装机 步骤', 'first boot', '装机 顺序', '新机 点亮']
+sources:
+  - label: Microsoft Learn — 最低硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — Windows 安装程序命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-setup-command-line-options
+  - label: Microsoft Learn — OEM 安全启动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/device-experiences/oem-secure-boot
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+先在机箱外装、用最小配置上电，然后一件一件加。这不是迷信：装了九个部件时故障有九个嫌疑，装三个时只有三个。
+
+最小启动配置：**CPU + 散热器 + 一条内存 + 电源 + 主板**，CPU 没有核显时才加显卡。
+
+## 上电之前
+
+1. **内存插对槽**——查主板手册里单条与双条的推荐位置（常是 A2/B2）。
+2. **散热器压力均匀**，风扇接 `CPU_FAN` 而不是 `SYS_FAN`。
+3. **供电**——24pin 插到底，CPU 8pin 接好（部分主板满载时需要 8pin + 4pin）。
+4. **没有多余的铜柱**顶到主板背面。
+5. **前面板跳线**——至少接电源开关，其余可以之后再说。
+6. **显卡插到底、卡扣闭合**，供电尽量用不同线缆。
+
+```text
+正常的 POST 顺序：
+电源键 -> 固件 logo -> 内存训练（首次可能 30–120 秒）
+-> “找不到可启动设备”（没装系统时正常）-> 安装介质
+```
+
+新主板首次启动**可能比平时久**，因为要做内存训练。黑屏 60–90 秒、风扇在转，不一定是故障。
+
+## 装 Windows 之前必须设对的固件项
+
+| 设置 | 值 | 原因 |
+|---|---|---|
+| 启动模式 | UEFI（关闭 CSM） | 安全启动与 Windows 11 的前提 |
+| 安全启动 | 启用（setup mode 也行） | Windows 11 要求 |
+| fTPM / PTT | 启用 | TPM 2.0 |
+| SATA 模式 | AHCI / RAID（按需） | 之后改会破坏启动 |
+| Resizable BAR | 支持就开 | 显卡显存访问 |
+| 快速启动 | 装机阶段关闭 | 便于排障 |
+| XMP/EXPO | 首次安装关闭 | 隔离稳定性变量 |
+| 风扇策略 | 标准 | 首次安装不要静音 |
+
+然后用官方介质装 Windows，装完再调内存配置——一次只改一个变量。
+
+<Aside type="caution" title="机器稳定之前别开快速启动">
+快速启动会跳过部分 POST 设备，让坏掉的部件"隐形"。让机器正常用一周再决定要不要开。
+</Aside>
+
+## 首次开机故障，按概率排
+
+| 症状 | 先查什么 |
+|---|---|
+| 不上电、风扇不转 | 电源开关、24pin、前面板开关跳线 |
+| 风扇转但无显示 | 内存是否插到底、显卡供电、显示器输入源 |
+| 报警/内存 Debug 灯 | 重插，单条插 A2 |
+| 只进 BIOS | 启动顺序、CSM、安装介质 |
+| 装完启动循环 | 存储模式被改，或安全启动与未签名驱动冲突 |
+| 安装中蓝屏 | 内存不稳（XMP）或安装介质损坏 |
+| 安装时 USB 键鼠无反应 | legacy USB / XHCI handoff 设置 |
+
+现代主板的 Debug 灯（CPU/DRAM/VGA/BOOT）是最有用的功能——先看哪颗常亮，再换件。
+
+## 第一次进 Windows
+
+1. 走完 OOBE，然后**跑 Windows Update** 直到不再发现驱动。
+2. 确认设备管理器没有未知设备。
+3. 在 Windows 内核对 TPM 与安全启动：
+
+```powershell
+Get-Tpm | Select-Object TpmPresent,TpmReady,TpmEnabled
+Confirm-SecureBootUEFI
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory
+```
+
+4. 查存储健康与磁盘模式（`Get-PhysicalDisk`）。
+5. 这之后才装显卡驱动包，并在下次 Windows Update 后复查。
+
+## 该记下来的东西
+
+- 主板型号 + BIOS 版本。
+- 内存套料号与所用槽位。
+- 哪些 SATA/M.2 口被占用（通道共享！）。
+- 确切的 Windows 版本（`winver`）。
+- 你在固件里改过的每一项。
+
+半年后这份记录比发票有用。
+
+## 相关
+
+- [真正影响 Windows 的 UEFI 设置](/zh/hardware/build/uefi-settings/)
+- [电源选型](/zh/hardware/build/psu/)
+- [各 Windows 版本硬件要求](/zh/hardware/buy/os-hardware-matrix/)
+
+## 实验室边界
+
+E1。启动流程与固件要求有微软与主板厂商文档依据。实验室用 OVMF 在虚拟机里装 Windows，没有复现物理装配。
+
+<PageSources />

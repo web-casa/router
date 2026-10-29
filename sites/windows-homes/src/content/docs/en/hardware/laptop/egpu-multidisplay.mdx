@@ -1,0 +1,103 @@
+---
+title: "External GPUs and multi-monitor on laptops: bandwidth and gotchas"
+description: "What an eGPU over Thunderbolt/USB4 can and cannot do, why internal displays differ, and how to plan a multi-monitor laptop setup."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['外接显卡', 'egpu', '笔记本 多屏', 'thunderbolt 显卡']
+sources:
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+  - label: Microsoft Learn — Monitor drivers
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/display/monitor-drivers
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+An eGPU puts a desktop GPU on a Thunderbolt/USB4 link. It works, and it is always **bandwidth-limited** relative to the same card in a desktop:
+
+- Thunderbolt 3/4 and USB4 40 Gbps give the GPU roughly **PCIe 3.0 ×4**-class bandwidth;
+- internal-display rendering sends frames back over the same cable;
+- external monitors attached to the eGPU avoid that return path.
+
+So: **external monitors on the eGPU perform better than driving the laptop's internal panel through it.**
+
+## What works well
+
+- External monitors connected directly to the eGPU.
+- Compute workloads (rendering, ML) that stream data in bursts.
+- Older or mid-range cards, where the link is not the bottleneck.
+
+What works poorly:
+
+- High-refresh internal-panel gaming (frames must travel back).
+- Multi-GPU workloads that saturate the link.
+- Anything latency-sensitive with continuous small transfers.
+
+## Check what Windows sees
+
+```powershell
+Get-PnpDevice -Class Display | Select-Object FriendlyName,Status,InstanceId
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentRefreshRate
+```
+
+Two display adapters with one showing `Status : OK` but no monitor attached is normal for an eGPU driving nothing. If the eGPU appears with `Error`, the enclosure or driver is the problem, not the link.
+
+## Multi-monitor planning
+
+The limits are **per-link**, not per-laptop:
+
+| Setup | Likely limit |
+|---|---|
+| 2× 1080p60 over USB-C DP alt mode | fine on most ports |
+| 2× 1440p60 | needs DP 1.4 / USB4 with DSC |
+| 2× 4K60 | Thunderbolt/USB4, DSC, or a dock with two DP outputs |
+| 3+ monitors | dock with DisplayLink or two links |
+
+**DisplayLink** (USB graphics) works but is a software-rendered path: fine for office, bad for video and games.
+
+## Failure modes worth knowing
+
+| Symptom | Cause |
+|---|---|
+| Monitors work, eGPU not detected | enclosure power, cable, or Thunderbolt approval |
+| eGPU detected, games run on iGPU | app GPU preference; set it per app |
+| Works until sleep | link does not re-establish; replug or update firmware |
+| Stutter on internal panel only | frame return over the link |
+| Second monitor drops to 30 Hz | bandwidth: reduce refresh/colour depth or use a different port |
+
+<Aside type="caution" title="Thunderbolt security levels can block the enclosure">
+Firmware Thunderbolt security ("user approval" / "SL1") can refuse a device until you approve it in the vendor's Thunderbolt software. If the enclosure never appears, check that before assuming a hardware fault.
+</Aside>
+
+## Is an eGPU worth it in 2026?
+
+- **Yes** if you need occasional desktop-GPU compute on a laptop you carry.
+- **Yes** if you want one cable for desk and travel.
+- **No** if you expect desktop-equivalent gaming on the internal panel.
+- **No** if a desktop is an option — the same money buys more GPU without the link penalty.
+
+## Related
+
+- [USB4 and docks](/en/hardware/display/usb4-dock/)
+- [GPU in a VM](/en/hardware/gpu/passthrough/)
+- [Monitor choice and VRR](/en/hardware/display/monitor-choice/)
+
+## Lab boundary
+
+E1. Link bandwidth and display behaviour are defined by the Thunderbolt/USB4 and DisplayPort standards. The lab has no eGPU or laptop, so no throughput was measured.
+
+<PageSources />

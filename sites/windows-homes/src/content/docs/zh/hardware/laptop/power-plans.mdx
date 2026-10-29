@@ -1,0 +1,111 @@
+---
+title: "Windows 电源计划：平衡、高性能与能效到底改了什么"
+description: "电源方案如何映射到处理器与设备设置、Windows 电源滑块做什么，以及什么时候值得自定义计划。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['电源计划 区别', 'power plan', '平衡 高性能', '电源模式']
+sources:
+  - label: Microsoft Learn — Powercfg 命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/device-experiences/powercfg-command-line-options
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+电源计划是一**组设置的打包**，不是性能开关。它包含：
+
+- 处理器最低/最高状态与加速行为，
+- PCIe 链路电源管理，
+- USB 选择性暂停，
+- 磁盘/空闲计时器，
+- 无线网卡省电，
+- 显示与睡眠超时。
+
+"高性能"主要意味着**不让 CPU 降频、不挂起设备**。这就是它抬高待机功耗与发热的原因，也是它在现代笔记本上很少提高峰值性能的原因。
+
+## Windows 11 上的滑块做了什么
+
+**设置 → 系统 → 电源和电池 → 电源模式**滑块（最佳能效/平衡/最佳性能）与经典计划列表不是一回事。现代设备上它在当前计划之上调整**处理器性能加速模式与能效偏好**。
+
+- **最佳能效**——加速更低，更积极空闲。
+- **平衡**——默认。
+- **最佳性能**——更持续加速，更热。
+
+笔记本上滑块与计划会互相影响；改一个不会在另一个的界面里显示出来。
+
+## 查看真实设置
+
+```powershell
+powercfg /list
+powercfg /query SCHEME_CURRENT
+powercfg /query SCHEME_CURRENT SUB_PROCESSOR
+```
+
+设置用 GUID 标识，`powercfg /query` 会同时打印友好名称。重点看：
+
+| 设置 | 作用 |
+|---|---|
+| 处理器性能加速模式 | 超过基频的激进程度 |
+| 最小处理器状态 | >0% 时阻止降频 |
+| 处理器能效策略 | 核心停泊/频率偏好 |
+| PCI Express 链路状态电源管理 | L0s/L1 延迟 vs 功耗 |
+| USB 选择性暂停 | 设备休眠 |
+
+## 常见误解
+
+| 说法 | 事实 |
+|---|---|
+| "高性能 = 更高帧率" | 通常没变化；GPU 受限的游戏不看 CPU 频率 |
+| "平衡会限制 CPU" | 没活干时降频——这正是它的作用 |
+| "卓越性能最好" | 它禁用空闲状态；笔记本上等于更热更费电 |
+| "台式机电源计划无所谓" | 对待机功耗/噪音有影响；对峰值性能很少 |
+
+## 什么时候值得自定义
+
+- **常开台式机**：最小处理器状态 5%、最大 100%、永不睡眠、硬盘不关——行为可预测。
+- **服务器**：高性能是合理默认（避免空闲状态带来的延迟抖动），Windows Server 也提供这个取向的计划。
+- **电池下的笔记本**：平衡 + 更低的最高状态能明显延长续航；自定义计划省得你到处找设置。
+- **音频/低延迟工作**：关闭 USB 选择性暂停与 PCIe ASPM 能减少爆音。
+
+```powershell
+powercfg /duplicatescheme SCHEME_MIN
+powercfg /change standby-timeout-ac 0
+powercfg /change disk-timeout-ac 0
+powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 5
+powercfg /setactive SCHEME_CURRENT
+```
+
+<Aside type="caution" title="不要在笔记本上关掉空闲状态">
+把最小处理器状态设成 100%，是让笔记本变热、变吵、电池变短最快的方式。需要持续性能就调高电源模式，而不是抬高空闲下限。
+</Aside>
+
+## 服务器不一样
+
+Windows Server 在多数安装里默认就是**高性能**计划，因为空闲状态切换会给网络与存储增加延迟。一台存在的意义是提供服务的机器，不要为了省电把它"优化"成平衡。
+
+## 相关
+
+- [笔记本降频](/zh/hardware/laptop/throttling/)
+- [Modern Standby](/zh/hardware/laptop/modern-standby/)
+- [核心还是频率](/zh/hardware/cpu/cores-vs-clock/)
+
+## 实验室边界
+
+E1。计划设置有微软文档依据，并通过 `powercfg` 暴露。实验室虚拟机的电源配置是简化版，未做续航或温度对比。
+
+<PageSources />

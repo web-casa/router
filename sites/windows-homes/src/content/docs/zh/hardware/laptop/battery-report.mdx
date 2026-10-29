@@ -1,0 +1,107 @@
+---
+title: "读懂 powercfg /batteryreport：容量、循环与真实损耗"
+description: "设计容量与满充容量怎么对比、如何看出电池将死，以及区分真实损耗与校准漂移。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['电池健康 检测', 'battery report', '电池损耗', 'batteryreport']
+sources:
+  - label: Microsoft Learn — Powercfg 命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/device-experiences/powercfg-command-line-options
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+`powercfg /batteryreport` 会写出一份 HTML，包含电池历史。三个数字最重要：
+
+- **设计容量**——出厂时能装的电量。
+- **满充容量**——现在充满时能装的电量。
+- **循环次数**——充放电循环走了多少。
+
+损耗 = `1 − 满充/设计`。二手机器 20% 以内算正常；超过约 30%，你看到的续航就是你能得到的续航。
+
+## 生成并阅读
+
+```powershell
+powercfg /batteryreport /output "$env:TEMP\battery.html"
+Start-Process "$env:TEMP\battery.html"
+```
+
+报告包含：
+
+| 部分 | 看什么 |
+|---|---|
+| Installed batteries | 设计容量、满充容量、循环次数 |
+| Recent usage | 电源状态切换、电量百分比 |
+| Battery usage | 每次会话的放电 |
+| Usage history | 数周内的使用方式 |
+| Battery capacity history | **满充容量随时间的变化**——损耗趋势 |
+| Battery life estimates | 当前放电下的预计续航 |
+
+**容量历史**表才是诚实的：单次读数可能有偏差，几个月的下降趋势不会。
+
+## 容量与校准是两件事
+
+"电池要坏了"其实分两种：
+
+- **真实损耗**——满充容量真的降了，除了换电芯没别的办法。
+- **校准漂移**——电量计的估算错了，电池可能在 20% 关机，或 100% 撑一小时。
+
+校准值得试一次：充满 → 放到自动关机 → 再充满。如果报告容量跳回来了，是电量计的问题，不是电芯。
+
+<Aside type="caution" title="别在明天要用的机器上跑完整放电">
+校准要几个小时，期间你没有机器可用。挑能接受停机的时段，已经鼓包的电池绝对不要做。
+</Aside>
+
+## 怎么解读这些数字
+
+| 观察 | 含义 |
+|---|---|
+| 满充接近设计、循环数高 | 健康电芯，正常老化 |
+| 满充远低于设计、循环数低 | 电芯缺陷或热损伤 |
+| 校准后容量回升 | 电量计漂移 |
+| 续航崩了但容量正常 | 放电大，不是损耗——查 [待机](/zh/hardware/laptop/modern-standby/) 与降频 |
+| 完全检测不到电池 | 接口、固件或电池组已死 |
+
+```powershell
+Get-CimInstance -Namespace root\wmi -ClassName BatteryStaticData |
+  Select-Object DesignedCapacity,DeviceName,ManufactureName,SerialNumber
+Get-CimInstance -Namespace root\wmi -ClassName BatteryFullChargedCapacity |
+  Select-Object FullChargedCapacity
+```
+
+`DesignedCapacity` 与 `FullChargedCapacity` 单位是 mWh，比值就是损耗。不是所有固件都暴露它们。
+
+## 真正影响寿命的电池习惯
+
+- **高温**比循环更伤电芯。放床上、放包里运行的笔记本都很热。
+- **长期 100%** 比在 40–80% 之间循环更糟——如果固件提供充电上限就用。
+- 现代锂电池**放到 0%** 并不"保养"。
+- **快充**本身没问题，快充时的发热才是问题。
+
+## 相关
+
+- [Modern Standby](/zh/hardware/laptop/modern-standby/)
+- [降频：温度墙还是功耗墙](/zh/hardware/laptop/throttling/)
+- [电源计划](/zh/hardware/laptop/power-plans/)
+
+## 实验室边界
+
+E1。报告格式与字段有微软文档依据。实验室虚拟机不暴露电池，因此不发布任何容量或损耗数字。
+
+<PageSources />

@@ -1,0 +1,106 @@
+---
+title: "电源选型：12VHPWR、瞬态尖峰与 80 PLUS 的真实含义"
+description: "如何为有毫秒级尖峰的显卡选电源、为什么瓦数标签不是全部，以及买之前该核对什么。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['电源 怎么选 瓦数', 'psu 选型', '12vhpwr', '80 plus']
+sources:
+  - label: Microsoft Learn — 最低硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+按**瞬态尖峰**选电源，而不是按规格表上的平均瓦数：
+
+1. 累加持续功耗：CPU 封装 + 显卡板卡功耗 + 其余约 50–80W。
+2. 为**毫秒级尖峰**留余量——现代显卡短时间可以远超标称。
+3. 核对显卡需要的**接口**（12VHPWR/12V-2×6，或 2–3 个 8pin）。
+4. 买质量而不只是瓦数：保护电路、可靠平台、能兑现的保修。
+
+功率不足通常不表现为"开不了机"，而是随机重启、存储损坏，或负载下显卡从总线上消失——这些症状看起来都像软件 bug。
+
+## 真正重要的数字
+
+| 部件 | 持续功耗 | 说明 |
+|---|---|---|
+| CPU | 封装功耗（PL1/PL2） | PL2 可能远高于"TDP" |
+| 显卡 | 板卡功耗 | 尖峰高于标称 |
+| 主板/内存/SSD/风扇 | 30–80W | NVMe 与灯效会累加 |
+| 瞬态余量 | +20–30% | 覆盖显卡尖峰 |
+
+450W 的系统不需要 1200W 电源，但需要一个能扛住 600W 微秒级尖峰而不跳保护的电源。
+
+## 12VHPWR 改变了什么
+
+新高端显卡用 16pin 接口（12VHPWR，修订版 12V-2×6）。实用规则：
+
+- 用**电源自带的线**，或该型号厂商认证的线。不同品牌的针脚额定值不通用。
+- **完全插到底**；插不到底是接口熔化的已知原因。
+- 接口附近约 35mm 内避免急弯。
+- 多个 8pin 转 12VHPWR 的转接线，只在电源厂商提供时才算可接受。
+
+<Aside type="caution" title="瓦数不告诉你保护电路">
+廉价 750W 与优质 650W 不等价。看 OCP/OVP/UVP/SCP 与做过瞬态测试的平台评测。标签给的是营销数字，保护电路保的是你的数据。
+</Aside>
+
+## 按整机规模的参考
+
+| 整机 | 典型持续 | 合理电源 |
+|---|---|---|
+| 办公/迷你主机 | 100–150W | 300–400W（常为外置电源） |
+| 主流游戏 | 300–400W | 550–650W |
+| 高端游戏 | 450–600W | 750–850W |
+| 单大卡工作站 | 500–700W | 850–1000W |
+| 多卡/计算 | 800W+ | 1200W+，并规划电路 |
+
+这些是起点不是保证——250W 显卡配 250W CPU 同在一路，结论就变了。
+
+## 看机器实际耗电
+
+```powershell
+Get-Counter '\Processor Information(_Total)\% Processor Time' -MaxSamples 5
+Get-CimInstance Win32_Processor | Select-Object Name,MaxClockSpeed,NumberOfCores
+```
+
+Windows 测不了墙上功耗。插电式功率计（或带监控的电源）才是唯一诚实的方式——加第二块显卡之前你正需要它。
+
+## 电源不足或老化的症状
+
+| 症状 | 为什么指向电源 |
+|---|---|
+| 只在显卡负载时重启 | 瞬态尖峰触发 OCP |
+| 负载下显卡从设备管理器消失 | 电压跌落 |
+| 存储错误在不同硬盘间转移 | 5V/3.3V 不稳 |
+| 随负载变化的啸叫 | 电感/负载交互（通常无害） |
+| 睡眠唤醒失败 | 待机供电 |
+
+验证方法：**减少负载**（拔一块显卡、少接硬盘）重跑同样的工作。症状消失，就怀疑电源或其线材。
+
+## 相关
+
+- [预算档位](/zh/hardware/buy/budget-tiers/)
+- [首次开机清单](/zh/hardware/build/first-boot/)
+- [UEFI 设置](/zh/hardware/build/uefi-settings/)
+
+## 实验室边界
+
+E1。功耗数字是部件厂商规格，不是本文测量。实验室没有功率计也没有独显，因此不发布功耗数据。
+
+<PageSources />
