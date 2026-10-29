@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://windows.homes/sitemap-index.xml
+Sitemap: https://winbook.fyi/sitemap-index.xml

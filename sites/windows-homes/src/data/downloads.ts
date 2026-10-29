@@ -1,5 +1,5 @@
 /**
- * Download catalogue for Windows.Homes.
+ * Download catalogue for WinBook.
  *
  * Rules for this file:
  * - only vendor-owned landing pages (no CDN/hotlinked ISO endpoints, no mirrors);

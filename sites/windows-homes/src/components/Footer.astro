@@ -18,7 +18,7 @@ const t = zh
       sorry: '缺了什么？在 GitHub 上告诉我们哪一步不对、你用的是哪个版本。',
       open: '打开 issue',
       updated: '页面更新于',
-      legal: 'Windows.Homes 是独立站点，与 Microsoft 无关。Windows 是 Microsoft Corporation 的商标。',
+      legal: 'WinBook 是独立站点，与 Microsoft 无关。Windows 是 Microsoft Corporation 的商标。',
     }
   : {
       ask: 'Was this page helpful?',
@@ -28,10 +28,10 @@ const t = zh
       sorry: 'What was missing? Tell us on GitHub which step failed and which build you were on.',
       open: 'Open an issue',
       updated: 'Page updated',
-      legal: 'Windows.Homes is an independent site, not affiliated with Microsoft. Windows is a trademark of Microsoft Corporation.',
+      legal: 'WinBook is an independent site, not affiliated with Microsoft. Windows is a trademark of Microsoft Corporation.',
     };
 const issue = `${REPO}/issues/new?${new URLSearchParams({
-  title: `[windows.homes] ${route.entry.data.title}`,
+  title: `[WinBook] ${route.entry.data.title}`,
   body: `Page: ${Astro.url.href}\nBuild / edition you were on:\nWhat went wrong:\n`,
 })}`;
 ---

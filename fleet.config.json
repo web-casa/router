@@ -18,8 +18,8 @@
     },
     {
       "id": "windows-homes",
-      "domain": "windows.homes",
-      "title": "Windows.Homes",
+      "domain": "winbook.fyi",
+      "title": "WinBook",
       "description": "Windows 11 与 Windows Server 的任务文档：安装、游戏、开发、故障与实验室",
       "defaultLocale": "en",
       "locales": ["en", "zh"],
