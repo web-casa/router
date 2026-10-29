@@ -1,0 +1,120 @@
+---
+title: "录屏：游戏栏能录什么、录不到什么，以及体积问题"
+description: "游戏栏捕获如何工作、为什么有些窗口录出来是黑的，硬件编码如何改变体积与画质。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['录屏', 'game bar 录制', '屏幕录制 黑屏', 'win+g']
+sources:
+  - label: Xbox 支持 — 游戏栏
+    url: https://support.xbox.com/en-US/help/friends-social-activity/share-social/game-bar
+  - label: Microsoft Learn — Media Foundation
+    url: https://learn.microsoft.com/zh-cn/windows/win32/medfound/
+  - label: Microsoft Learn — DXGI
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/dxgi/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+游戏栏（`Win + G`）录的是**前台应用的窗口**，不是整个桌面，并且有硬件编码器时用 GPU 编码。
+
+两个推论：
+
+- **有些窗口录出来是黑的**——独占模式或受保护输出的应用无法这样捕获。
+- **体积由编码器与码率决定**，不只是分辨率。
+
+要录整个桌面，或要录拒绝捕获的窗口，需要换工具（OBS 一类），不是换设置。
+
+## 它擅长的
+
+| 用途 | 结论 |
+|---|---|
+| 游戏片段 | 好——硬件编码、开销低 |
+| 单个应用窗口的快速演示 | 好 |
+| 带麦克风的讲解 | 够用（麦克风 + 系统声音） |
+| 整个桌面、多个窗口 | 不支持 |
+| 录受保护的视频流 | 按设计被阻止 |
+| 数小时长录 | 体积会成为问题 |
+
+## 录一段
+
+1. `Win + G` → **捕获**面板（首次会确认这是游戏）。
+2. **开始录制**——或 `Win + Alt + R`。
+3. 同样方式停止。文件在 `Videos\Captures`。
+
+```powershell
+Get-ChildItem "$env:USERPROFILE\Videos\Captures" -ErrorAction SilentlyContinue |
+  Select-Object Name,@{n='MB';e={[math]::Round($_.Length/1MB,1)}},LastWriteTime |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 10
+```
+
+## 为什么窗口录出来是黑的
+
+| 原因 | 说明 |
+|---|---|
+| **DRM 保护输出** | 管线拒绝捕获 |
+| **独占全屏** | 部分游戏绕开 DWM 合成 |
+| **硬件覆盖层** | 内容从未进入合成表面 |
+| **另一个桌面** | 安全桌面、UAC 提示、锁屏 |
+| **远程会话** | RDP/虚拟机管线不同 |
+
+游戏的处理办法：改**无边框窗口**而不是独占全屏。受保护视频没有正当办法——那正是 DRM 的目的。
+
+## 体积与画质
+
+大致参考（1080p60、硬件编码）：
+
+| 码率 | 每分钟体积 | 观感 |
+|---|---|---|
+| 4 Mbps | 约 30MB | 界面演示可接受 |
+| 8 Mbps | 约 60MB | 桌面文字良好 |
+| 20 Mbps | 约 150MB | 快速运动良好 |
+| 50 Mbps | 约 375MB | 接近无损，体积大 |
+
+文字密集的桌面内容比游戏需要更高码率才能保持清晰——编码器要在锐利边缘上花钱。
+
+游戏栏给的是画质预设而不是裸码率，预设背后是码率上限。画质重要就在 100% 缩放下检查文件再发布。
+
+<Aside type="caution" title="录制会把秘密一起录进去">
+"只录这个应用"的录制也可能带上通知、密码管理器自动填充，或（工具录桌面时）第二块屏。分享前先看一遍文件，并确认录制期间通知被抑制。
+</Aside>
+
+## 音频
+
+- **系统声音**与**麦克风**可以一起录；录制前调整平衡，而不是事后。
+- 麦克风若是蓝牙耳机，会切到免手持模式——你会在录音里听到音质下降。用有线麦。
+
+## 什么时候换工具
+
+| 需求 | 工具类型 |
+|---|---|
+| 整个桌面、多窗口 | 支持显示器捕获的 OBS 类 |
+| 多音轨 | OBS 类 |
+| 直播 | OBS 类 |
+| 长录制带分段 | OBS 类 |
+| 单个窗口的极短片段 | 游戏栏够用 |
+
+## 相关
+
+- [视频解码与编解码器](/zh/windows/media/codecs/)
+- [蓝牙音频](/zh/windows/peripherals/bluetooth-audio/)
+- [触摸板与触控笔](/zh/windows/peripherals/touchpad-pen/)
+
+## 实验室边界
+
+E1。游戏栏与 Media Foundation 的捕获行为有微软/Xbox 文档依据。实验室虚拟机没有 GPU 编码路径，因此未生成录制文件。
+
+<PageSources />

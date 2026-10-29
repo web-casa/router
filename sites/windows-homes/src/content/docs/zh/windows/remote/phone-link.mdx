@@ -1,0 +1,97 @@
+---
+title: "手机互联：到底同步什么、永远同步不了什么"
+description: "配对、真正有用的通知与照片功能、依赖手机系统的部分，以及为什么它不是备份。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['手机互联', 'phone link', '手机 通知 电脑', '跨设备']
+sources:
+  - label: Microsoft Learn — Windows 11 概述
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+  - label: Microsoft Learn — 移动设备管理
+    url: https://learn.microsoft.com/zh-cn/windows/client-management/mdm/
+  - label: Microsoft Learn — 账户 CSP
+    url: https://learn.microsoft.com/zh-cn/windows/client-management/mdm/accounts-csp
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+手机互联是**桥，不是同步引擎**。它在手机可达时把一部分手机功能镜像到电脑上：
+
+| 功能 | Android | iPhone |
+|---|---|---|
+| 通知 | 有 | 有（可操作项有限） |
+| 短信 | 有 | 有 |
+| 通话 | 有 | 有（经蓝牙） |
+| 照片（最近） | 有 | 有（仅最近） |
+| 手机应用投屏 | 有（部分机型） | 无 |
+| 文件传输 | 有限 | 有限 |
+| 完整备份 | **无** | **无** |
+
+最后一行很重要：手机互联相册里出现的照片是手机"最近项目"的**视图**，不是电脑上的副本。
+
+## 需要什么
+
+- 手机与电脑同一微软账户（或扫码配对）。
+- 通话需要蓝牙，其余走 Wi-Fi/LTE。
+- 手机上装应用并授予通知/短信权限。
+- **不需要**同一网络——它跨互联网工作，这也就是公司网络有时会拦它的原因。
+
+```powershell
+Get-AppxPackage *YourPhone* | Select-Object Name,Version,Status
+Get-AppxPackage *CrossDevice* | Select-Object Name,Version,Status
+```
+
+应用改名过不止一次（`Your Phone`、后来的 `Phone Link`）；包名才是稳定标识。
+
+## 容易坏在哪
+
+| 现象 | 原因 |
+|---|---|
+| 通知延迟 | 手机省电策略杀掉了应用 |
+| 照片不出现 | 手机系统更新后撤回了权限 |
+| 通话失败 | 蓝牙配对与应用配对是两件事 |
+| 家里能用、公司不行 | 防火墙/代理拦了服务 |
+| 一直"手机已断开" | 手机连着 VPN，或省电过激 |
+
+<Aside type="caution" title="它既不是备份也不是文件同步">
+不要把相册视图当作相机胶卷的备份。用手机自带的云备份或数据线传输。电脑侧见[能扛住勒索软件的备份](/zh/windows/security/backup/)。
+</Aside>
+
+## 什么时候真的有用
+
+- **工作时看通知**——日常最大收益。
+- **收短信验证码**而不用拿起手机。
+- **快速取一张照片**发到聊天或文档里。
+- **用耳机在笔记本上接电话**。
+
+不适合：批量传文件、备份，或任何要求可靠性的场景。
+
+## 企业机器
+
+受管设备上，手机互联可能被策略（`AllowPhonePCXApp` 一类设置）或条件访问挡住。这是有意的：把私人手机连到工作电脑上是一个数据流决策，不是偏好问题。
+
+## 相关
+
+- [远程桌面主机设置](/zh/windows/remote/rdp-host/)
+- [蓝牙音频](/zh/windows/peripherals/bluetooth-audio/)
+- [能扛住勒索软件的备份](/zh/windows/security/backup/)
+
+## 实验室边界
+
+E1。手机互联能力有微软文档依据，并随手机系统版本与地区变化。实验室虚拟机没有配对手机，因此未走配对流程。
+
+<PageSources />

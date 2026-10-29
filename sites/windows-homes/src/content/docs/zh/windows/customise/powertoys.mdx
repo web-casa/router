@@ -1,0 +1,96 @@
+---
+title: "PowerToys：值得开启的模块"
+description: "哪些模块在普通桌面上值得留着、各自占多少资源，以及你一定会遇到的快捷键冲突。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['powertoys', '窗口布局 工具', 'fancyzones', 'powertoys run']
+sources:
+  - label: Microsoft Learn — PowerToys
+    url: https://learn.microsoft.com/zh-cn/windows/powertoys/
+  - label: Microsoft Learn — PowerToys Run
+    url: https://learn.microsoft.com/zh-cn/windows/powertoys/run
+  - label: Microsoft Learn — FancyZones
+    url: https://learn.microsoft.com/zh-cn/windows/powertoys/fancyzones
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+PowerToys 是微软发布的一堆小工具的合集。装上不等于全开——每个你留着开着的模块都要一个后台进程和一个热键。
+
+对多数人来说四个模块值得：
+
+| 模块 | 解决什么 | 代价 |
+|---|---|---|
+| **FancyZones** | 重启后仍然存在的窗口布局 | 一个进程，空闲 CPU 测不出 |
+| **PowerToys Run** | 键盘启动器（`Alt + Space`） | 一个进程，很快 |
+| **Keyboard Manager** | 改键或改快捷键 | 一个进程 |
+| **Text Extractor** | 从图片里取文字（`Win + Shift + T`） | 只在用时 |
+
+其余都是看情况。
+
+## 有用模块具体做什么
+
+**FancyZones**——定义屏幕区域，拖动时按 `Shift` 吸附。与 Windows 的贴靠布局不同，区域按显示器、按布局持久保存，还能定义非对称网格。
+
+**PowerToys Run**——启动器：应用、文件、计算器、窗口切换、插件。它不是开始菜单搜索索引的替代品，查的是自己的插件。
+
+**Keyboard Manager**——按用户重映射单键或整个组合键。这是解决"这台笔记本没有 Pause 键"或把 Caps Lock 挪开的办法。
+
+**Text Extractor**——对屏幕区域做 OCR 并复制到剪贴板。处理截图和 PDF 里的报错信息很好用。
+
+## 装了之后又关掉的模块
+
+| 模块 | 为什么被关 |
+|---|---|
+| **Awake** | 让机器不睡——很容易忘了它还开着 |
+| **鼠标工具** | "找到我的鼠标"演示好看，日常少用 |
+| **窗口置顶** | 与窗口管理器、部分游戏冲突 |
+| **图像大小调整** | 一个月用一次 |
+| **速览** | 资源管理器预览；有人觉得吵 |
+| **视频会议静音** | 与应用级静音状态冲突 |
+
+<Aside type="caution" title="热键冲突是主要支持成本">
+`Alt + Space`（Run）在某些应用里与窗口菜单冲突；`Win + Shift + T`（Text Extractor）可能与厂商工具冲突。怀疑应用坏了之前先看模块快捷键。
+</Aside>
+
+## 装上但别制造噪音
+
+1. 从**微软商店**或官方 GitHub 发布页安装（微软签名）。
+2. 打开设置 → **只开启你会用的模块**。
+3. 对少用的模块关掉**开机启动**（启动器值得留着）。
+4. 看**设置 → 常规 → 更新**——PowerToys 独立于 Windows 更新。
+
+```powershell
+Get-AppxPackage *PowerToys* | Select-Object Name,Version,Status
+Get-Process PowerToys* -ErrorAction SilentlyContinue | Select-Object Name,Id,@{n='MB';e={[math]::Round($_.WorkingSet64/1MB,1)}}
+```
+
+## 工作机器上安全吗
+
+它是微软发布并签名的，但它**不是** Windows 的一部分，也不在 Windows 支持范围内。部分受管环境会用策略阻止；在企业设备上先确认再装。
+
+## 相关
+
+- [Windows 沙盒](/zh/windows/customise/sandbox/)
+- [时间同步与 UTC 陷阱](/zh/windows/customise/time-sync/)
+- [高 DPI 与缩放](/zh/hardware/display/dpi-scaling/)
+
+## 实验室边界
+
+E1。模块行为有微软文档依据。实验室虚拟机不运行 PowerToys，因此未测量资源占用。
+
+<PageSources />

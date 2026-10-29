@@ -1,0 +1,97 @@
+---
+title: "Video codecs: why some files will not play"
+description: "What Windows decodes out of the box, which codecs need a paid extension, and how to tell a codec problem from a broken file."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['视频 不能播放', 'hevc 解码', '编解码器', 'codec 缺失']
+sources:
+  - label: Microsoft Learn — Media Foundation
+    url: https://learn.microsoft.com/en-us/windows/win32/medfound/
+  - label: Microsoft Learn — Display drivers
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/display/
+  - label: Microsoft Learn — Windows 11 overview
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Windows ships decoders for the common web codecs (H.264, VP9, AV1 in current builds) and **sells** some as extensions — most notably **HEVC (H.265)**.
+
+So "this video will not play" usually means one of:
+
+1. **HEVC** without the extension (or without hardware decode).
+2. **A container the player does not parse** (MKV in some apps).
+3. **A broken or partial file** — not a codec issue at all.
+4. **DRM** — the file plays but shows an error about rights.
+
+## Check what the machine can decode
+
+```powershell
+# GPU decode capabilities (dxdiag writes a report)
+dxdiag /t $env:TEMP\dxdiag.txt
+Select-String -Path $env:TEMP\dxdiag.txt -Pattern 'H264|HEVC|AV1|VP9|Decoder' | Select-Object -First 20
+```
+
+`dxdiag` lists the **DDI** decode profiles the GPU/driver exposes. Hardware decode present + codec extension missing = software decode is also missing; hardware present + extension present = smooth playback with low CPU.
+
+## The HEVC situation
+
+- **HEVC Video Extensions** is a paid (or device-bundled) package from the Store.
+- Some OEMs preinstall it; most DIY systems do not.
+- Hardware decode requires the GPU generation to support it — otherwise even with the extension, playback is CPU-bound.
+
+The honest summary: HEVC is licensed technology, and Microsoft charges for the decoder. A third-party player that bundles its own decoder is the usual workaround.
+
+## Codec vs container vs file
+
+| Layer | Example | Symptom when wrong |
+|---|---|---|
+| **Container** | MP4, MKV, MOV | player refuses to open at all |
+| **Video codec** | H.264, HEVC, AV1 | opens, then "cannot play" or green/black |
+| **Audio codec** | AAC, AC-3, DTS | video plays, no sound |
+| **DRM** | PlayReady/Widevine | error mentioning rights/licence |
+
+"Green screen with audio" is a **decoder** problem. "No audio, video fine" is an **audio codec** problem. "Will not open" is usually the **container**.
+
+## Playback performance
+
+- **Hardware decode** keeps CPU low and battery long; software decode on a laptop drains and stutters at 4K.
+- **HDR content** needs the whole chain (see [the HDR chain](/en/hardware/display/hdr-chain/)).
+- **High-bitrate 4K** may stutter on an old GPU even with the right codec — that is bandwidth, not licensing.
+
+<Aside type="caution" title="Codec packs from random sites are a real risk">
+"All-in-one codec packs" install dozens of filters, some unsigned, some abandoned, and they can break playback in apps that worked. Prefer a player that bundles its own decoders, or the official extension.
+</Aside>
+
+## A sane decision tree
+
+1. Does the file play in a **browser** (which has its own decoders)? If yes, the file is fine — the desktop player lacks a codec.
+2. Does it play in a **modern player** (VLC/MPV class)? If yes, no Windows change needed.
+3. Only if you need it in **Windows' own apps** (Photos, Media Player, Explorer preview) install the official extension.
+4. If it plays nowhere, verify the file (hash, size, partial download).
+
+## Related
+
+- [Screen recording with Game Bar](/en/windows/media/capture/)
+- [Windows HDR chain](/en/hardware/display/hdr-chain/)
+- [Colour management and ICC](/en/windows/media/colour-management/)
+
+## Lab boundary
+
+E1. Codec support and extension licensing are documented by Microsoft. The lab VMs decode software-only, so no hardware-decode comparison was made.
+
+<PageSources />

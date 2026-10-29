@@ -1,0 +1,116 @@
+---
+title: "Remote Desktop host setup: what to enable and what to expose"
+description: "Turn on RDP safely, understand the edition limits, fix the certificate warning, and know why port forwarding to the internet is a bad idea."
+pageType: setup
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['远程桌面 开启', 'rdp 设置', '3389', '远程桌面 主机']
+sources:
+  - label: Microsoft Learn — Remote Desktop Services
+    url: https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/
+  - label: Microsoft Learn — Remote Desktop clients
+    url: https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients
+  - label: Microsoft Learn — Quick Assist
+    url: https://learn.microsoft.com/en-us/windows/client-management/quick-assist
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+RDP works out of the box on **Pro, Enterprise and Server**. Home editions can act as a *client* only.
+
+Three settings decide whether it is usable and safe:
+
+1. **Enable Remote Desktop** and allow the specific users.
+2. **Network Level Authentication (NLA)** — keep it on.
+3. **How you reach it** — LAN, VPN, or a gateway. Never a forwarded port 3389.
+
+## Enable it
+
+**Settings → System → Remote Desktop → On**, then add users under *Remote Desktop users*.
+
+```powershell
+# is it on, and who may connect
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections
+Get-LocalGroupMember -Group 'Remote Desktop Users' -ErrorAction SilentlyContinue
+Get-NetFirewallRule -DisplayGroup 'Remote Desktop' | Select-Object Name,Enabled,Direction,Action
+```
+
+`fDenyTSConnections = 0` means enabled. The firewall rules are per-profile (Domain/Private/Public) — enabling on Private only is usually what you want.
+
+## NLA and why it matters
+
+With NLA, the client authenticates **before** a session is created, so an unauthenticated attacker never reaches the logon screen.
+
+Registry: `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\UserAuthentication = 1`.
+
+Turning it off makes old clients work and exposes the logon screen to the network. Do not do it on anything reachable.
+
+## The certificate warning
+
+" The identity of this remote computer cannot be verified" appears because the host presents a **self-signed certificate**. Options:
+
+| Approach | Result |
+|---|---|
+| Ignore, tick "don't ask again" | works, no real identity check |
+| **RDP with a domain/GPO-issued cert** | warning gone, identity verified |
+| Connect by IP | always self-signed |
+
+On a LAN with a trusted network, ignoring is common. Over any untrusted path, use a VPN and treat the warning as a signal that you are not verifying the host.
+
+<Aside type="danger" title="Do not forward port 3389 from the internet">
+Exposed RDP is one of the most heavily brute-forced services on the internet, and a compromised RDP session is a full interactive login. Use a VPN, a RD Gateway, or a zero-trust access product. Port-forwarding RDP is how home labs become botnet members.
+</Aside>
+
+## Ports and firewall
+
+- Default port **3389/TCP** (and UDP for some transports).
+- Changing the port is **not** a security measure — scanners find it anyway.
+- On a LAN, restrict the firewall rule to your subnet rather than "any".
+
+```powershell
+# restrict the RDP rule to a subnet (example)
+Set-NetFirewallRule -DisplayGroup 'Remote Desktop' -RemoteAddress 192.168.50.0/24
+```
+
+## Session behaviour worth knowing
+
+| Behaviour | Why it surprises people |
+|---|---|
+| Connecting **disconnects** the local console session | one interactive session on client OS |
+| Disconnecting does not log off | apps keep running, session stays |
+| Audio/video redirection defaults | may capture the client's microphone |
+| Drive/printer redirection | shares local resources into the session |
+| Monitor count and scaling | client-side setting, not host |
+
+Server editions allow multiple concurrent sessions; client editions allow one.
+
+## When RDP is the wrong tool
+
+- **Helping someone else** — use Quick Assist (no open port, no account).
+- **Occasional access from anywhere** — a VPN plus RDP, not RDP alone.
+- **Headless server** — RDP is fine, but check licensing (CALs) for multi-user use.
+
+## Related
+
+- [Quick Assist and remote assistance](/en/windows/remote/quick-assist/)
+- [LAN shares and SMB versions](/en/windows/remote/smb-shares/)
+- [Phone Link](/en/windows/remote/phone-link/)
+
+## Lab boundary
+
+E1. RDP behaviour and policy are documented by Microsoft. The lab VMs run Pro/LTSC with RDP available, but no inbound connection was tested for this page.
+
+<PageSources />

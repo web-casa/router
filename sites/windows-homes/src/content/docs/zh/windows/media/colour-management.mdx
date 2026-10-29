@@ -1,0 +1,107 @@
+---
+title: "色彩管理：ICC 配置文件与广色域为什么看着不对"
+description: "Windows 如何按显示器应用色彩配置、广色域面板为何把桌面弄得过饱和，以及 HDR 改变了哪些规则。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['色彩管理', 'icc 配置文件', '广色域 过饱和', '显示器 颜色']
+sources:
+  - label: Microsoft Learn — 显示驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+  - label: Microsoft Learn — 高 DPI 与显示
+    url: https://learn.microsoft.com/zh-cn/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+广色域显示器能显示比 sRGB 内容所需的**更饱和的颜色**。没有色彩管理时，桌面上的东西全都过饱和：红色发光、肤色发橙、图标像霓虹。
+
+修它靠两件事，而且不是同一件：
+
+1. **与显示器关联的 ICC 配置文件**——告诉 Windows 这块屏实际是什么样。
+2. **遵守配置文件的应用程序**——默认情况下多数并不遵守。
+
+桌面外壳、多数浏览器界面和大量应用**不做**色彩管理。这就是为什么一台校准过的显示器，Windows 依然看着不对。
+
+## Windows 如何应用配置
+
+- Windows 按**显示器**保存配置（`C:\Windows\System32\spool\drivers\color`）。
+- 关联是按用户、按设备的（"色彩管理"控制面板 → 设备）。
+- **支持色彩管理的应用**（Photoshop、Lightroom、部分浏览器开关）会读取配置并转换。
+- **不支持的应用**把 sRGB 数值直接送到显示器，面板按最大色域渲染。
+
+```powershell
+Get-ChildItem "$env:SystemRoot\System32\spool\drivers\color" -Filter *.icm | Select-Object Name
+Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID |
+  Select-Object InstanceName,ManufacturerName,UserFriendlyName
+```
+
+Windows 没有受支持的 cmdlet 用来"把配置 X 关联到显示器 Y"——那是色彩管理面板或厂商工具的事。
+
+## 三个容易混淆的设置
+
+| 设置 | 位置 | 做什么 |
+|---|---|---|
+| **ICC 配置关联** | 色彩管理 | 告诉系统面板特性 |
+| **Windows HD Color / HDR** | 设置 → 显示 | 切换到 HDR 信号 |
+| **显示器 OSD 预设** | 面板本身 | sRGB / Adobe / 自定义色域钳制 |
+
+显示器 OSD 里有 **sRGB 钳制**的，不开任何软件就能解决桌面过饱和。这往往是最诚实的做法：先钳制，再校准。
+
+<Aside type="caution" title="不要用显卡驱动的饱和度滑块「修」过饱和">
+在 GPU 控制面板降低数字振动/饱和度会移动一切、破坏渐变，而且对支持色彩管理的应用不可见。用 sRGB 钳制或正确的 ICC 配置。
+</Aside>
+
+## 什么时候真的需要校准
+
+- **照片/视频工作**，输出必须匹配已知标准。
+- **多显示器**，两块屏看起来要接近。
+- **印刷匹配**——那你还需要打印机配置。
+
+硬件校准仪通过测量生成逐面板 ICC 配置。没有它你只是在猜，厂商的"校准报告"是逐台的彩票。
+
+## HDR 改变了规则
+
+开启 HDR 后：
+
+- 信号是 **PQ/HLG**，不是 sRGB；
+- SDR 内容由 Windows 做色调映射（SDR 亮度滑块）；
+- 针对 SDR 的 ICC 配置不再描述面板行为；
+- 按应用的 HDR 处理决定内容是转换还是直通。
+
+这就是为什么 SDR 配置正确的机器，开 HDR 后看着不对——不同管线、不同映射。见 [HDR 链路](/zh/hardware/display/hdr-chain/)。
+
+## 一个实用的顺序
+
+1. 桌面过饱和就先把显示器 OSD 设成 **sRGB**。
+2. 装厂商的**显示器驱动**（带 EDID，通常也带配置）。
+3. 在色彩管理里关联配置。
+4. 工作有要求，再校准。
+5. 桌面工作保持 HDR 关闭，除非面板处理得很好。
+
+## 相关
+
+- [Windows HDR：整条链路](/zh/hardware/display/hdr-chain/)
+- [显示器选择与 VRR](/zh/hardware/display/monitor-choice/)
+- [字体与 CJK 渲染](/zh/windows/media/fonts-cjk/)
+
+## 实验室边界
+
+E1。色彩管线行为有微软文档依据，并由 ICC/ISO 标准定义。实验室没有物理显示器，因此未测量任何配置。
+
+<PageSources />

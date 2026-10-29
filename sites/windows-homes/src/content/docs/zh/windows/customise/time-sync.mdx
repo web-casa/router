@@ -1,0 +1,125 @@
+---
+title: "时间同步与双系统 UTC 陷阱"
+description: "修掉走慢的时钟或固定差 8 小时的问题、理解 w32tm，并让双系统不再改你的时区。"
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['时间 不同步', '双系统 时间 差8小时', 'w32tm', '时区 错误']
+sources:
+  - label: Microsoft Learn — Windows 时间服务工具与设置
+    url: https://learn.microsoft.com/zh-cn/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings
+  - label: Microsoft Learn — Windows 时间服务如何工作
+    url: https://learn.microsoft.com/zh-cn/windows-server/networking/windows-time-service/how-the-windows-time-service-works
+  - label: Microsoft Learn — 快速助手
+    url: https://learn.microsoft.com/zh-cn/windows/client-management/quick-assist
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+两种不同的故障看起来一样：
+
+| 现象 | 原因 |
+|---|---|
+| 时钟**慢慢走偏**（每周几分钟） | 时间同步坏了——服务器错、123 端口被拦 |
+| 每次开机都**正好差 N 小时** | 双系统对 RTC 的写法不同（Windows 用本地时间，Linux 用 UTC） |
+| 时间对、**时区错** | 时区设置，不是同步 |
+| 唤醒后时间跳变 | 恢复时才同步，而不是之前 |
+
+正好差整数小时的情况根本不是同步问题，跑 `w32tm /resync` 修不了。
+
+## 诊断
+
+```powershell
+w32tm /query /status
+w32tm /query /configuration | Select-String 'Type|NtpServer|Enabled'
+w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly
+Get-TimeZone | Select-Object Id,DisplayName,BaseUtcOffset
+```
+
+读 `w32tm /query /status`：
+
+- **Source**——`time.windows.com`（公网）、你的 DC（域），或 `Local CMOS Clock`（**没在同步**）。
+- **Last Successful Sync Time**——几天前说明同步在失败。
+- **Poll Interval**——重试间隔。
+
+`Source: Local CMOS Clock` 表示机器在相信自己那颗硬件时钟，于是在漂移。
+
+## 修同步
+
+```powershell
+w32tm /config /manualpeerlist:"time.windows.com,0x9" /syncfromflags:manual /update
+Restart-Service w32time
+w32tm /resync /force
+w32tm /query /status
+```
+
+还是失败，就确认 **UDP 123 出站**没被拦（公司网络常拦），并换一个服务器。
+
+域内成员**不要**指向公网服务器——它们必须跟随域层级（`/syncfromflags:domhier`）。
+
+## 双系统 UTC 陷阱
+
+Windows 默认按**本地时间**读写硬件时钟；Linux 按 **UTC**。一个系统写了 RTC，另一个读出来，时间就正好差你的 UTC 偏移——中国 8 小时、纽约 5 小时，而且夏令时会变。
+
+两种修法：
+
+**A. 告诉 Windows RTC 是 UTC**（双系统推荐）：
+
+```powershell
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f
+```
+
+然后重启。Windows 从此与 Linux 一致。
+
+**B. 让 Linux 使用本地时间**（等价，但不够干净）：
+
+```bash
+timedatectl set-local-rtc 1 --adjust-system-clock
+```
+
+选一个。两个都做会把偏移重新造出来。
+
+<Aside type="caution" title="RealTimeIsUniversal 与快速启动">
+开启快速启动时，休眠的内核可能在恢复时不重读 RTC，设置看起来"没生效"。用完整重启（`shutdown /s /full`）测试，并考虑在双系统机器上关掉快速启动——见[睡眠、休眠与快速启动](/zh/windows/perf/sleep-hibernate-faststartup/)。
+</Aside>
+
+## 时区与时间
+
+```powershell
+Set-TimeZone -Id "China Standard Time"
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\tzautoupdate' -Name Start -ErrorAction SilentlyContinue
+```
+
+"自动设置时区"对会移动的笔记本有用，对连 VPN 的台式机有害——地理位置查询会把你放到错误的国家。
+
+## 为什么这事重要
+
+- **TLS 证书校验**在时钟错误时失败——每个网站都提示"连接不是私密连接"。
+- **Kerberos** 在偏移超过 5 分钟时拒绝认证（域机器）。
+- **文件时间戳**在备份与日志里变得误导。
+- **2FA/TOTP** 验证码被拒。
+
+## 相关
+
+- [睡眠、休眠与快速启动](/zh/windows/perf/sleep-hibernate-faststartup/)
+- [远程桌面主机设置](/zh/windows/remote/rdp-host/)
+- [双系统安装](/zh/windows/install/dual-boot/)
+
+## 实验室边界
+
+E1。时间服务行为有微软文档依据。实验室虚拟机从 Proxmox 宿主时钟同步，因此未复现漂移或双系统偏移。
+
+<PageSources />

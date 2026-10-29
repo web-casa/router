@@ -697,6 +697,39 @@ const meta = {
           ],
         },
         {
+          label: 'Audio, video & display',
+          translations: zh('音视频与显示'),
+          items: [
+            {
+              label: 'Colour management',
+              translations: zh('色彩管理'),
+              slug: 'windows/media/colour-management',
+            },
+            { label: 'Fonts and CJK', translations: zh('字体与 CJK'), slug: 'windows/media/fonts-cjk' },
+            { label: 'Screen recording', translations: zh('录屏'), slug: 'windows/media/capture' },
+            { label: 'Video codecs', translations: zh('视频编解码'), slug: 'windows/media/codecs' },
+          ],
+        },
+        {
+          label: 'Remote & sharing',
+          translations: zh('远程与共享'),
+          items: [
+            { label: 'Remote Desktop host', translations: zh('远程桌面主机'), slug: 'windows/remote/rdp-host' },
+            { label: 'Quick Assist', translations: zh('快速助手'), slug: 'windows/remote/quick-assist' },
+            { label: 'LAN shares and SMB', translations: zh('SMB 共享'), slug: 'windows/remote/smb-shares' },
+            { label: 'Phone Link', translations: zh('手机互联'), slug: 'windows/remote/phone-link' },
+          ],
+        },
+        {
+          label: 'Tools & tweaks',
+          translations: zh('工具与定制'),
+          items: [
+            { label: 'PowerToys', translations: zh('PowerToys'), slug: 'windows/customise/powertoys' },
+            { label: 'Windows Sandbox', translations: zh('Windows 沙盒'), slug: 'windows/customise/sandbox' },
+            { label: 'Time sync', translations: zh('时间同步'), slug: 'windows/customise/time-sync' },
+          ],
+        },
+        {
           label: 'Security',
           translations: zh('安全'),
           items: [

@@ -1,0 +1,96 @@
+---
+title: "视频解码与编解码器：为什么有些视频不播"
+description: "Windows 开箱能解什么、哪些编解码器要买扩展，以及怎么区分编码问题与坏文件。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['视频 不能播放', 'hevc 解码', '编解码器', 'codec 缺失']
+sources:
+  - label: Microsoft Learn — Media Foundation
+    url: https://learn.microsoft.com/zh-cn/windows/win32/medfound/
+  - label: Microsoft Learn — 显示驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/
+  - label: Microsoft Learn — Windows 11 概述
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+Windows 自带常见网络编码的解码器（H.264、VP9、当前版本的 AV1），但**部分要买扩展**——最典型的是 **HEVC（H.265）**。
+
+所以"这个视频不播"通常是：
+
+1. **HEVC** 缺扩展（或缺硬件解码）。
+2. **播放器不认这个容器**（某些应用不支持 MKV）。
+3. **文件损坏或不完整**——根本不是编码问题。
+4. **DRM**——能打开但报权限错误。
+
+## 查这台机器能解什么
+
+```powershell
+dxdiag /t $env:TEMP\dxdiag.txt
+Select-String -Path $env:TEMP\dxdiag.txt -Pattern 'H264|HEVC|AV1|VP9|Decoder' | Select-Object -First 20
+```
+
+`dxdiag` 列出 GPU/驱动暴露的**DDI** 解码配置。有硬件解码但缺扩展 = 软件解码也没有；硬件有、扩展也有 = 低 CPU 占用流畅播放。
+
+## HEVC 的现状
+
+- **HEVC 视频扩展**是商店里的付费包（或随设备预装）。
+- 部分 OEM 预装，DIY 机器通常没有。
+- 硬件解码要求 GPU 世代支持——否则即便有扩展，播放也是 CPU 受限。
+
+诚实的总结：HEVC 是授权技术，微软对解码器收费。自带解码器的第三方播放器是常见替代。
+
+## 编码、容器与文件
+
+| 层 | 例子 | 出问题时的症状 |
+|---|---|---|
+| **容器** | MP4、MKV、MOV | 播放器根本打不开 |
+| **视频编码** | H.264、HEVC、AV1 | 能打开，然后"无法播放"或绿屏/黑屏 |
+| **音频编码** | AAC、AC-3、DTS | 画面正常、没有声音 |
+| **DRM** | PlayReady/Widevine | 报权限/许可证错误 |
+
+"绿屏但有声音"是**解码器**问题；"没声音、画面正常"是**音频编码**问题；"打不开"通常是**容器**。
+
+## 播放性能
+
+- **硬件解码**让 CPU 低、续航长；笔记本上软件解码 4K 会掉电并卡顿。
+- **HDR 内容**需要整条链路（见 [HDR 链路](/zh/hardware/display/hdr-chain/)）。
+- **高码率 4K** 在老 GPU 上即便编码正确也会卡——那是带宽，不是授权。
+
+<Aside type="caution" title="随便下载的编解码器包是真风险">
+"全合一"解码包会装几十个滤镜，有些未签名、有些已弃用，还会弄坏本来正常的应用播放。优先用自带解码器的播放器，或官方扩展。
+</Aside>
+
+## 一个合理的判断顺序
+
+1. 同一文件在**浏览器**里能播吗（浏览器自带解码器）？能，说明文件没问题，是桌面播放器缺编码。
+2. 在**现代播放器**（VLC/MPV 类）里能播吗？能，就不需要改 Windows。
+3. 只有必须用 **Windows 自带应用**（照片、媒体播放器、资源管理器预览）时，才装官方扩展。
+4. 哪里都播不了，先验证文件（大小、哈希、是否下载不完整）。
+
+## 相关
+
+- [游戏栏录屏](/zh/windows/media/capture/)
+- [Windows HDR 链路](/zh/hardware/display/hdr-chain/)
+- [色彩管理与 ICC](/zh/windows/media/colour-management/)
+
+## 实验室边界
+
+E1。编码支持与扩展授权有微软文档依据。实验室虚拟机只做软件解码，因此未做硬件解码对比。
+
+<PageSources />

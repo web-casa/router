@@ -1,0 +1,101 @@
+---
+title: "Quick Assist: helping someone without opening a port"
+description: "How the session is authorised, what the helper can and cannot do, and why an unsolicited request is always a scam."
+pageType: task
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['quick assist', '远程协助', '帮人修电脑', '协助 请求']
+sources:
+  - label: Microsoft Learn — Quick Assist
+    url: https://learn.microsoft.com/en-us/windows/client-management/quick-assist
+  - label: Microsoft Learn — Remote Desktop Services
+    url: https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/
+  - label: Microsoft Learn — Remote Desktop clients
+    url: https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Quick Assist is an **outbound, consent-based** remote session:
+
+- the person being helped **starts** it and **shares a code**;
+- no port is opened, no inbound firewall rule needed;
+- the helper is a guest in that one session — no persistent access.
+
+It solves the "help my parents' laptop" case that RDP solves badly.
+
+## How a session runs
+
+1. **Helper**: Quick Assist → *Assist another person* → sign in (Microsoft account) → get a 6-digit code.
+2. **User**: Quick Assist → *Assist someone* → enter the code → *Allow*.
+3. The user sees the screen and can **stop sharing** at any time.
+
+Two permission levels:
+
+| Level | Helper can |
+|---|---|
+| **View** | watch the screen |
+| **Full control** | move the mouse and type |
+
+Full control still requires the user to be present and to have approved it — and they can revoke it mid-session.
+
+```powershell
+# is Quick Assist installed?
+Get-AppxPackage MicrosoftCorporationII.QuickAssist | Select-Object Name,Version,Status
+```
+
+<Aside type="danger" title="An unsolicited Quick Assist request is always a scam">
+Microsoft, your bank, and your ISP will never send you a code and ask you to let them in. The "support" pattern — caller, code, screen share, then "open your bank app" — is the single most common remote-access scam. If you did not initiate it, close it.
+</Aside>
+
+## What the helper can and cannot do
+
+| Can | Cannot |
+|---|---|
+| See the screen (view mode) | read your password fields silently |
+| Control input (full control) | keep access after the session ends |
+| Chat, annotate | install something without you watching |
+| Restart the machine | reconnect without a new code |
+
+It cannot bypass UAC: elevation prompts are on the **secure desktop**, which the guest cannot interact with. That is a feature.
+
+## When Quick Assist is the wrong tool
+
+| Situation | Better |
+|---|---|
+| Unattended access to your own machine | RDP over VPN |
+| Multiple machines, repeated sessions | a managed remote support tool |
+| Old Windows/macOS/Linux peer | platform-specific alternatives |
+| Bandwidth-constrained link | RDP or a lighter tool (Quick Assist is screen-share heavy) |
+
+## Practical hygiene for the person helping
+
+- **Confirm identity out of band** — call the person, do not trust the caller ID.
+- **Never ask for a code from a stranger**, only share your own.
+- Do not type passwords for them; have them type and let you watch.
+- End the session explicitly when finished.
+
+## Related
+
+- [Remote Desktop host setup](/en/windows/remote/rdp-host/)
+- [LAN shares and SMB versions](/en/windows/remote/smb-shares/)
+- [SmartScreen and unknown publisher](/en/windows/hardening/smartscreen/)
+
+## Lab boundary
+
+E1. Quick Assist behaviour is documented by Microsoft. The lab has no second user to pair with, so no session was established.
+
+<PageSources />
