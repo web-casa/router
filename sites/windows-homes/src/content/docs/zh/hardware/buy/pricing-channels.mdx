@@ -1,0 +1,102 @@
+---
+title: "怎么判断硬件是真降价"
+description: "区分真降价和先涨后降：型号编码、配置核对、保修条款与渠道风险。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['怎么判断真降价', '笔记本什么时候买', '硬件 促销 判断', 'pc price drop']
+sources:
+  - label: Microsoft Learn — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Windows 处理器要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/windows-processor-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+只有**同一个型号编码**昨天更贵，折扣才是真的。多数"低至 6 折"比的是没人付过的建议价，或者比的是另一种配置。
+
+本文给方法，不给价格。价格每周变，检查项不变。
+
+## 第一步：锁定确切型号
+
+营销名会掩盖配置。找**完整型号编码**（如 `XYZ-15-A7R9` 与 `XYZ-15-A5R7`），逐项比对：
+
+- CPU 具体型号，不是"i7"或"锐龙 7"
+- 显卡型号**和显存**
+- 内存容量**以及**是焊死还是插槽
+- SSD 容量、接口，是否无 DRAM
+- 屏幕面板、分辨率、刷新率、亮度
+- 保修年限，以及送修还是上门
+
+同名的两个链接差 25%，通常是两台不同的机器。
+
+## 第二步：看历史价，不看标签
+
+- 用价格追踪工具看该型号 30–90 天的区间。
+- 确认"原价"是否真的成交过。
+- 同型号跨渠道比价；最便宜的渠道往往保修不同。
+
+查不到历史价就等一周再看。持续一个月的"限时优惠"就是原价。
+
+## 第三步：看清被排除掉的东西
+
+| 被排除项 | 实际代价 |
+|---|---|
+| 不含 Windows 许可 | 加一份零售许可；DIY 装 OEM 许可属于灰区 |
+| "游戏本"只有 8GB 内存 | 要买一根条，还要拆机 |
+| QLC/无 DRAM 系统盘 | 越满越慢，常一年内就被换掉 |
+| 1 年保 vs 3 年保 | 大约一次维修的差价 |
+| 非本地键盘 / 电源插头 | 更换成本与麻烦 |
+| 翻新且不支持退货 | 全额风险 |
+
+## 第四步：理解渠道风险
+
+- **官方店 / 大型零售**——退货最容易、风险最低，但很少最便宜。
+- **平台卖家**——退货看平台规则；确认谁发货、谁保修。
+- **水货**——机器可能没问题，但保修发生在另一个地区。部分厂商拒修非本地序列号。
+- **二手**——价格最好，验证成本最高；见[二手验机清单](/zh/hardware/buy/used-checklist/)。
+
+企业采购时，发票与保修条款比几个点的价差更重要。
+
+## 第五步：对上产品周期
+
+- 新一代发布时，上一代才真的降价——同时也是上一代更早停止驱动关注的时候。
+- 季度末的企业渠道促销，常常比消费节更便宜且配置相同。
+- 教育优惠是真的，但通常要身份验证，保修条款也不同。
+
+**显卡**落后一代通常是好交易；**内存标准**（DDR4 vs DDR5）落后一代会锁死升级路径。
+
+<Aside type="tip" title="最便宜的那档通常就是值得升级的那档">
+留有空内存槽和第二个 M.2 槽的入门配置，往往比同最终规格的中配更便宜，而且 SSD 由你自己挑。先看[升级路径](/zh/hardware/buy/prebuilt-vs-diy/)。
+</Aside>
+
+## 下单前验证
+
+```powershell
+# 到手后确认拿到的就是买的配置
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity,Speed,PartNumber
+Get-PhysicalDisk | Select-Object FriendlyName,MediaType,Size,HealthStatus
+```
+
+与商品页比对。内存频率不对或 SSD 换了型号，是退货理由，不是"差不多"。
+
+## 实验室边界
+
+E1。这是购买方法。本站刻意不发布价格数据与"最佳购买时间"日历，因为两者几周内就会错。
+
+<PageSources />

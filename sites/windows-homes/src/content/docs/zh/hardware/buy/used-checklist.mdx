@@ -1,0 +1,85 @@
+---
+title: "二手 Windows 电脑验机清单：付钱前 12 项检查"
+description: "在二手或翻新 Windows 机器上核对激活、TPM、安全启动、硬盘健康、电池、MDM 注册与隐藏锁。"
+pageType: checklist
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['二手电脑验机', '验机 清单', 'used pc checklist', '翻新机 检查']
+sources:
+  - label: Microsoft Learn — TPM 基础
+    url: https://learn.microsoft.com/zh-cn/windows/security/hardware-security/tpm/tpm-fundamentals
+  - label: Microsoft Learn — Get-Tpm
+    url: https://learn.microsoft.com/zh-cn/powershell/module/trustedplatformmodule/get-tpm
+  - label: Microsoft Learn — Sigcheck
+    url: https://learn.microsoft.com/zh-cn/sysinternals/downloads/sigcheck
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+二手 Windows 机器有三类风险：**硬件磨损**、**许可与注册状态**、**隐藏锁**。第一类可测，第二类两分钟能查，第三类会毁掉整笔交易。
+
+下面这些检查要在机器上、付钱前做完。带一个装着工具的 U 盘，别只带信心。
+
+## 许可与注册（先查，最快）
+
+1. **激活**——`设置 → 系统 → 激活`。看到"Windows 已使用数字许可证激活"才是你要的。可转移的零售密钥优于 OEM 密钥。
+2. **注册残留**——`dsregcmd /status`。出现 `AzureAdJoined : YES` 或 MDM URL，说明设备属于过某个组织。
+3. **Autopilot**——商用机可能被注册成一开机 OOBE 就重新注册。要求卖家释放；用户侧没有解法。
+4. **BIOS 密码**——进固件设置。如果要一个你没有的密码，直接放弃。有些机型必须送修才能清除。
+
+## 硬件健康
+
+5. **硬盘**——`Get-PhysicalDisk | Select FriendlyName,HealthStatus,OperationalStatus`，再用厂商工具或 CrystalDiskInfo 读 SMART。盯**重映射扇区**、**NVMe 已用百分比**、**通电小时数**。
+6. **电池**——`powercfg /batteryreport /output C:\battery.html`。对比*设计容量*与*满充容量*；低于 ~70% 就该换电池了。
+7. **内存**——`Get-CimInstance Win32_PhysicalMemory | Select Capacity,Speed,Manufacturer,PartNumber`。确认通道按宣传插满。
+8. **轻载温度**——待机温度和风扇噪音，比任何跑分更能说明积灰与硅脂状态。
+9. **接口**——每个 USB、两路视频输出、网口、耳机孔、读卡器（如果有）都试。
+10. **屏幕（笔记本）**——最高与最低亮度各看一次纯色全屏，查坏点、漏光、压痕。
+
+## 隐藏锁与来源
+
+11. **序列号**——拿去厂商保修查询核对。宣传"还在保"却查不到该设备的序列号，是危险信号。
+12. **固件状态**——安全启动开启、TPM 存在、没有 Computrace/Absolute 持久化、没有你删不掉的自定义启动项。
+
+```powershell
+Get-Tpm | Select-Object TpmPresent,TpmReady,TpmEnabled
+Confirm-SecureBootUEFI
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory
+Get-CimInstance Win32_BIOS | Select-Object SerialNumber,SMBIOSBIOSVersion,ReleaseDate
+```
+
+`Confirm-SecureBootUEFI` 报错通常意味着机器以 legacy/CSM 模式启动——同时也就意味着当前配置不满足 Windows 11 要求。
+
+## "翻新"应该包含什么
+
+- **新的或已验证的** SSD，并写进单据。
+- 电池容量以百分比标注，而不是"良好"。
+- **退货窗口**足够你跑完上面这些检查。
+- 明确写出许可类型（零售 / OEM / 数字）。
+
+<Aside type="danger" title="进不了固件设置的机器不要买">
+卖家不让你进 BIOS/UEFI，或者固件"出于安全"被密码锁住——按最坏情况处理。锁住的固件会让你改不了安全启动、装不了干净系统，或者藏着一个你永远清不掉的超级密码。
+</Aside>
+
+## 买回来之后
+
+装任何东西之前：先给磁盘做镜像或记录许可信息，开启 fTPM 和安全启动，然后用官方介质全新安装。全新安装清除前主人残留，比任何清理工具都可靠。
+
+## 实验室边界
+
+E1。命令均来自微软文档；本清单没有在真实购买的二手机器上跑过。
+
+<PageSources />

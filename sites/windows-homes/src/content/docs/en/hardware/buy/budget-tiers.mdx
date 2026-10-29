@@ -1,0 +1,97 @@
+---
+title: "Windows PC budget tiers: where the money actually goes"
+description: "Four practical price tiers for a Windows 11 desktop, what to spend on CPU/GPU/RAM/SSD at each, and the parts that are false economy in 2026."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows 装机预算', 'pc build budget', 'how much to spend on pc', '装机 配置 推荐']
+sources:
+  - label: Microsoft Learn — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Minimum hardware requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — Windows processor requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/windows-processor-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+A Windows 11 desktop in 2026 needs four things to be *not annoying*: enough RAM for the browser, an SSD with DRAM or HMB, a CPU/GPU pair that matches your actual workload, and a PSU that is not the cheapest line item. Everything else is preference.
+
+Prices move; the **ratios** below do not. Pick the tier by workload, then spend inside it in the order given.
+
+## Tier by workload, not by price
+
+| Tier | Target workload | Priority order |
+|---|---|---|
+| **Entry** | Office, browser, media, light photo editing | RAM (16GB) → SSD (500GB–1TB, DRAM/HMB) → CPU (4–6 cores) → iGPU |
+| **Mainstream** | 1080p gaming, dev with WSL2/Docker, VMs | GPU → RAM (32GB) → SSD (1TB) → CPU (6–8 cores) |
+| **Upper** | 1440p gaming, compile-heavy dev, several VMs | GPU → CPU (8+ cores) → RAM (32–64GB) → fast NVMe |
+| **Workstation** | Local AI, video, CAD, many VMs | RAM (64GB+) → CPU cores → GPU VRAM → NVMe capacity |
+
+The mistake that costs the most money is buying one tier higher on CPU while staying one tier low on RAM. A fast CPU waiting on swap feels worse than a mid CPU with headroom.
+
+## What each part actually buys you
+
+**RAM.** 16GB is the floor for Windows 11 with a browser and an IDE. 32GB is the point where VMs and Docker stop fighting your desktop. Above 64GB you are buying for a specific workload, not for "future proofing". See [RAM sizing](/en/hardware/ram/).
+
+**SSD.** Capacity labels hide controller quality. DRAM-less QLC drives are fine as bulk storage and unpleasant as a system drive once they fill. 1TB is the current sweet spot for cost per GB and write endurance. See [SSD selection](/en/hardware/ssd/).
+
+**CPU.** Core count matters for compiles and VMs; single-core matters for games and office responsiveness. In 2026 both camps are hybrid designs, so scheduler behaviour matters as much as the spec sheet — see [hybrid cores](/en/hardware/cpu/hybrid-cores/).
+
+**GPU.** VRAM is the spec that ages worst. A card with enough compute but too little VRAM is fine today and painful in two years. If you also run local models, VRAM is the whole decision.
+
+**Motherboard.** Buy for the I/O you need (NVMe slots, USB, 2.5GbE, Thunderbolt/USB4), not for overclocking headroom you will never use. This is the easiest place to save.
+
+**PSU.** Under-sizing causes instability that looks like a software bug. Buy a reputable unit with headroom for transient spikes; the PSU page in this section covers sizing.
+
+## False economy, ranked
+
+1. **Single-channel RAM** to save one stick — you lose a large chunk of memory bandwidth permanently.
+2. **DRAM-less QLC as the only drive** — the system gets slower as it fills, and Windows updates amplify it.
+3. **Cheap PSU** — random reboots and storage corruption are hard to diagnose.
+4. **No TPM / disabled firmware TPM** — Windows 11 install and BitLocker both depend on it; enabling fTPM is free.
+5. **Oversized case with one fan** — thermal throttling you will blame on the CPU.
+
+<Aside type="tip" title="Windows-specific costs people forget">
+A retail Windows licence is part of the budget. An OEM licence that comes with a prebuilt is tied to that machine. Refurbished machines often carry a digital licence tied to the hardware — verify activation before paying, not after.
+</Aside>
+
+## A buying order that survives price changes
+
+1. Fix the workload and the tier.
+2. Choose the GPU (or decide iGPU is enough) — it constrains PSU and case.
+3. Choose RAM capacity and **channel count**.
+4. Choose SSD by controller/DRAM class, not by peak sequential number.
+5. Choose CPU within the remaining budget.
+6. Choose the board by I/O, the case by airflow, the PSU by quality with 20–30% headroom.
+
+## Verify before you buy
+
+```powershell
+# what the machine you already own is doing
+Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory
+Get-PhysicalDisk | Select-Object FriendlyName,MediaType,BusType,Size
+Get-Counter '\Memory\Available MBytes' -MaxSamples 3
+```
+
+If your current machine idles above ~70% committed memory with your normal apps open, the next build needs more RAM before it needs a faster CPU.
+
+## Lab boundary
+
+E1. These are purchasing ratios and Windows constraints from Microsoft documentation, not benchmark results. This site does not publish price tables, because they rot within weeks.
+
+<PageSources />

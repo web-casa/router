@@ -1,0 +1,85 @@
+---
+title: "Used Windows PC checklist: 12 checks before you pay"
+description: "Verify activation, TPM, Secure Boot, disk health, battery, MDM enrolment and hidden locks on a used or refurbished Windows machine."
+pageType: checklist
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['二手电脑验机', 'used pc checklist', 'refurbished windows check', '验机 清单']
+sources:
+  - label: Microsoft Learn — TPM fundamentals
+    url: https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-fundamentals
+  - label: Microsoft Learn — Get-Tpm
+    url: https://learn.microsoft.com/en-us/powershell/module/trustedplatformmodule/get-tpm
+  - label: Microsoft Learn — Sigcheck
+    url: https://learn.microsoft.com/en-us/sysinternals/downloads/sigcheck
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+A used Windows machine has three kinds of risk: **hardware wear**, **licence and enrolment state**, and **hidden locks**. The first is measurable, the second is checkable in two minutes, the third is the one that ruins the purchase.
+
+Run the checks below on the machine itself, before money changes hands. Bring a USB stick with the tools, not just good intentions.
+
+## Licence and enrolment (check first, it is fastest)
+
+1. **Activation** — `Settings → System → Activation`. "Windows is activated with a digital licence" is what you want. A retail key that can be transferred is better than an OEM one.
+2. **Enrolment leftovers** — `dsregcmd /status`. If `AzureAdJoined : YES` or an MDM URL appears, the device belonged to an organisation.
+3. **Autopilot** — a business machine can be registered so that OOBE re-enrols it. Ask the seller to release it; there is no user-side fix.
+4. **BIOS password** — enter firmware setup. If it asks for a password you do not have, stop. Some models require a service visit to clear it.
+
+## Hardware health
+
+5. **Disk** — `Get-PhysicalDisk | Select FriendlyName,HealthStatus,OperationalStatus`, then read SMART with the vendor tool or CrystalDiskInfo. Watch **reallocated sectors**, **percentage used** (NVMe) and **power-on hours**.
+6. **Battery** — `powercfg /batteryreport /output C:\battery.html`. Compare *design capacity* with *full charge capacity*; below ~70% means a replacement is due.
+7. **RAM** — `Get-CimInstance Win32_PhysicalMemory | Select Capacity,Speed,Manufacturer,PartNumber`. Confirm the channels are populated as advertised.
+8. **Thermals under light load** — idle temperatures and fan noise tell you more about dust and dried paste than any benchmark.
+9. **Ports** — test every USB port, both video outputs, Ethernet, audio jack, and the card reader if present.
+10. **Screen (laptops)** — a full-screen solid colour at max and min brightness reveals dead pixels, backlight bleed and pressure marks.
+
+## Hidden locks and provenance
+
+11. **Serial number** — check it against the vendor's warranty lookup. A serial that returns "no such device" on a machine sold as "still under warranty" is a red flag.
+12. **Firmware state** — Secure Boot on, TPM present, no Computrace/Absolute persistence, no custom boot entries you cannot remove.
+
+```powershell
+Get-Tpm | Select-Object TpmPresent,TpmReady,TpmEnabled
+Confirm-SecureBootUEFI
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory
+Get-CimInstance Win32_BIOS | Select-Object SerialNumber,SMBIOSBIOSVersion,ReleaseDate
+```
+
+`Confirm-SecureBootUEFI` returning an error usually means the machine booted in legacy/CSM mode — which also means it will not meet Windows 11 requirements as configured.
+
+## What "refurbished" should include
+
+- A **new or verified** SSD, stated in writing.
+- Battery capacity stated as a percentage, not "good".
+- A **return window** long enough to run the checks above.
+- The original licence type stated explicitly (retail / OEM / digital).
+
+<Aside type="danger" title="Do not buy a machine you cannot boot into firmware setup">
+If the seller will not let you enter BIOS/UEFI, or the firmware is password-locked "for security", assume the worst. A locked firmware can prevent Secure Boot changes, block a clean install, or hide a supervisor password you can never clear.
+</Aside>
+
+## After you buy
+
+Before installing anything: image the disk or note the licence, enable fTPM and Secure Boot, then do a clean install from vendor media. A fresh install removes the previous owner's leftovers more reliably than any cleanup tool.
+
+## Lab boundary
+
+E1. The commands are Microsoft-documented; this checklist was not run against a purchased used machine.
+
+<PageSources />

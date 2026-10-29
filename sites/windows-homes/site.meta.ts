@@ -718,6 +718,63 @@ const meta = {
           ],
         },
         {
+          label: 'Buying',
+          translations: zh('买前选型'),
+          items: [
+            {
+              label: 'Budget tiers',
+              translations: zh('预算档位'),
+              slug: 'hardware/buy/budget-tiers',
+            },
+            {
+              label: 'Prebuilt vs DIY vs mini PC',
+              translations: zh('整机 / 自装 / 迷你主机'),
+              slug: 'hardware/buy/prebuilt-vs-diy',
+            },
+            {
+              label: 'Used PC checklist',
+              translations: zh('二手验机清单'),
+              slug: 'hardware/buy/used-checklist',
+            },
+            {
+              label: 'Judging a discount',
+              translations: zh('判断真降价'),
+              slug: 'hardware/buy/pricing-channels',
+            },
+            {
+              label: 'Requirements by OS version',
+              translations: zh('各版本硬件要求'),
+              slug: 'hardware/buy/os-hardware-matrix',
+            },
+          ],
+        },
+        {
+          label: 'CPU & platform',
+          translations: zh('CPU 与平台'),
+          items: [
+            {
+              label: 'Hybrid cores & scheduler',
+              translations: zh('大小核与调度器'),
+              slug: 'hardware/cpu/hybrid-cores',
+            },
+            {
+              label: 'CPU support & microcode',
+              translations: zh('CPU 支持与微码'),
+              slug: 'hardware/cpu/support-microcode',
+            },
+            {
+              label: 'Cores or clock',
+              translations: zh('核心还是频率'),
+              slug: 'hardware/cpu/cores-vs-clock',
+            },
+            {
+              label: 'Virtualisation flags',
+              translations: zh('虚拟化开关检查'),
+              slug: 'hardware/cpu/virtualization-flags',
+            },
+          ],
+        },
+        {
           label: 'Vendors',
           translations: zh('厂商'),
           items: [

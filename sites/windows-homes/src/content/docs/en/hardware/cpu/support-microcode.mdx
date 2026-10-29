@@ -1,0 +1,114 @@
+---
+title: "Is this CPU supported by Windows? Model list, microcode and mitigations"
+description: "Check a CPU against Microsoft's support list, read the microcode revision Windows loaded, and understand what Spectre-class mitigations cost."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['cpu 兼容性', 'windows processor requirements', '微码 版本 查看', 'spectre meltdown 性能']
+sources:
+  - label: Microsoft Learn — Windows processor requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/windows-processor-requirements
+  - label: Microsoft Learn — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Windows Server hardware requirements
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+"Supported" is a list, not a vibe. Microsoft publishes the processors supported by each Windows release, and Windows 11 additionally enforces TPM 2.0, Secure Boot and UEFI. A CPU can be perfectly fast and still be off the list — usually because the OEM never shipped firmware for that combination.
+
+Three things to check separately:
+
+1. **Is the model on Microsoft's list** for your Windows release?
+2. **Is the microcode current** (BIOS/UEFI update, or a Windows microcode update)?
+3. **What do mitigations cost** on this specific CPU?
+
+## 1. Check the model
+
+```powershell
+Get-CimInstance Win32_Processor |
+  Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model
+```
+
+Take the exact model string (not just the family) and look it up in Microsoft's processor requirements documentation for your release. If it is not listed, Windows 11 setup will refuse or the install will be unsupported even if forced.
+
+For OEM machines, also check the OEM's support page for that exact model: some ship Windows 11-capable firmware only for later production runs.
+
+## 2. Read the microcode revision
+
+Windows exposes the loaded microcode revision in the registry:
+
+```powershell
+Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0' |
+  Select-Object Identifier,'Update Revision','Previous Update Revision'
+```
+
+- `Update Revision` is the microcode currently loaded (hex).
+- `Previous Update Revision` shows the pre-update value when Windows applied an update.
+- A revision that never changes across BIOS updates usually means the update did not include CPU microcode, or the firmware update failed.
+
+Microcode can arrive two ways: **in the firmware** (permanent until the next flash) or **as a Windows update** (applied at boot, not persistent in firmware). Firmware is the one you want for a machine you keep.
+
+## 3. Understand what mitigations cost
+
+Spectre/Meltdown-class mitigations are enabled by default where the CPU is affected. The cost depends on workload:
+
+- **Syscall-heavy workloads** (databases, some runtimes) notice it most.
+- **Bulk compute** notices it least.
+- **Newer silicon** has hardware fixes for older issues but may be affected by newer ones.
+
+Microsoft's SpeculationControl PowerShell module reports what is enabled and whether hardware mitigation exists:
+
+```powershell
+Install-Module SpeculationControl -Scope CurrentUser
+Get-SpeculationControlSettings
+```
+
+Read the `*HardwareMitigationAvailable` / `*WindowsSSBDSupported` style fields rather than assuming. Do not disable mitigations on a machine that handles untrusted input.
+
+<Aside type="caution" title="Unsupported does not mean broken">
+Forcing Windows 11 onto an unlisted CPU works often enough to be tempting. The problems appear later: missing microcode for new vulnerabilities, no OEM firmware updates, and a configuration Microsoft will not support. If the machine matters, stay on the list.
+</Aside>
+
+## Servers have a second list
+
+Windows Server adds its own constraints on top:
+
+- Server-certified **NIC and storage drivers** (consumer drivers frequently refuse to install).
+- Hyper-V needs SLAT; nested virtualisation needs the host to expose the right CPU features.
+- Some server parts are supported only on specific OEM platforms.
+
+Check the server's OEM support matrix before assuming a desktop CPU is fine.
+
+## What to do with an unsupported machine
+
+1. Keep it on the Windows release it was supported for, with its own patch stream.
+2. Do not put it on a network where it handles untrusted input.
+3. If it is a lab machine, label it as unsupported in your notes — and expect driver/firmware surprises.
+4. Replace it before it becomes the machine you depend on.
+
+## Related
+
+- [Hardware requirements matrix](/en/hardware/buy/os-hardware-matrix/)
+- [Virtualisation feature checks](/en/hardware/cpu/virtualization-flags/)
+
+## Lab boundary
+
+E1. The registry paths and module behaviour are Microsoft-documented. This site has not run a microcode audit across a fleet, and does not publish mitigation percentages.
+
+<PageSources />

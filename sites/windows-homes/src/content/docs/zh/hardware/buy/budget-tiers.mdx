@@ -1,0 +1,96 @@
+---
+title: "Windows 整机预算档位：钱到底该花在哪"
+description: "四档 Windows 11 台式机预算，每档在 CPU/GPU/内存/SSD 上怎么分，以及 2026 年哪些部件是假省钱。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows 装机预算', '装机 配置 推荐', 'pc build budget', '主机 预算']
+sources:
+  - label: Microsoft Learn — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — 最低硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — Windows 处理器要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/windows-processor-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+2026 年一台不难受的 Windows 11 台式机需要四件事：够用的内存、带 DRAM 或 HMB 的 SSD、匹配实际负载的 CPU/GPU 组合、以及一块不是最便宜那档的电源。其余都是偏好。
+
+价格会变，**比例**不会。先按负载定档位，再在档位内按顺序花钱。
+
+## 按负载分档，不是按价格
+
+| 档位 | 目标负载 | 花钱优先级 |
+|---|---|---|
+| **入门** | 办公、浏览器、影音、轻修图 | 内存（16GB）→ SSD（500GB–1TB，带 DRAM/HMB）→ CPU（4–6 核）→ 核显 |
+| **主流** | 1080p 游戏、WSL2/Docker 开发、虚拟机 | GPU → 内存（32GB）→ SSD（1TB）→ CPU（6–8 核） |
+| **进阶** | 1440p 游戏、重编译、多虚拟机 | GPU → CPU（8 核以上）→ 内存（32–64GB）→ 快 NVMe |
+| **工作站** | 本地模型、视频、CAD、大量虚拟机 | 内存（64GB+）→ CPU 核心 → GPU 显存 → NVMe 容量 |
+
+最贵的错误是 CPU 高配一档、内存低配一档。快 CPU 等 swap 的体感，比中端 CPU 有余量更差。
+
+## 每个部件到底买到什么
+
+**内存。** 16GB 是 Windows 11 + 浏览器 + IDE 的底线。32GB 是虚拟机和 Docker 不再跟桌面抢内存的临界点。64GB 以上是为具体负载买的，不是为"战未来"。
+
+**SSD。** 容量标签会掩盖主控质量。无 DRAM 的 QLC 盘做大容量存储没问题，做系统盘一旦写满就很难受。1TB 目前是每 GB 成本与写入寿命的平衡点。
+
+**CPU。** 核心数决定编译和虚拟机的上限，单核决定游戏和办公的响应。2026 年两家都是混合架构，调度行为和数据表一样重要。
+
+**GPU。** 显存是最容易过期的规格。算力够但显存不够的卡，今天能用，两年后难受。如果要跑本地模型，显存就是全部。
+
+**主板。** 按需要的 I/O 买（NVMe 槽、USB、2.5G 网口、雷电/USB4），不要为永远不会用的超频空间付费。这是最容易省钱的地方。
+
+**电源。** 功率不足导致的 instability 看起来像软件 bug。买口碑好的型号并留出瞬态余量。
+
+## 假省钱排行榜
+
+1. **单通道内存**省一根条——永久损失一大截带宽。
+2. **无 DRAM 的 QLC 当唯一硬盘**——越满越慢，Windows 更新会放大这个问题。
+3. **廉价电源**——随机重启和存储损坏极难定位。
+4. **没开 TPM / 关了 fTPM**——Windows 11 安装和 BitLocker 都依赖它，开 fTPM 是免费的。
+5. **大机箱只装一个风扇**——降频了你会怪 CPU。
+
+<Aside type="tip" title="容易被忘的 Windows 成本">
+零售 Windows 许可要算进预算。随整机出售的 OEM 许可绑定那台机器。翻新机常带绑定硬件的数字许可——**付钱前**确认激活状态，不是付完再看。
+</Aside>
+
+## 不怕价格波动的购买顺序
+
+1. 定负载和档位。
+2. 先定 GPU（或确认核显够用）——它决定电源和机箱。
+3. 定内存容量**和通道数**。
+4. 按主控/DRAM 等级选 SSD，而不是按顺序读写峰值。
+5. 用剩下的预算选 CPU。
+6. 按 I/O 选主板、按风道选机箱、按质量选电源（留 20–30% 余量）。
+
+## 买之前先量现有的机器
+
+```powershell
+Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory
+Get-PhysicalDisk | Select-Object FriendlyName,MediaType,BusType,Size
+Get-Counter '\Memory\Available MBytes' -MaxSamples 3
+```
+
+如果现有机器在打开常用程序后已提交内存长期高于 ~70%，下一台该先加内存，而不是先换 CPU。
+
+## 实验室边界
+
+E1。本文是购买比例与 Windows 约束，不是跑分结论。本站不发布价格表，因为它在几周内就会失效。
+
+<PageSources />

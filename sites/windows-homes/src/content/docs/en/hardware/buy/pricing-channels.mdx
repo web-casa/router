@@ -1,0 +1,102 @@
+---
+title: "Judging a real discount on Windows hardware"
+description: "A method for telling a genuine price drop from a raised-then-cut one: part numbers, config checks, warranty terms and channel risks."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['笔记本什么时候买', 'pc price drop', 'how to tell a real discount', '装机 什么时候买']
+sources:
+  - label: Microsoft Learn — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Windows processor requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/windows-processor-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+A discount is real only if **the same part number** was more expensive yesterday. Most "40% off" banners compare against a list price nobody paid, or compare a different configuration.
+
+This page gives a method, not prices. Prices change weekly; the checks do not.
+
+## Step 1: pin the exact model
+
+Marketing names hide configuration. Look for the **full model code** (e.g. `XYZ-15-A7R9` vs `XYZ-15-A5R7`) and compare:
+
+- CPU model, not just "i7" or "Ryzen 7"
+- GPU and **VRAM**
+- RAM capacity **and** whether it is soldered or slotted
+- SSD capacity, interface, and whether it is DRAM-less
+- screen panel, resolution, refresh rate, brightness
+- warranty length and on-site vs carry-in
+
+Two listings with the same name and a 25% price gap are usually two different machines.
+
+## Step 2: check the history, not the badge
+
+- Use a price tracker to see the 30–90 day range for that exact model.
+- Note whether the "was" price ever actually sold at that level.
+- Compare the same model across channels; the cheapest channel often differs in warranty.
+
+If you cannot find a history, wait a week and look again. A "limited time" offer that persists for a month is a list price.
+
+## Step 3: read what is excluded
+
+| Excluded thing | What it actually costs |
+|---|---|
+| Windows licence not included | Add a retail licence; OEM licences on DIY builds are a grey area |
+| 8GB RAM in a "gaming" laptop | A stick you must buy, plus opening the chassis |
+| QLC/DRAM-less system SSD | Slower as it fills; often replaced within a year |
+| 1-year warranty vs 3-year | The difference is roughly one repair |
+| Regional keyboard / charger plug | Replacement cost and annoyance |
+| "Refurbished" with no returns | Total risk |
+
+## Step 4: understand channel risk
+
+- **Official store / large retailer** — easiest returns, least risk, rarely the lowest price.
+- **Marketplace seller** — returns depend on the platform; check who fulfils and who warranties.
+- **Grey import** — the model may be fine, but warranty service happens in another region. Some vendors refuse service on non-local serials.
+- **Second-hand** — best price, highest verification burden; see the [used checklist](/en/hardware/buy/used-checklist/).
+
+For a business purchase, the invoice and warranty terms matter more than a few percent of price.
+
+## Step 5: time it against the product cycle
+
+- A new generation launch is when the previous one is genuinely discounted — and when the previous one stops getting driver attention sooner.
+- End-of-quarter business channel promotions often beat consumer sale days for the same config.
+- Education pricing is real but usually requires verification and has different warranty terms.
+
+Buying one generation behind on **GPU** is usually a good trade; buying one generation behind on **RAM standard** (DDR4 vs DDR5) locks your upgrade path.
+
+<Aside type="tip" title="The cheapest configuration is usually the one you upgrade">
+An entry config with a slot free for RAM and a second M.2 slot is often cheaper than the mid config with the same final specs, and you get to choose the SSD. Check the [upgrade paths](/en/hardware/buy/prebuilt-vs-diy/) first.
+</Aside>
+
+## Verify before clicking buy
+
+```powershell
+# after purchase, confirm you got the configuration you paid for
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity,Speed,PartNumber
+Get-PhysicalDisk | Select-Object FriendlyName,MediaType,Size,HealthStatus
+```
+
+Compare against the listing. Wrong RAM speed or a different SSD is a returns case, not a "close enough".
+
+## Lab boundary
+
+E1. This is a purchasing method. The site deliberately publishes no price data and no "best time to buy" calendar, because both are wrong within weeks.
+
+<PageSources />

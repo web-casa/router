@@ -1,0 +1,93 @@
+---
+title: "Prebuilt, DIY or mini PC: warranty, drivers and the Windows licence"
+description: "Compare brand desktops, self-built PCs and mini PCs on driver delivery, BIOS locks, upgrade paths, warranty and how the Windows licence is tied."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['品牌机还是组装机', 'prebuilt vs custom pc', 'mini pc windows', '整机 装机 对比']
+sources:
+  - label: Microsoft Learn — Windows 11 requirements
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Windows processor requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/windows-processor-requirements
+  - label: Microsoft Learn — Windows Autopilot requirements
+    url: https://learn.microsoft.com/en-us/autopilot/requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+The difference is not "cheap vs expensive", it is **who owns the failure**:
+
+- **Brand desktop** — one warranty, one support line, but a locked BIOS, a proprietary PSU and a driver page you must keep.
+- **DIY** — every part is individually warrantied, the BIOS is fully open, and *you* are the integrator.
+- **Mini PC** — a laptop in a box: soldered RAM, one NVMe slot, excellent power draw, limited service life.
+
+Pick by what you would rather debug: a vendor's RMA process, or your own assembly.
+
+## Driver delivery is the real difference
+
+A brand machine's drivers come from **the OEM**, not always from Intel/AMD/NVIDIA. That matters:
+
+- OEM driver packages are sometimes older but validated for that exact board.
+- Installing the generic vendor driver can work perfectly — or lose an OEM-specific feature (function keys, fan curve, colour profile).
+- Some OEMs gate driver downloads behind a serial number lookup.
+
+The rule that ages well: **chipset/GPU drivers from the silicon vendor, everything else from the OEM**. Keep the OEM support page bookmarked before you need it.
+
+## BIOS and firmware
+
+| | Brand desktop | DIY | Mini PC |
+|---|---|---|---|
+| Firmware updates | OEM tool, sometimes Windows-only | Vendor download, USB flash | Vendor tool, often Windows-only |
+| Settings exposed | Subset (often no RAM timing, limited fan control) | Full | Very limited |
+| Secure Boot keys | Present, usually manageable | Present, fully manageable | Present |
+| TPM | fTPM or discrete, sometimes disabled | fTPM, enable in BIOS | fTPM, usually on |
+| Repair by replacing parts | Often no (proprietary PSU/board) | Yes | No |
+
+If you plan to run Hyper-V, WSL2 or VBS, confirm the firmware exposes **virtualization (VT-x/AMD-V)** and **IOMMU** before buying. Some OEM firmwares ship with virtualization disabled and the setting hidden.
+
+## The Windows licence question
+
+- **Retail licence** — moves with you to a new machine.
+- **OEM licence** — tied to the first machine; a prebuilt's digital licence lives in firmware.
+- **Refurbished** — usually a digital licence tied to the hardware. Check `Settings → System → Activation` before paying; "it will activate" is not a warranty term.
+
+A clean Windows install is still possible on a brand machine; you reinstall the OEM drivers afterwards. That is often the fastest fix for a machine full of vendor utilities.
+
+## Upgrade paths worth checking before you buy
+
+1. **RAM** — soldered (mini PC, some AIO) or SO-DIMM/DIMM slots? How many free?
+2. **Storage** — how many M.2 slots, and is one occupied by a cache drive?
+3. **PSU** — proprietary shape means no GPU upgrade later.
+4. **GPU clearance and power connectors** — a 2-slot card may not fit a slim chassis.
+5. **Cooling** — a case with one 92mm fan limits any future CPU upgrade.
+
+## When each option wins
+
+- **Brand desktop**: you need one support contact, or a business lease; you do not plan to upgrade the GPU.
+- **DIY**: you want specific parts, a quiet build, or a GPU upgrade path; you accept integrating them.
+- **Mini PC**: low idle power, small desk footprint, HTPC/homelab node; you accept soldered RAM and no GPU.
+- **Laptop**: you need portability; treat everything above as fixed at purchase.
+
+<Aside type="caution" title="Autopilot and MDM leftovers">
+A used business machine can still be registered to an organisation's Autopilot/MDM. A clean install may then re-enrol itself or refuse to finish OOBE. Check with `dsregcmd /status` before buying, and ask the seller to release the device.
+</Aside>
+
+## Lab boundary
+
+E1. This page compares support models and firmware behaviour documented by Microsoft and OEMs; no specific model was purchased or torn down for it.
+
+<PageSources />

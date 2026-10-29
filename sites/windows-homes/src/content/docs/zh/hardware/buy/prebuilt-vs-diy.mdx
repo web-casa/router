@@ -1,0 +1,93 @@
+---
+title: "整机、自装还是迷你主机：保修、驱动与 Windows 许可"
+description: "品牌台式机、自己组装、迷你主机在驱动交付、BIOS 限制、升级路径、保修和 Windows 许可绑定上的真实差别。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['品牌机还是组装机', '整机 装机 对比', 'prebuilt vs custom', '迷你主机 靠谱吗']
+sources:
+  - label: Microsoft Learn — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+  - label: Microsoft Learn — Windows 处理器要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/windows-processor-requirements
+  - label: Microsoft Learn — Windows Autopilot 要求
+    url: https://learn.microsoft.com/en-us/autopilot/requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+差别不是"便宜 vs 贵"，而是**故障归谁**：
+
+- **品牌台式机**——一个保修、一条支持热线，但 BIOS 受限、电源可能专用、驱动页要自己盯着。
+- **自己组装**——每个部件独立保修、BIOS 全开，但**你就是集成方**。
+- **迷你主机**——装进盒子里的笔记本：内存焊死、一个 M.2 槽、功耗极低、寿命有限。
+
+选你更愿意排查的那个：厂商的 RMA 流程，还是自己的装配。
+
+## 驱动交付才是真差别
+
+品牌机的驱动来自 **OEM**，不一定是 Intel/AMD/NVIDIA 官方版。这很关键：
+
+- OEM 驱动包往往更旧，但针对那块主板验证过。
+- 装通用厂商驱动通常没问题——也可能丢掉 OEM 特性（功能键、风扇曲线、色彩配置）。
+- 部分 OEM 把驱动下载藏在序列号查询后面。
+
+耐用的规则：**芯片组/显卡驱动用芯片厂商的，其他用 OEM 的**。在你需要之前就把 OEM 支持页收藏好。
+
+## BIOS 与固件
+
+| | 品牌台式 | 自装 | 迷你主机 |
+|---|---|---|---|
+| 固件更新 | OEM 工具，常仅 Windows | 厂商下载，U 盘刷写 | 厂商工具，常仅 Windows |
+| 可调项 | 子集（常无内存时序、风扇控制有限） | 全开 | 极少 |
+| 安全启动密钥 | 有，通常可管理 | 有，完全可管理 | 有 |
+| TPM | fTPM 或独立，有时默认关闭 | fTPM，BIOS 开启 | fTPM，通常已开 |
+| 换件维修 | 常常不行（专用电源/主板） | 可以 | 不行 |
+
+如果打算跑 Hyper-V、WSL2 或 VBS，买前确认固件暴露了**虚拟化（VT-x/AMD-V）**和 **IOMMU**。有些 OEM 固件默认关闭且隐藏该选项。
+
+## Windows 许可怎么算
+
+- **零售许可**——可以跟着你换机器。
+- **OEM 许可**——绑定首台机器；品牌机的数字许可在固件里。
+- **翻新机**——通常是绑定硬件的数字许可。付钱前看 `设置 → 系统 → 激活`；"应该能激活"不是保修条款。
+
+品牌机仍然可以全新安装 Windows，装完再补 OEM 驱动。对于塞满厂商工具的机器，这往往是最快的修复方式。
+
+## 买前值得确认的升级路径
+
+1. **内存**——焊死（迷你主机、部分一体机）还是有 SO-DIMM/DIMM 槽？空几个？
+2. **存储**——几个 M.2 槽，是否被缓存盘占用？
+3. **电源**——专用形状意味着以后不能换显卡。
+4. **显卡空间与供电**——双槽卡塞不进薄机箱。
+5. **散热**——只有一个 92mm 风扇的机箱，限制任何后续 CPU 升级。
+
+## 各自什么时候赢
+
+- **品牌台式**：需要一个支持窗口或企业租赁；不打算升级显卡。
+- **自装**：要指定部件、要安静、要显卡升级路径；接受自己集成。
+- **迷你主机**：低待机功耗、小桌面、HTPC/homelab 节点；接受内存焊死、无独显。
+- **笔记本**：需要便携；把上面所有东西都当作购买时固定。
+
+<Aside type="caution" title="Autopilot 与 MDM 残留">
+用过的商用机可能仍注册在某组织的 Autopilot/MDM 里。全新安装后它会自动重新注册，或者直接卡在 OOBE。买前用 `dsregcmd /status` 看，并要求卖家释放设备。
+</Aside>
+
+## 实验室边界
+
+E1。本文比较的是微软与 OEM 文档描述的支持模式与固件行为，没有拆解或购买任何具体机型。
+
+<PageSources />
