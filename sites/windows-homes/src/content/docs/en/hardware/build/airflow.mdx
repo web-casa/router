@@ -1,0 +1,114 @@
+---
+title: "Case airflow: positive vs negative pressure, and why fan count is not cooling"
+description: "How intake/exhaust balance affects dust and temperatures, the layouts that work, and how to verify a change instead of guessing."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['机箱风道', '正压 负压', 'case airflow', '散热 风道']
+sources:
+  - label: Microsoft Learn — Minimum hardware requirements
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — Component guidelines
+    url: https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/components
+  - label: Microsoft Learn — System power states
+    url: https://learn.microsoft.com/en-us/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Cooling is about **air moving through the right places**, not about how many fans you can mount.
+
+Three rules cover most builds:
+
+1. **One direction**: front/bottom intake → rear/top exhaust. Fans fighting each other move air in a circle.
+2. **Slight positive pressure** (more intake than exhaust) keeps dust out of the gaps, at a small temperature cost.
+3. **Give the GPU its own air**: a card 20mm from the bottom of the case is being starved no matter how many case fans you add.
+
+Windows shows the consequence, not the cause: thermal throttling. See [throttling: thermal or power](/en/hardware/laptop/throttling/) for the measurement method (it applies to desktops too).
+
+## Positive vs negative pressure
+
+| Setup | Dust | Temperatures | Notes |
+|---|---|---|---|
+| Positive (intake > exhaust) | less — air pushes out of gaps | slightly higher in some spots | the practical default |
+| Negative (exhaust > intake) | more — air is pulled in through every gap | often slightly better under load | dust filters stop working |
+| Balanced | depends on filters | depends on layout | hardest to tune |
+
+Dust is not cosmetic: a clogged heatsink is the most common cause of a machine that "got slower over two years". Positive pressure with filtered intakes keeps the inside cleaner for longer.
+
+## Layouts that work
+
+```text
+ATX tower, air cooling:
+  front: 2× 120/140 intake (filtered)
+  rear : 1× 120 exhaust
+  top  : 1× 120 exhaust (optional; can steal GPU air in some cases)
+
+CPU air cooler: tower fins aligned front → rear
+GPU: intake fans face the bottom/side; keep 2 slots of clearance
+```
+
+- **Top exhaust + front intake** is fine, but a top fan directly above a tower cooler can short-circuit the airflow.
+- **Bottom intake** helps GPUs in cases with a mesh floor; useless in a solid-bottom case.
+- **Side intake** is mostly for older cases with side vents; modern front-to-back is better.
+
+## Where builds go wrong
+
+| Mistake | Effect |
+|---|---|
+| Rear fan mounted as intake | fights the front fans, hot air recirculates |
+| All fans exhaust | dust through every gap, filters useless |
+| GPU against a solid panel | GPU throttles regardless of case fans |
+| Tower cooler facing the rear panel | blows into the exhaust, not across the fins |
+| Cable bundle blocking the front intake | the intake does nothing |
+| One fan in a big case | dead zones, especially around drives |
+
+<Aside type="tip" title="Dust filters need cleaning, not just existing">
+A clogged filter turns positive pressure into negative pressure — the fans cannot supply air, so the case pulls it in through gaps instead. Check filters every few months in a dusty room.
+</Aside>
+
+## Verify a change instead of believing it
+
+1. Record **CPU and GPU temperatures plus clock speeds** at idle and after 10 minutes of the same load.
+2. Change **one** thing (add a fan, flip one fan, remove a filter).
+3. Repeat the same load, same room temperature.
+4. Compare the four numbers.
+
+Without the before/after numbers, "it feels cooler" is a guess — and case airflow changes are easy to imagine.
+
+```powershell
+# load and throttle indicators (desktop or laptop)
+Get-Counter '\Processor Information(_Total)\% Processor Performance',
+            '\Processor Information(_Total)\% of Maximum Frequency' -MaxSamples 30 -SampleInterval 10
+```
+
+## Noise is part of cooling
+
+- More fans at low RPM beat one fan at high RPM for the same airflow, at lower noise.
+- A 140mm fan moves more air at the same RPM than a 120mm.
+- Fan curves that ramp aggressively make a machine feel worse than a slightly warmer one that stays quiet.
+
+## Related
+
+- [PSU sizing](/en/hardware/build/psu/)
+- [Throttling: thermal or power](/en/hardware/laptop/throttling/)
+- [First boot checklist](/en/hardware/build/first-boot/)
+
+## Lab boundary
+
+E1. Ambient/operating temperature requirements are documented by Microsoft and component vendors; the airflow guidance is standard build practice. The lab has no physical case, so no temperature comparison was measured.
+
+<PageSources />

@@ -772,6 +772,11 @@ const meta = {
               translations: zh('虚拟化开关检查'),
               slug: 'hardware/cpu/virtualization-flags',
             },
+            {
+              label: 'Chipset and PCIe lanes',
+              translations: zh('芯片组与 PCIe 通道'),
+              slug: 'hardware/cpu/chipset-lanes',
+            },
           ],
         },
         {
@@ -951,6 +956,16 @@ const meta = {
               translations: zh('UEFI 设置'),
               slug: 'hardware/build/uefi-settings',
             },
+            {
+              label: 'Case airflow',
+              translations: zh('机箱风道'),
+              slug: 'hardware/build/airflow',
+            },
+            {
+              label: 'Firmware updates',
+              translations: zh('固件更新'),
+              slug: 'hardware/build/firmware-updates',
+            },
           ],
         },
         {
@@ -1007,6 +1022,11 @@ const meta = {
               label: 'Retire and wipe',
               translations: zh('退役与擦除'),
               slug: 'hardware/diag/retire-wipe',
+            },
+            {
+              label: 'Measurement discipline',
+              translations: zh('测量纪律'),
+              slug: 'hardware/diag/measurement-method',
             },
           ],
         },

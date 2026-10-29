@@ -1,0 +1,113 @@
+---
+title: "机箱风道：正压与负压，以及为什么风扇数量不等于散热"
+description: "进排气平衡如何影响灰尘与温度、哪些布局有效，以及怎么验证改动而不是凭感觉。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['机箱风道', '正压 负压', 'case airflow', '风道 散热']
+sources:
+  - label: Microsoft Learn — 最低硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/minimum-hardware-requirements-overview
+  - label: Microsoft Learn — 组件指南
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/component-guidelines/components
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+散热的关键是**让空气经过该经过的地方**，不是能装几个风扇。
+
+三条规则覆盖多数装机：
+
+1. **一个方向**：前/下进风 → 后/上出风。风扇互相对吹，空气只是在原地打转。
+2. **略微正压**（进风多于出风）能让灰尘从缝隙往外走，温度代价很小。
+3. **给显卡独立风路**：离机箱底部只有 20mm 的显卡，装多少机箱风扇都缺气。
+
+Windows 显示的是结果而不是原因：温度墙降频。测量方法见[降频：温度墙还是功耗墙](/zh/hardware/laptop/throttling/)（对台式机同样适用）。
+
+## 正压与负压
+
+| 布局 | 灰尘 | 温度 | 说明 |
+|---|---|---|---|
+| 正压（进>出） | 少——空气从缝隙往外推 | 局部可能略高 | 实用默认 |
+| 负压（出>进） | 多——空气从所有缝隙被吸进来 | 满载常略好 | 防尘网失效 |
+| 平衡 | 取决于滤网 | 取决于布局 | 最难调 |
+
+灰尘不是外观问题：散热鳍片积灰是「用了两年变慢」最常见的原因。带滤网的正压能让机箱内部脏得慢得多。
+
+## 有效的布局
+
+```text
+ATX 塔式、风冷：
+  前面：2× 120/140 进风（带滤网）
+  后面：1× 120 出风
+  顶部：1× 120 出风（可选；某些机箱会抢显卡的风）
+
+CPU 风冷：塔体鳍片朝前→后
+显卡：进风面朝下/侧；至少留两个槽位空间
+```
+
+- **顶部出风 + 前部进风**没问题，但塔式散热器正上方的顶风扇可能让气流短路。
+- **底部进风**对网孔底板的机箱帮助显卡；实心底板则没用。
+- **侧板进风**主要是老机箱的设计；现代前后贯通更好。
+
+## 常见错误
+
+| 错误 | 结果 |
+|---|---|
+| 后置风扇装成进风 | 与前风扇对吹，热风回流 |
+| 全部装成出风 | 灰尘从所有缝隙进来，滤网白装 |
+| 显卡贴着实心侧板 | 机箱风扇再多，显卡照样降频 |
+| 塔式散热器朝后板吹 | 吹向出风口，而不是吹过鳍片 |
+| 线材挡住前部进风 | 进风口等于没有 |
+| 大机箱只装一个风扇 | 死区，尤其是硬盘附近 |
+
+<Aside type="tip" title="防尘网需要清洗，不只是存在">
+堵住的滤网会把正压变成负压——风扇供不上气，机箱改从缝隙吸气。灰尘多的房间要每隔几个月检查滤网。
+</Aside>
+
+## 验证改动，不要相信感觉
+
+1. 记录**待机**与**同样负载 10 分钟后**的 CPU/GPU 温度与频率。
+2. 只改**一件事**（加风扇、把一个风扇反向、拆掉滤网）。
+3. 用同样的负载、同样的室温重跑。
+4. 对比这四个数字。
+
+没有前后数字，"感觉凉了"只是猜测——而机箱风道的改动特别容易让人产生错觉。
+
+```powershell
+Get-Counter '\Processor Information(_Total)\% Processor Performance',
+            '\Processor Information(_Total)\% of Maximum Frequency' -MaxSamples 30 -SampleInterval 10
+```
+
+## 噪音也是散热的一部分
+
+- 同样风量下，多个低转速风扇比一个高转速风扇更安静。
+- 同转速下 140mm 风扇比 120mm 风量大。
+- 曲线拉得太激进，机器体感会比"稍热但安静"更差。
+
+## 相关
+
+- [电源选型](/zh/hardware/build/psu/)
+- [笔记本降频](/zh/hardware/laptop/throttling/)
+- [首次开机清单](/zh/hardware/build/first-boot/)
+
+## 实验室边界
+
+E1。环境/工作温度要求有微软与部件厂商文档依据；风道建议是标准装机实践。实验室没有物理机箱，未做温度对比。
+
+<PageSources />
