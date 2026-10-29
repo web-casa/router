@@ -9,6 +9,26 @@ const product = productOf(id);
 <Default />
 {product && <meta data-pagefind-filter="product[content]" content={product} />}
 
+{/* Social previews: one card per locale. Starlight emits the rest of the OG tags. */}
+{(() => {
+  const zh = Astro.locals.starlightRoute.locale === 'zh';
+  const url = new URL(zh ? '/og/zh.png' : '/og/en.png', Astro.site);
+  return (
+    <Fragment>
+      <meta property="og:image" content={url.href} />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta
+        property="og:image:alt"
+        content={zh ? 'WinBook：按任务组织的 Windows 文档，winbook.fyi' : 'WinBook: task-first Windows docs, winbook.fyi'}
+      />
+      <meta name="twitter:image" content={url.href} />
+      <meta name="twitter:image:alt" content={zh ? 'WinBook 文档站' : 'WinBook documentation'} />
+    </Fragment>
+  );
+})()}
+
 {/* Inlined so the pane mode and reader settings apply before first paint. */}
 <script is:inline>
   (() => {
