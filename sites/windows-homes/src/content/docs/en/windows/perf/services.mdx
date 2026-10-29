@@ -1,0 +1,110 @@
+---
+title: "Services: what is safe to disable (and what is not)"
+description: "Why most service-tuning lists are wrong, how to read dependencies, and the small set of services that are genuinely optional."
+pageType: method
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['服务 能不能关', 'services 优化', '禁用服务', '服务 依赖']
+sources:
+  - label: Microsoft Learn — Services
+    url: https://learn.microsoft.com/en-us/windows/win32/services/services
+  - label: Microsoft Learn — Get-Service
+    url: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-service
+  - label: Microsoft Learn — Windows Performance Toolkit
+    url: https://learn.microsoft.com/en-us/windows-hardware/test/wpt/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Disabling services is the most over-recommended and least effective performance tweak on modern Windows. A service that is idle costs almost nothing; a service that is disabled can break a feature weeks later with no obvious link.
+
+The honest position:
+
+- **A handful** of services are genuinely optional for most people.
+- **Most** "optimisation" lists disable services that other components call on demand.
+- **Startup time** is dominated by startup apps and disk, not by idle services.
+
+## Read the dependency tree first
+
+```powershell
+# what depends on what (both directions)
+Get-Service | Where-Object Name -eq 'WSearch' | Select-Object Name,Status,StartType
+Get-Service -Name 'WSearch' -DependentServices
+Get-Service -Name 'WSearch' -RequiredServices
+```
+
+A service you disable may be **required** by one you keep — Windows will refuse to start the dependent one, often silently at the next boot.
+
+## The genuinely optional set
+
+| Service | What it does | Disabling costs |
+|---|---|---|
+| `WSearch` (Windows Search) | index for Start/Explorer/Outlook | search becomes instant-only over file names |
+| `SysMain` (Superfetch) | prefetch for HDDs | small HDD slowdown; SSDs barely care |
+| `RemoteRegistry` | remote registry access | remote admin tools stop working |
+| `Fax` | fax | nothing |
+| `RetailDemo` | store demo mode | nothing |
+| `WMPNetworkSvc` | media sharing | DLNA stops |
+
+Everything else you read in a "debloat" list — `DiagTrack`, `dmwappushservice`, `WaaSMedicSvc`, `wuauserv` — is either protected, re-enabled by Windows, or load-bearing for updates and diagnostics.
+
+<Aside type="danger" title="DiagTrack is protected for a reason">
+Disabling `DiagTrack` (Connected User Experiences and Telemetry) is widely recommended and increasingly re-enabled by servicing. If you disable it and then troubleshoot a crash, you have removed the data that would have explained it.
+</Aside>
+
+## What actually helps boot and responsiveness
+
+| Change | Real effect |
+|---|---|
+| Fewer startup apps | large |
+| Faster storage | large |
+| Less memory pressure | large |
+| Disabling idle services | small to none |
+| Registry "tweaks" | none to negative |
+
+```powershell
+# services that were slow to start (event 103 names them)
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Diagnostics-Performance/Operational'; Id=103} -MaxEvents 20 |
+  Select-Object TimeCreated,Message | Format-List
+```
+
+That query gives you the **specific** services that delayed a boot. It is a much better starting point than a blog list.
+
+## If you must change something
+
+1. Note the **current StartType** (`Get-Service | Select Name,StartType`).
+2. Set to **Manual**, not Disabled — the service can still start on demand.
+3. Reboot twice (some effects only appear on the second boot).
+4. If anything breaks, set it back.
+
+```powershell
+# reversible example
+$s = Get-Service WSearch
+$s.StartType                      # record this
+Set-Service WSearch -StartupType Manual
+```
+
+## Related
+
+- [Where the boot minute goes](/en/windows/perf/boot-time/)
+- [Scheduled tasks and wake timers](/en/windows/perf/scheduled-tasks/)
+- [Sleep, hibernate and Fast Startup](/en/windows/perf/sleep-hibernate-faststartup/)
+
+## Lab boundary
+
+E1. Service semantics and dependency behaviour are Microsoft-documented. No services were changed on the lab VMs for this page.
+
+<PageSources />

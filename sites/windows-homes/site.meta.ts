@@ -582,6 +582,63 @@ const meta = {
           ],
         },
         {
+          label: 'Files & Explorer',
+          translations: zh('文件与资源管理器'),
+          items: [
+            { label: 'File Explorer', translations: zh('资源管理器'), slug: 'windows/files/explorer' },
+            {
+              label: 'Storage Sense and cleanup',
+              translations: zh('存储感知与清理'),
+              slug: 'windows/files/storage-sense',
+            },
+            {
+              label: 'OneDrive On-Demand',
+              translations: zh('OneDrive 按需文件'),
+              slug: 'windows/files/onedrive-files-on-demand',
+            },
+            {
+              label: 'Symlinks and long paths',
+              translations: zh('符号链接与长路径'),
+              slug: 'windows/files/symlinks-long-paths',
+            },
+          ],
+        },
+        {
+          label: 'Performance',
+          translations: zh('性能与启动'),
+          items: [
+            { label: 'Boot time', translations: zh('开机时间'), slug: 'windows/perf/boot-time' },
+            {
+              label: 'Task Manager numbers',
+              translations: zh('任务管理器数字'),
+              slug: 'windows/perf/task-manager-numbers',
+            },
+            {
+              label: 'Scheduled tasks',
+              translations: zh('计划任务'),
+              slug: 'windows/perf/scheduled-tasks',
+            },
+            { label: 'Services', translations: zh('服务'), slug: 'windows/perf/services' },
+            {
+              label: 'Sleep and Fast Startup',
+              translations: zh('睡眠与快速启动'),
+              slug: 'windows/perf/sleep-hibernate-faststartup',
+            },
+          ],
+        },
+        {
+          label: 'Updates',
+          translations: zh('更新与版本'),
+          items: [
+            {
+              label: 'In-place upgrade repair',
+              translations: zh('就地升级修复'),
+              slug: 'windows/update/inplace-upgrade',
+            },
+            { label: 'Insider Programme', translations: zh('预览体验计划'), slug: 'windows/update/insider' },
+          ],
+        },
+        {
           label: 'Security',
           translations: zh('安全'),
           items: [

@@ -1,0 +1,113 @@
+---
+title: "存储感知与磁盘清理：哪些能删、哪些删了会疼"
+description: "哪些清理项只是腾空间、哪些有代价，WinSxS 清理怎么做，以及现代硬盘到底被什么占满。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['存储感知', '磁盘清理 能删什么', 'winsxs 清理', 'c盘 满了']
+sources:
+  - label: Microsoft Learn — 清理 WinSxS 文件夹
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder
+  - label: Microsoft Learn — Windows 安装程序命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/manufacture/desktop/windows-setup-command-line-options
+  - label: Microsoft Learn — Powercfg 命令行选项
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/device-experiences/powercfg-command-line-options
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+三套机制、三种风险：
+
+| 工具 | 腾出 | 风险 |
+|---|---|---|
+| **存储感知** | 临时文件、回收站、旧下载 | 低，可自动运行 |
+| **磁盘清理（`cleanmgr`）** | 更新残留、旧安装、缩略图 | 低，但部分项目单向 |
+| **WinSxS 清理（`/StartComponentCleanup`）** | 被取代的组件版本 | 中——之后无法回滚 |
+
+最大的空间往往**不在**这些工具里：是 40GB 的游戏、20GB 的 OneDrive 缓存，或休眠文件。
+
+## 先看清真实情况
+
+```powershell
+Get-Volume | Select-Object DriveLetter,FileSystemLabel,@{n='SizeGB';e={[math]::Round($_.Size/1GB,1)}},@{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB,1)}}
+Get-ChildItem $env:USERPROFILE -Directory -Force -ErrorAction SilentlyContinue |
+  ForEach-Object {
+    $s = (Get-ChildItem $_.FullName -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+    [pscustomobject]@{ Folder = $_.Name; GB = [math]::Round($s/1GB,2) }
+  } | Sort-Object GB -Descending | Select-Object -First 10
+```
+
+先找到真正的占用者，再动系统文件。
+
+## 各项到底是什么
+
+| 项目 | 安全？ | 说明 |
+|---|---|---|
+| 临时文件 | 是 | 应用会重建 |
+| 回收站 | 是 | 它本来就是垃圾桶 |
+| 下载 | **先确认** | 存储感知可自动清空它 |
+| 缩略图 | 是 | 按需重建 |
+| 传递优化文件 | 是 | 更新缓存 |
+| Windows 更新清理 | 是 | 移除旧更新包 |
+| 以前的 Windows 安装 | **单向** | 之后无法回滚 |
+| WinSxS 被取代组件 | **单向** | 见下 |
+| 休眠文件 | 可配置 | 关闭会禁用休眠/快速启动 |
+| 页面文件 | **不要动** | 由系统管理 |
+
+## WinSxS：最被误解的文件夹
+
+`C:\Windows\WinSxS` 不是 Windows 的备份副本，而是组件存储。它包含指向在用文件的**硬链接**，所以显示的体积远大于实际占用。
+
+用受支持的命令清理：
+
+```powershell
+Dism.exe /Online /Cleanup-Image /AnalyzeComponentStore
+Dism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase
+```
+
+- `AnalyzeComponentStore` 告诉你值不值得清。
+- `/ResetBase` 会移除**卸载已装更新**的能力。可能需要回滚补丁的机器不要用。
+
+<Aside type="caution" title="不要手动删 WinSxS">
+取得所有权后删除那里的文件会破坏服务与后续更新。除了修复安装，没有受支持的回头路。
+</Aside>
+
+## 休眠与快速启动
+
+`hiberfil.sys` 通常是内存的 40–100%。删掉它同时会移除**快速启动**与休眠：
+
+```powershell
+powercfg /hibernate off   # 删除 hiberfil.sys，禁用快速启动与休眠
+powercfg /hibernate on    # 恢复
+```
+
+从不休眠、SSD 又小的台式机，关掉它是合理的 8–32GB。笔记本要想想——见[睡眠、休眠与快速启动](/zh/windows/perf/sleep-hibernate-faststartup/)。
+
+## 把低风险部分自动化
+
+**设置 → 系统 → 存储 → 存储感知**：开启，把"下载"清理设为"从不"（如果你用这个文件夹），让它每周跑一次。
+
+## 相关
+
+- [OneDrive 按需文件](/zh/windows/files/onedrive-files-on-demand/)
+- [Windows 11 资源管理器](/zh/windows/files/explorer/)
+- [睡眠、休眠与快速启动](/zh/windows/perf/sleep-hibernate-faststartup/)
+
+## 实验室边界
+
+E1。清理命令有微软文档依据；本文没有在实验室虚拟机上执行清理，因此不声称任何释放空间数字。
+
+<PageSources />

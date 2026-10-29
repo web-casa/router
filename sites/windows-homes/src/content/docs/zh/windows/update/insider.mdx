@@ -1,0 +1,103 @@
+---
+title: "预览体验计划：每个通道的真实代价"
+description: "Dev、Beta 与 Canary 的稳定性不同，退出的难度也不同。把工作机加进去之前该知道什么。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['预览体验计划', 'insider', 'dev channel', 'beta channel']
+sources:
+  - label: Microsoft Learn — Windows 预览体验计划
+    url: https://learn.microsoft.com/zh-cn/windows-insider/
+  - label: Microsoft Learn — 使用 Windows Update for Business 管理更新
+    url: https://learn.microsoft.com/zh-cn/windows/deployment/update/waas-manage-updates-wufb
+  - label: Microsoft Learn — Windows 11 新增功能
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+预览版是看到未来最便宜的方式，也是弄丢一个下午最可靠的方式。通道之间的差别在**构建节奏**与**退出难度**：
+
+| 通道 | 节奏 | 稳定性 | 退出 |
+|---|---|---|---|
+| **Canary** | 最快、最新平台代码 | 最低 | 重装 |
+| **Dev** | 快、功能不完整 | 低 | 重装 |
+| **Beta** | 较慢、功能基本完整 | 中 | 有匹配的正式版时可以 |
+| **Release Preview** | 接近正式、含可选预览 | 最高 | 通常关掉即可 |
+
+关键在最后一列。从 Canary 或 Dev 退出来而**不重装**，一般做不到：你的版本号已经领先公开发布版，而 Windows 不做降级。
+
+## "代价"具体是什么
+
+- **工作机**：预览版可能弄坏 VPN 客户端、打印机驱动或反作弊组件。你会在最糟的时机发现。
+- **数据**：预览周期里的 bug 可能损坏配置文件。备份不是可选项。
+- **支持**：厂商不支持预览版，你的 IT 部门也不支持。
+- **时间**：每周都会有新构建要重启。
+
+## 加入之前
+
+```powershell
+Get-ComputerInfo | Select-Object WindowsProductName,OsBuildNumber,WindowsVersion
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\WindowsSelfHost\Applicability' -ErrorAction SilentlyContinue |
+  Select-Object BranchName,Ring,IsBuildFlightingEnabled
+```
+
+做完整镜像，不只是文件备份。没有镜像，就别把依赖的机器加进 Dev 或 Canary。
+
+## 预览版真正有用的地方
+
+- **测试自己的软件**对下一版本行为的兼容性。
+- **验证某个驱动或固件修复**在发布前是否有效。
+- **观察新功能**——这也是本站保留一台虚拟机的原因。
+
+正确形态是**虚拟机**而不是日常机：每次 flight 前打快照，坏了回滚，永远不要在里面放个人数据。
+
+<Aside type="caution" title="Release Preview 不等于稳定版">
+Release Preview 既提供接近最终的构建，也提供累积更新的可选预览。它是最安全的预览通道，但不是稳定通道。机器不能被惊喜，就留在正式发布。
+</Aside>
+
+## 如果你不小心加了进去
+
+1. **设置 → Windows 更新 → 预览体验计划**，关闭"接收预览版本"。
+2. 如果当前构建**新于**公开发布版，关掉不会降级：你要等正式版追上，或者重装。
+3. 检查是否被策略管着：`AllowBuildPreview` 之类的策略会把通道重新打开。
+
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction SilentlyContinue |
+  Select-Object AllowBuildPreview,BranchReadinessLevel,DeferFeatureUpdates
+```
+
+## 多数人真正想要的替代方案
+
+如果目标只是"晚点拿到功能，而不是早点"，正确的杠杆是**推迟/钉住版本**，不是预览计划：
+
+- 暂停更新几周，
+- 钉住目标版本，
+- 对不能变的机器用 Windows 11 LTSC。
+
+这是稳定通道上的策略设置，不是预览通道。
+
+## 相关
+
+- [就地升级修复](/zh/windows/update/inplace-upgrade/)
+- [LTSC：是什么、不是什么](/zh/windows/start/ltsc/)
+- [全新安装](/zh/windows/install/clean/)
+
+## 实验室边界
+
+E1。通道行为有微软文档依据；构建号每周变化，因此本文刻意不引用具体构建号。实验室的 26H2 虚拟机跑的是公开发布版，不是预览版。
+
+<PageSources />

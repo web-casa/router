@@ -1,0 +1,105 @@
+---
+title: "Windows 11 资源管理器：标签页、右键菜单与真正变了的东西"
+description: "新版资源管理器哪里不同、旧右键菜单去哪了，以及那些会改变行为（而不只是外观）的设置。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['资源管理器 使用', 'file explorer 标签页', '右键菜单 旧版', 'win11 资源管理器']
+sources:
+  - label: Microsoft Learn — Windows Shell
+    url: https://learn.microsoft.com/zh-cn/windows/win32/shell/
+  - label: Microsoft Learn — Shell 文件与文件夹概述
+    url: https://learn.microsoft.com/zh-cn/windows/win32/shell/fa-intro
+  - label: Microsoft Learn — Windows 11 新增功能
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+Windows 11 的资源管理器真正变了三件事，其余大多是外观：
+
+1. **标签页**——一个窗口开多个文件夹，像浏览器。
+2. **新的右键菜单**——条目更少、带图标，完整菜单在「显示更多选项」（`Shift + F10`）里。
+3. **命令栏**——新建/剪切/复制/重命名/共享/删除移到了顶部。
+
+其他抱怨（圆角、"图库"、主页）都是呈现层。行为层面的变化就是上面三条。
+
+## 旧的右键菜单去哪了
+
+完整菜单还在。三种进入方式：
+
+- 新菜单底部的**显示更多选项**；
+- 选中后按 **`Shift + F10`**（或菜单键）；
+- 多数版本里 **`Shift` + 右键**。
+
+如果某个 shell 扩展只出现在旧菜单里，它不是坏了——是还没适配新的扩展模型。那是厂商的事，不是 Windows 设置。
+
+## 标签页能做什么、不能做什么
+
+| 能做 | 不能做 |
+|---|---|
+| `Ctrl + T` 新标签打开文件夹 | 标签跨窗口共享 |
+| 复制标签 | 重启后恢复标签 |
+| 把标签拖成独立窗口 | 按显示器分别记忆标签 |
+
+标签在窗口打开期间有效。重启或资源管理器崩溃后是否恢复，取决于 **查看 → 选项 → 常规 → 登录时恢复以前的文件夹窗口** 这一项。
+
+## 会改变行为的设置
+
+| 设置 | 位置 | 作用 |
+|---|---|---|
+| 显示文件扩展名 | 查看 → 显示 | 最有用的一项改动 |
+| 显示隐藏项目 | 查看 → 显示 | 需要访问 `AppData`、`.git` |
+| 登录时恢复窗口 | 选项 → 查看 | 标签/窗口能回来 |
+| 打开资源管理器时定位到 | 选项 → 常规 | 此电脑 / 主页 / 指定文件夹 |
+| 紧凑模式 | 查看 | 更多行、更少留白 |
+| 清除历史记录 | 选项 → 隐私 | 清掉快速访问条目 |
+
+```powershell
+Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' |
+  Select-Object HideFileExt,Hidden,LaunchTo
+```
+
+`HideFileExt = 1` 表示扩展名被隐藏——这就是 `.pdf.exe` 看起来像 PDF 的原因。
+
+## 主页与快速访问
+
+主页把**快速访问**（固定 + 最近）、**最近**和**共享**混在一起。方便，同时在共享屏幕上也是信息泄露：点都不用点，最近开过的文件名就在那。
+
+机器常被别人看到，就在 **选项 → 隐私** 里关掉最近文件。
+
+<Aside type="tip" title="固定文件夹，而不是固定文件">
+固定文件夹在多数配置文件变更后仍然有效；固定的最近文件一旦被移动就失效。每天要开的东西，固定文件夹再往里走。
+</Aside>
+
+## 仍然会踩的坑
+
+- **长路径**——层级太深会超过 260 字符，见[符号链接与长路径](/zh/windows/files/symlinks-long-paths/)。
+- **网络位置**——部分标签页与预览功能在 SMB 共享上行为不同。
+- **云端文件**——OneDrive 占位文件带状态图标，本体可能不在本地，见[OneDrive 按需文件](/zh/windows/files/onedrive-files-on-demand/)。
+- **第三方 shell 扩展**——多数只在旧菜单里出现。
+
+## 相关
+
+- [存储感知与磁盘清理](/zh/windows/files/storage-sense/)
+- [OneDrive 按需文件](/zh/windows/files/onedrive-files-on-demand/)
+- [符号链接、目录联接与长路径](/zh/windows/files/symlinks-long-paths/)
+
+## 实验室边界
+
+E1。资源管理器行为有微软文档依据，并在本站 Windows 11 26H2 桌面虚拟机中目视核对，但本文未做逐项设置测量。
+
+<PageSources />

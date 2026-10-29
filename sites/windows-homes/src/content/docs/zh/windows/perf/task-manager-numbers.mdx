@@ -1,0 +1,108 @@
+---
+title: "任务管理器里四个被误读的数字"
+description: "提交大小与内存的区别、GPU 引擎的含义、「磁盘 100%」到底是什么，以及为什么总数永远加不起来。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['任务管理器 内存', '提交大小', '磁盘 100%', 'gpu 引擎']
+sources:
+  - label: Microsoft Learn — Windows 性能工具包
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/test/wpt/
+  - label: Microsoft Learn — 性能计数器
+    url: https://learn.microsoft.com/zh-cn/windows/win32/perfctrs/performance-counters-portal
+  - label: Microsoft Learn — 系统电源状态
+    url: https://learn.microsoft.com/zh-cn/windows/win32/power/system-power-states
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+任务管理器是**概览工具**，不是测量工具。四个数字造成最多困惑：
+
+1. **内存 vs 提交大小**——两个问题，两个答案。
+2. **GPU %**——跨引擎的平均值，而那几类引擎根本不可比。
+3. **磁盘 100%**——活动时间，不是吞吐；队列慢也显示"满"。
+4. **CPU %**——利用率，不是速度；降频到 800MHz 的 30% 依然很慢。
+
+## 内存不是一个数字
+
+| 列 | 含义 |
+|---|---|
+| **使用中（已压缩）** | 物理内存中的工作集，加上压缩存储 |
+| **可用** | 待机 + 空闲——系统能分配出去的量 |
+| **已提交** | 由内存**或**页面文件支撑的总量 |
+| **已缓存** | 待机列表，可回收 |
+
+16GB 机器"内存 90%"完全可能健康：Windows 会用缓存填满内存，需要时回收。"只用 50%"但频繁换页的机器则相反。
+
+```powershell
+Get-Counter '\Memory\Available MBytes','\Memory\Committed Bytes','\Memory\Pages/sec' -MaxSamples 5
+```
+
+看 **Pages/sec** 与硬缺页，不要看百分比。
+
+## GPU % 是不可比引擎的平均
+
+Windows 按引擎暴露利用率：3D、Copy、Video Decode、Video Encode、Compute。任务管理器那个数字视视图而定可能是平均值，也可能是最忙的引擎。
+
+- 播放视频时"视频解码 100%"正常且便宜。
+- "3D 30%"却卡顿，说明瓶颈在别处。
+- "Copy"引擎饱和是合成路径的指纹——见[WDDM、HAGS 与 MPO](/zh/hardware/gpu/wddm-hags-mpo/)。
+
+```powershell
+Get-Counter '\GPU Engine(*)\Utilization Percentage' -MaxSamples 2
+```
+
+## 「磁盘 100%」不代表吞吐满
+
+磁盘列是**活动时间**：采样窗口内有未完成请求的时间占比。5400 转硬盘排队做小随机读时，会一直显示 100%，而吞吐只有 2MB/s。
+
+该看的：
+
+- **响应时间**（`Avg. Disk sec/Transfer`）——SSD 上超过约 25ms 就是问题；
+- **队列长度**；
+- 是哪个**进程**在做。
+
+```powershell
+Get-Counter '\PhysicalDisk(*)\Avg. Disk sec/Transfer','\PhysicalDisk(*)\Current Disk Queue Length' -MaxSamples 5
+```
+
+另外：Windows 更新、Defender 扫描、索引都会合理地占满磁盘几分钟。那不是故障。
+
+## CPU % 隐藏了频率
+
+CPU 利用率 25%、同时被降到 800MHz 的机器，比满频 100% 的同一颗 CPU 更慢。
+
+```powershell
+Get-Counter '\Processor Information(_Total)\% Processor Performance','\Processor Information(_Total)\% of Maximum Frequency'
+```
+
+`% Processor Performance` 超过 100% 表示正在加速；负载下低于 100% 表示降频。
+
+<Aside type="tip" title="下一个问题用资源监视器">
+任务管理器回答"有没有东西在忙"；资源监视器回答"哪个文件、哪个进程、哪个句柄"——而且系统自带。
+</Aside>
+
+## 相关
+
+- [开机那一分钟去哪了](/zh/windows/perf/boot-time/)
+- [笔记本降频](/zh/hardware/laptop/throttling/)
+- [硬件测量纪律](/zh/hardware/diag/measurement-method/)
+
+## 实验室边界
+
+E1。计数器语义有微软文档依据。本文没有在实验室虚拟机上采集计数器数据。
+
+<PageSources />
