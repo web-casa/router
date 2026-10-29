@@ -1,0 +1,114 @@
+---
+/**
+ * "All docs": every sidebar group as a card, by area, with a filter box. Built from the same
+ * sidebar the NavigationView uses, so it never drifts from the navigation.
+ */
+import Glyph from './shell/Glyph.astro';
+import Icon from './shell/Icon.astro';
+import { AREAS, groupIcon } from '../lib/shell';
+
+type Entry = { type: 'link' | 'group'; label: string; href?: string; entries?: Entry[] };
+
+const { sidebar, locale = 'en' } = Astro.locals.starlightRoute;
+const zh = locale === 'zh';
+const base = `/${locale}`;
+const links = (e: Entry): Entry[] => (e.type === 'link' ? [e] : (e.entries ?? []).flatMap(links));
+const top = (sidebar as Entry[]).filter((e) => e.type === 'group');
+
+// Match each top-level group to its area by the area's index page, else by its first link.
+const areaOf = (g: Entry) =>
+  AREAS.find((a) => links(g).some((l) => l.href === `${base}/${a.key}/`)) ??
+  AREAS.find((a) => links(g)[0]?.href?.startsWith(`${base}/${a.key}/`));
+
+const rank = (key?: string) => {
+  const i = AREAS.findIndex((a) => a.key === key);
+  return i < 0 ? AREAS.length : i;
+};
+const sections = top.map((g) => {
+  const area = areaOf(g);
+  const subgroups = (g.entries ?? []).filter((e) => e.type === 'group');
+  const loose = (g.entries ?? []).filter((e) => e.type === 'link');
+  const cards = [...(loose.length ? [{ type: 'group' as const, label: g.label, entries: loose }] : []), ...subgroups];
+  return { id: area?.key ?? g.label, label: area ? (zh ? area.zh : area.en) : g.label, glyph: area?.glyph ?? 'docs', count: new Set(links(g).map((l) => l.href)).size, cards };
+}).sort((a, b) => rank(a.id) - rank(b.id));
+const t = zh
+  ? { filter: '筛选页面', pages: (n: number) => `${n} 页`, none: '没有匹配的页面。' }
+  : { filter: 'Filter pages', pages: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`, none: 'No pages match.' };
+---
+
+<div class="wh-all not-content">
+  <div class="wh-all-areas">
+    {
+      sections.map((s) => (
+        <a class="wh-tile" href={`#${s.id}`}>
+          <Glyph name={s.glyph as never} />
+          <b>{s.label}</b>
+          <small>{t.pages(s.count)}</small>
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="wh-asb wh-all-filter">
+    <label>
+      <Icon name="find" class="lens" />
+      <span class="sr-only">{t.filter}</span>
+      <input type="search" placeholder={t.filter} autocomplete="off" spellcheck="false" />
+    </label>
+  </div>
+  <p class="wh-all-none" hidden>{t.none}</p>
+
+  {
+    sections.map((s) => (
+      <section class="wh-all-sec" id={s.id}>
+        <h2 class="wh-h2">
+          <Glyph name={s.glyph as never} />
+          {s.label}
+          <small>{t.pages(s.count)}</small>
+        </h2>
+        <div class="wh-all-grid">
+          {s.cards.map((c) => (
+            <div class="wh-all-card">
+              <h3>
+                <Icon name={groupIcon(c.label)} />
+                {c.label}
+              </h3>
+              <ul>
+                {links(c).map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('.wh-all')!;
+  const input = box.querySelector<HTMLInputElement>('.wh-all-filter input')!;
+  const none = box.querySelector<HTMLElement>('.wh-all-none')!;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let any = false;
+    box.querySelectorAll<HTMLElement>('.wh-all-card').forEach((card) => {
+      const head = card.querySelector('h3')!.textContent!.toLowerCase().includes(q);
+      let shown = 0;
+      card.querySelectorAll<HTMLElement>('li').forEach((li) => {
+        const hit = !q || head || li.textContent!.toLowerCase().includes(q);
+        li.hidden = !hit;
+        if (hit) shown++;
+      });
+      card.hidden = shown === 0;
+      any ||= shown > 0;
+    });
+    box.querySelectorAll<HTMLElement>('.wh-all-sec').forEach((sec) => {
+      sec.hidden = !sec.querySelector('.wh-all-card:not([hidden])');
+    });
+    none.hidden = any;
+  });
+</script>

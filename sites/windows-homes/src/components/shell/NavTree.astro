@@ -1,0 +1,60 @@
+---
+import SidebarRestorePoint from '@astrojs/starlight/components/SidebarRestorePoint.astro';
+import Icon from './Icon.astro';
+import { groupIcon } from '../../lib/shell';
+
+type Entry = {
+  type: 'link' | 'group';
+  label: string;
+  href?: string;
+  isCurrent?: boolean;
+  attrs?: Record<string, unknown>;
+  entries?: Entry[];
+};
+
+interface Props {
+  entries: Entry[];
+  depth?: number;
+}
+
+const { entries, depth = 0 } = Astro.props;
+const hasCurrent = (entry: Entry): boolean =>
+  entry.type === 'link' ? Boolean(entry.isCurrent) : (entry.entries ?? []).some(hasCurrent);
+---
+
+{
+  entries.map((entry) =>
+    entry.type === 'link' ? (
+      <li>
+        <a
+          class:list={['wh-ni', depth > 0 && `l${Math.min(depth, 2)}`]}
+          href={entry.href}
+          aria-current={entry.isCurrent ? 'page' : undefined}
+        >
+          <span class="lbl">{entry.label}</span>
+        </a>
+      </li>
+    ) : depth === 0 ? (
+      <li class="wh-grp">
+        <details open={hasCurrent(entry)}>
+          <summary class="wh-ni" title={entry.label}>
+            <Icon name={groupIcon(entry.label)} />
+            <span class="lbl">{entry.label}</span>
+            <Icon name="down" class="chev" />
+          </summary>
+          <SidebarRestorePoint />
+          <ul class="wh-sub">
+            <Astro.self entries={entry.entries ?? []} depth={depth + 1} />
+          </ul>
+        </details>
+      </li>
+    ) : (
+      <li class="wh-subcap">
+        <span>{entry.label}</span>
+        <ul>
+          <Astro.self entries={entry.entries ?? []} depth={depth + 1} />
+        </ul>
+      </li>
+    ),
+  )
+}

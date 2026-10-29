@@ -1,0 +1,302 @@
+---
+/**
+ * The Settings page, laid out like Windows Settings: SettingsCards with a ComboBox, swatches or a
+ * ToggleSwitch on the right. Values live in localStorage (`wh-prefs`, `starlight-theme`, `wh-pane`)
+ * and Head.astro applies them before first paint on every page.
+ */
+import Glyph from './shell/Glyph.astro';
+import Icon from './shell/Icon.astro';
+import { REPO } from '../lib/page';
+
+const zh = Astro.locals.starlightRoute.locale === 'zh';
+const built = new Date().toISOString().slice(0, 10);
+const t = zh
+  ? {
+      look: '外观',
+      theme: '主题',
+      themeD: '浅色、深色，或跟随系统设置',
+      system: '跟随系统',
+      light: '浅色',
+      dark: '深色',
+      accent: '强调色',
+      accentD: '链接、选中指示条和主要按钮的颜色',
+      accents: { blue: '蓝色', purple: '紫色', teal: '青色', graphite: '石墨' },
+      size: '文字大小',
+      sizeD: '只影响正文，不影响导航',
+      reading: '阅读',
+      wide: '更宽的正文栏',
+      wideD: '适合宽屏和长表格',
+      toc: '显示“本页内容”',
+      tocD: '宽屏右侧的目录、阅读进度和步骤进度',
+      pane: '导航窗格',
+      paneD: '宽屏下展开显示，或收起为图标栏',
+      expanded: '展开',
+      compact: '收起',
+      access: '辅助功能',
+      motion: '动画效果',
+      motionD: '页面进入、导航指示条和展开动画。系统开启“减少动画”时始终关闭。',
+      data: '本地数据',
+      clear: '清除阅读记录',
+      clearD: '步骤勾选和“是否有帮助”的选择，只保存在这个浏览器',
+      clearB: '清除',
+      cleared: '已清除',
+      about: '关于',
+      aboutD: '非官方 Windows 文档，与 Microsoft 无关',
+      source: '源代码',
+      built: '构建日期',
+      on: '开',
+      off: '关',
+    }
+  : {
+      look: 'Appearance',
+      theme: 'Theme',
+      themeD: 'Light, dark, or follow your system setting',
+      system: 'Use system setting',
+      light: 'Light',
+      dark: 'Dark',
+      accent: 'Accent colour',
+      accentD: 'Links, the selection indicator and primary buttons',
+      accents: { blue: 'Blue', purple: 'Purple', teal: 'Teal', graphite: 'Graphite' },
+      size: 'Text size',
+      sizeD: 'Affects the article text, not the navigation',
+      reading: 'Reading',
+      wide: 'Wider reading column',
+      wideD: 'For wide screens and long tables',
+      toc: 'Show “On this page”',
+      tocD: 'The contents, reading meter and step progress on wide screens',
+      pane: 'Navigation pane',
+      paneD: 'Expanded on wide screens, or collapsed to icons',
+      expanded: 'Expanded',
+      compact: 'Compact',
+      access: 'Accessibility',
+      motion: 'Animation effects',
+      motionD: 'Page entrance, the selection indicator and expanders. Always off when your system asks for reduced motion.',
+      data: 'Data on this device',
+      clear: 'Clear reading history',
+      clearD: 'Step ticks and “Was this helpful?” answers saved in this browser',
+      clearB: 'Clear',
+      cleared: 'Cleared',
+      about: 'About',
+      aboutD: 'Unofficial Windows documentation, not affiliated with Microsoft',
+      source: 'Source code',
+      built: 'Built',
+      on: 'On',
+      off: 'Off',
+    };
+const accents = ['blue', 'purple', 'teal', 'graphite'] as const;
+const sizes = [14, 15, 16, 17, 18];
+---
+
+<div class="wh-set not-content" data-on={t.on} data-off={t.off} data-cleared={t.cleared}>
+  <h2 class="wh-h2">{t.look}</h2>
+  <div class="wh-cards">
+    <div class="wh-card set">
+      <Icon name="sun" />
+      <span><b>{t.theme}</b><small>{t.themeD}</small></span>
+      <span class="tr">
+        <select class="wh-combo" data-pref="theme" aria-label={t.theme}>
+          <option value="system">{t.system}</option>
+          <option value="light">{t.light}</option>
+          <option value="dark">{t.dark}</option>
+        </select>
+      </span>
+    </div>
+    <div class="wh-card set">
+      <Icon name="sliders" />
+      <span><b>{t.accent}</b><small>{t.accentD}</small></span>
+      <span class="tr wh-swatches" role="radiogroup" aria-label={t.accent}>
+        {
+          accents.map((a) => (
+            <button type="button" role="radio" class="wh-sw" data-accent-v={a} aria-label={t.accents[a]} title={t.accents[a]} aria-checked="false" />
+          ))
+        }
+      </span>
+    </div>
+    <div class="wh-card set">
+      <Icon name="md" />
+      <span><b>{t.size}</b><small>{t.sizeD}</small></span>
+      <span class="tr">
+        <select class="wh-combo" data-pref="fs" aria-label={t.size}>
+          {sizes.map((s) => <option value={s}>{s}px</option>)}
+        </select>
+      </span>
+    </div>
+  </div>
+
+  <h2 class="wh-h2">{t.reading}</h2>
+  <div class="wh-cards">
+    <div class="wh-card set">
+      <Icon name="layers" />
+      <span><b>{t.wide}</b><small>{t.wideD}</small></span>
+      <span class="tr">
+        <label class="wh-toggle"><span class="st"></span><input type="checkbox" role="switch" data-pref="wide" aria-label={t.wide} /></label>
+      </span>
+    </div>
+    <div class="wh-card set">
+      <Icon name="library" />
+      <span><b>{t.toc}</b><small>{t.tocD}</small></span>
+      <span class="tr">
+        <label class="wh-toggle"><span class="st"></span><input type="checkbox" role="switch" data-pref="toc" aria-label={t.toc} /></label>
+      </span>
+    </div>
+    <div class="wh-card set">
+      <Icon name="ham" />
+      <span><b>{t.pane}</b><small>{t.paneD}</small></span>
+      <span class="tr">
+        <select class="wh-combo" data-pref="pane" aria-label={t.pane}>
+          <option value="exp">{t.expanded}</option>
+          <option value="cmp">{t.compact}</option>
+        </select>
+      </span>
+    </div>
+  </div>
+
+  <h2 class="wh-h2">{t.access}</h2>
+  <div class="wh-cards">
+    <div class="wh-card set">
+      <Icon name="pulse" />
+      <span><b>{t.motion}</b><small>{t.motionD}</small></span>
+      <span class="tr">
+        <label class="wh-toggle"><span class="st"></span><input type="checkbox" role="switch" data-pref="motion" aria-label={t.motion} /></label>
+      </span>
+    </div>
+  </div>
+
+  <h2 class="wh-h2">{t.data}</h2>
+  <div class="wh-cards">
+    <div class="wh-card set">
+      <Icon name="history" />
+      <span><b>{t.clear}</b><small>{t.clearD}</small></span>
+      <span class="tr"><button type="button" class="wh-btn" data-clear>{t.clearB}</button></span>
+    </div>
+  </div>
+
+  <h2 class="wh-h2">{t.about}</h2>
+  <div class="wh-cards">
+    <div class="wh-card set">
+      <Glyph name="logo" class="cic" />
+      <span><b>Windows.Homes</b><small>{t.aboutD}</small></span>
+      <span class="tr wh-about">
+        <a class="wh-btn sub" href={REPO} rel="noopener noreferrer"><Icon name="code" />{t.source}</a>
+        <a class="wh-btn sub" href="/llms.txt"><Icon name="md" />llms.txt</a>
+        <span class="built">{t.built} {built}</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const box = document.querySelector<HTMLElement>('.wh-set')!;
+  type Prefs = { accent?: string; fs?: number; wide?: boolean; toc?: boolean; motion?: boolean };
+  const read = (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  const write = (k: string, v: string | null) => {
+    try {
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch {
+      /* storage blocked: the change lasts for this page */
+    }
+  };
+  let prefs: Prefs = {};
+  try {
+    prefs = JSON.parse(read('wh-prefs') || '{}') || {};
+  } catch {
+    prefs = {};
+  }
+  const save = () => write('wh-prefs', JSON.stringify(prefs));
+
+  const apply = () => {
+    if (prefs.accent && prefs.accent !== 'blue') root.dataset.accent = prefs.accent;
+    else delete root.dataset.accent;
+    if (prefs.wide) root.dataset.measure = 'wide';
+    else delete root.dataset.measure;
+    if (prefs.toc === false) root.dataset.toc = 'off';
+    else delete root.dataset.toc;
+    if (prefs.motion === false) root.dataset.motion = 'off';
+    else delete root.dataset.motion;
+    if (prefs.fs && prefs.fs !== 16) root.style.setProperty('--wh-fs', `${prefs.fs}px`);
+    else root.style.removeProperty('--wh-fs');
+  };
+
+  const sel = (name: string) => box.querySelector<HTMLSelectElement>(`select[data-pref="${name}"]`)!;
+  const sw = (name: string) => box.querySelector<HTMLInputElement>(`input[data-pref="${name}"]`)!;
+  const stateText = () =>
+    box.querySelectorAll<HTMLElement>('.wh-toggle').forEach((l) => {
+      l.querySelector('.st')!.textContent = l.querySelector('input')!.checked ? box.dataset.on! : box.dataset.off!;
+    });
+
+  // Current values into the controls.
+  sel('theme').value = read('starlight-theme') || 'system';
+  sel('fs').value = String(prefs.fs ?? 16);
+  sel('pane').value = read('wh-pane') === 'cmp' ? 'cmp' : 'exp';
+  sw('wide').checked = Boolean(prefs.wide);
+  sw('toc').checked = prefs.toc !== false;
+  sw('motion').checked = prefs.motion !== false;
+  const accent = prefs.accent ?? 'blue';
+  box.querySelectorAll<HTMLElement>('.wh-sw').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.accentV === accent)));
+  stateText();
+
+  box.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement | HTMLSelectElement;
+    const key = el.dataset.pref;
+    if (key === 'theme') {
+      const v = el.value;
+      write('starlight-theme', v === 'system' ? null : v);
+      root.dataset.theme =
+        v === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : v;
+      return;
+    }
+    if (key === 'pane') {
+      write('wh-pane', el.value);
+      if (matchMedia('(min-width: 75rem)').matches) root.dataset.pane = el.value;
+      return;
+    }
+    if (key === 'fs') prefs.fs = Number(el.value);
+    if (key === 'wide' || key === 'toc' || key === 'motion') prefs[key] = (el as HTMLInputElement).checked;
+    save();
+    apply();
+    stateText();
+  });
+
+  box.addEventListener('click', (e) => {
+    const swatch = (e.target as Element).closest<HTMLElement>('.wh-sw');
+    if (swatch) {
+      prefs.accent = swatch.dataset.accentV;
+      box.querySelectorAll('.wh-sw').forEach((b) => b.setAttribute('aria-checked', String(b === swatch)));
+      save();
+      apply();
+      return;
+    }
+    const clear = (e.target as Element).closest<HTMLButtonElement>('[data-clear]');
+    if (clear) {
+      try {
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('wh-steps:') || k.startsWith('wh-fb:'))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch {
+        /* nothing to clear */
+      }
+      clear.textContent = box.dataset.cleared!;
+      clear.disabled = true;
+    }
+  });
+
+  // Arrow keys move between swatches, as in a radio group.
+  box.querySelector('.wh-swatches')?.addEventListener('keydown', (e) => {
+    const k = (e as KeyboardEvent).key;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
+    const all = [...box.querySelectorAll<HTMLElement>('.wh-sw')];
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    const next = all[(i + (k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1) + all.length) % all.length];
+    next.focus();
+    next.click();
+    e.preventDefault();
+  });
+</script>

@@ -1,4 +1,5 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 
@@ -31,6 +32,9 @@ const extended = z.object({
   tier: z.enum(['A', 'B']).optional(),
   officialSupport: z.boolean().optional(),
   lastVerifiedAt: z.string().optional(),
+  // Where the page was tested (shown on the "Tested on" card) and the lab notes behind it.
+  testEnvironment: z.string().optional(),
+  testRecipe: z.string().optional(),
   aliases: z.array(z.string()).default([]),
   symptoms: z.array(z.string()).default([]),
   errorCodes: z.array(z.string()).default([]),

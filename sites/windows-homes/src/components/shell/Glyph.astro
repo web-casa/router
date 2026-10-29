@@ -1,0 +1,21 @@
+---
+import { glyphs, type GlyphName } from '../../lib/icons';
+
+interface Props {
+  name: GlyphName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+
+// Gradient ids repeat when a glyph is used twice on a page, and a hidden first copy would blank
+// the others, so each instance gets its own suffix.
+const locals = Astro.locals as App.Locals & { __whGlyph?: number };
+locals.__whGlyph = (locals.__whGlyph ?? 0) + 1;
+const suffix = `-${locals.__whGlyph}`;
+const body = glyphs[name].replace(/id="([^"]+)"/g, `id="$1${suffix}"`).replace(/url\(#([^)]+)\)/g, `url(#$1${suffix})`);
+const viewBox = name === 'logo' ? '0 0 24 24' : '0 0 32 32';
+const inner = body.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+---
+
+<svg class:list={['glyph', className]} viewBox={viewBox} aria-hidden="true" set:html={inner} />

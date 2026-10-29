@@ -1,0 +1,77 @@
+---
+title: "实验室：一个页面凭什么拿到证据徽章"
+description: "本站每个页面都标注证据等级。这里是 E1、E2、E3 的含义、由哪些机器产出，以及徽章不承诺什么。"
+pageType: lab
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E2
+lastVerifiedAt: '2026-10-29'
+aliases: ['实验室', '证据等级', '页面如何测试', 'lab']
+sources:
+  - label: Proxmox Wiki — Windows 11 虚拟机最佳实践
+    url: https://pve.proxmox.com/wiki/Windows_11_guest_best_practices
+  - label: Proxmox Wiki — Windows VirtIO 驱动
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+  - label: Microsoft Learn — Windows 生命周期常见问题
+    url: https://learn.microsoft.com/zh-cn/lifecycle/faq/windows
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="实验室（E2）" verified="2026-10-29" />
+
+<EvidenceBadge level="E2" date="2026-10-29" />
+
+## 一句话结论
+
+三个等级，每个页面都注明自己属于哪一级：
+
+| 等级 | 含义 | 你可以依赖什么 |
+|---|---|---|
+| **E1** | 依据官方文档 | 厂商声明的行为，且对应到具体版本 |
+| **E2** | 在本实验室复现 | 步骤在这里跑过，输出是照抄的 |
+| **E3** | 在实体硬件上实测 | 数字来自真实硬件，方法写清楚 |
+
+徽章是**关于方法的声明，不是关于你那台机器的承诺**。E2 的意思是「在这个版本的虚拟机里跑通了」，并不保证你的 OEM 镜像表现一致。
+
+## 实验室到底是什么
+
+| 组成 | 跑的是什么 |
+|---|---|
+| 宿主机 | Proxmox VE，16 核，31 GB |
+| 客户端虚拟机 | Windows 11 Pro 26H2，`26300.9457` |
+| 服务端虚拟机 | Windows Server（LTSC），`26100.33650` |
+| 介质 | 官方 ISO，安装前记录 SHA-256 |
+| 快照 | 每个破坏性步骤前打一次 |
+
+虚拟机不用时就关掉。页面写「核验于 2026-10-29」记录的是**当时跑的那次**，不是页面编辑时间。
+
+## 徽章不承诺什么
+
+- **不是基准测试。** 虚拟机里的耗时数字对你的 SSD 没有任何意义。
+- **不是驱动无关的。** 用 VirtIO 显示适配器复现的 GPU 结论，不等于你那张 NVIDIA 卡的表现。
+- **不是永久的。** 26H2 的行为到下一个版本可能变；日期就是边界。
+
+<Aside type="caution" title="还没有徽章的页面">
+有些页面只有 E1——它们讲的是有据可查的行为，背后没有一次实跑。这类页面会在自己的实验室边界里写明，而不是假装有。
+</Aside>
+
+## 继续读
+
+- [实验室方法：E1/E2/E3、PVE 模板与快照](/zh/lab/method/) —— 完整流程，包括一次运行怎么记录、什么算失败。
+
+## 相关
+
+- [Windows 下载：官方来源](/zh/downloads/)
+- [该用哪个 Windows 11：26H2、25H2、LTSC 与 ARM64](/zh/windows/start/versions/)
+
+## 实验室边界
+
+本页描述实验室本身，不是一次实验。上面的宿主机与虚拟机身份，就是全站所有 E2 页面使用的那一套。
+
+<PageSources />

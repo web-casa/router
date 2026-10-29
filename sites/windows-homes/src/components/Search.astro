@@ -1,0 +1,309 @@
+---
+/**
+ * AutoSuggestBox in the title bar, on Pagefind's JS API. Results drop down under the box, grouped
+ * by area; Ctrl+K (or /) focuses it. On phones it collapses to a button that widens the box over
+ * the title bar. Without JavaScript the box submits nothing, so it is rendered disabled until ready.
+ * With `hero`, the same box is drawn large on the home page: no phone collapse, no global shortcut,
+ * and the placeholder cycles through example queries.
+ */
+import Icon from './shell/Icon.astro';
+import { AREAS } from '../lib/shell';
+
+interface Props {
+  hero?: boolean;
+}
+
+const { hero = false } = Astro.props;
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const zh = locale === 'zh';
+const t = zh
+  ? {
+      label: '搜索文档',
+      placeholder: '搜索文档',
+      open: '搜索',
+      close: '关闭搜索',
+      none: '没有匹配的页面。试试版本号、错误代码或 DLL 名。',
+      loading: '正在加载索引…',
+      dev: '开发模式下没有搜索索引，请先构建。',
+      nav: '↑↓ 选择',
+      go: 'Enter 打开',
+      esc: 'Esc 关闭',
+      other: '其他',
+      queries: ['0x124 蓝屏', 'WSL2 放到 Dev Drive', 'Hyper-V 和 VMware 共存', 'Windows Server 2025 评估版 ISO', '缺少 VCRUNTIME140.dll'],
+    }
+  : {
+      label: 'Search docs',
+      placeholder: 'Search docs',
+      open: 'Search',
+      close: 'Close search',
+      none: 'No matching pages. Try a build number, an error code or a DLL name.',
+      loading: 'Loading the index…',
+      dev: 'There is no search index in dev mode; build the site first.',
+      nav: '↑↓ to move',
+      go: 'Enter to open',
+      esc: 'Esc to close',
+      other: 'Other',
+      queries: ['0x124 WHEA_UNCORRECTABLE_ERROR', 'WSL2 on a Dev Drive', 'Hyper-V and VMware on one PC', 'Windows Server 2025 evaluation ISO', 'VCRUNTIME140.dll is missing'],
+    };
+const areas = Object.fromEntries(AREAS.map((a) => [a.key, zh ? a.zh : a.en]));
+const sug = hero ? 'wh-sug-hero' : 'wh-sug';
+---
+
+<wh-search
+  class:list={['wh-asb', { 'wh-asb-hero': hero }]}
+  data-hero={hero ? '' : undefined}
+  data-queries={hero ? JSON.stringify(t.queries) : undefined}
+  data-areas={JSON.stringify({ ...areas, other: t.other })}
+  data-none={t.none}
+  data-loading={t.loading}
+  data-dev={import.meta.env.DEV ? t.dev : undefined}
+  data-locale={locale}
+>
+  {
+    !hero && (
+      <button type="button" class="wh-btn sub ic wh-sbtn" aria-label={t.open} title={t.open} data-s="open">
+        <Icon name="search" />
+      </button>
+    )
+  }
+  <div class="wh-asb-box" role="search">
+    <label>
+      {hero && <Icon name="search" class="lead" />}
+      <span class="sr-only">{t.label}</span>
+      <input
+        type="search"
+        placeholder={hero ? t.queries[0] : t.placeholder}
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="false"
+        aria-controls={sug}
+        aria-autocomplete="list"
+        aria-keyshortcuts="Control+K"
+        enterkeyhint="go"
+      />
+      <kbd class="wh-k" aria-hidden="true"><span>Ctrl</span> K</kbd>
+      {!hero && <Icon name="search" class="lens" />}
+    </label>
+    {
+      !hero && (
+        <button type="button" class="wh-btn sub ic wh-sclose" aria-label={t.close} title={t.close} data-s="close">
+          <Icon name="x" />
+        </button>
+      )
+    }
+    <div class="wh-sug" id={sug} role="listbox" aria-label={t.label} hidden>
+      <div class="wh-sug-list"></div>
+      <div class="wh-sug-ft" aria-hidden="true">
+        <span>{t.nav}</span><span>{t.go}</span><span>{t.esc}</span>
+      </div>
+    </div>
+  </div>
+</wh-search>
+
+<script is:inline>
+  // Show ⌘ on Apple devices before first paint. `navigator.platform` is deprecated but
+  // still the only synchronous signal here; fall back to the user agent when it is absent.
+  const platform = navigator.userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
+  if (/(Mac|iPhone|iPod|iPad)/i.test(platform)) {
+    document.querySelectorAll('.wh-k span').forEach((s) => (s.textContent = '⌘'));
+  }
+</script>
+
+<script>
+  type Sub = { title: string; url: string; excerpt: string };
+  type Data = { url: string; meta: { title?: string }; excerpt: string; sub_results?: Sub[] };
+  type Pagefind = {
+    init: () => Promise<void>;
+    options: (o: object) => Promise<void>;
+    debouncedSearch: (q: string, o?: object, ms?: number) => Promise<{ results: Array<{ data: () => Promise<Data> }> } | null>;
+  };
+
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // Pagefind excerpts are our own text with <mark> added; keep only the marks.
+  const marks = (s: string) => esc(s.replace(/<\/?mark>/g, '\u0001')).replace(/\u0001([^\u0001]*)\u0001/g, '<mark>$1</mark>');
+  const ICON = (d: string) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+  const PAGE = ICON('<path d="M4 1.8h5l3.2 3.2v8.7a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2.3a.5.5 0 0 1 .5-.5z"/><path d="M9 1.8V5h3.2M5.8 8h4.4M5.8 10.5h4.4"/>');
+  const HASH = ICON('<path d="M6.2 2.5 4.8 13.5M11.2 2.5 9.8 13.5M2.8 5.8h10.6M2.6 10.2h10.6"/>');
+
+  let pf: Promise<Pagefind> | null = null;
+  const load = () =>
+    (pf ??= import(/* @vite-ignore */ `${import.meta.env.BASE_URL.replace(/\/$/, '')}/pagefind/pagefind.js`).then(
+      async (m: Pagefind) => {
+        await m.options({ excerptLength: 18 });
+        await m.init();
+        return m;
+      },
+    ));
+
+  class Search extends HTMLElement {
+    input = this.querySelector('input')!;
+    sug = this.querySelector<HTMLElement>('.wh-sug')!;
+    list = this.querySelector<HTMLElement>('.wh-sug-list')!;
+    areas = JSON.parse(this.dataset.areas || '{}') as Record<string, string>;
+    rows: HTMLAnchorElement[] = [];
+    at = -1;
+    seq = 0;
+
+    connectedCallback() {
+      if (this.hasAttribute('data-hero')) this.cycle(JSON.parse(this.dataset.queries || '[]'));
+      this.input.addEventListener('focus', () => {
+        load().catch(() => {});
+        if (this.input.value.trim()) this.show(true);
+      });
+      this.input.addEventListener('input', () => this.query(this.input.value));
+      this.input.addEventListener('keydown', (e) => this.key(e));
+      this.addEventListener('click', (e) => {
+        const s = (e.target as Element).closest<HTMLElement>('[data-s]')?.dataset.s;
+        if (s === 'open') this.expand(true);
+        if (s === 'close') this.expand(false);
+      });
+      this.list.addEventListener('mousemove', (e) => {
+        const row = (e.target as Element).closest<HTMLAnchorElement>('a.r');
+        if (row) this.select(this.rows.indexOf(row), false);
+      });
+      document.addEventListener('pointerdown', (e) => {
+        if (!this.contains(e.target as Node)) {
+          this.show(false);
+          if (this.classList.contains('open')) this.expand(false);
+        }
+      });
+      // Ctrl+K and / belong to the title bar's box; the hero box is just another way in.
+      if (this.hasAttribute('data-hero')) return;
+      addEventListener('keydown', (e) => {
+        const typing = (e.target as Element).closest?.('input, textarea, select, [contenteditable]');
+        if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) {
+          e.preventDefault();
+          this.expand(true);
+        }
+      });
+    }
+
+    /** Types example queries into the placeholder while the box is empty and not focused. */
+    cycle(qs: string[]) {
+      const still = () =>
+        matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+      if (qs.length < 2 || still()) return;
+      let qi = 0;
+      let ci = qs[0].length;
+      let dir = -1;
+      const tick = () => {
+        if (document.activeElement === this.input || this.input.value) return setTimeout(tick, 1000);
+        const q = qs[qi];
+        ci += dir;
+        this.input.placeholder = q.slice(0, Math.max(ci, 0)) || ' ';
+        let wait = dir > 0 ? 55 : 22;
+        if (dir > 0 && ci >= q.length) [dir, wait] = [-1, 1800];
+        else if (dir < 0 && ci <= 0) [dir, qi, wait] = [1, (qi + 1) % qs.length, 300];
+        setTimeout(tick, wait);
+      };
+      setTimeout(tick, 2400);
+    }
+
+    expand(on: boolean) {
+      if (this.hasAttribute('data-hero')) {
+        if (on) this.input.focus();
+        else this.show(false);
+        return;
+      }
+      this.classList.toggle('open', on);
+      document.querySelector('.wh-title')?.classList.toggle('searching', on);
+      if (on) {
+        this.input.focus();
+        this.input.select();
+      } else {
+        this.show(false);
+        this.input.blur();
+      }
+    }
+
+    show(on: boolean) {
+      this.sug.hidden = !on;
+      this.input.setAttribute('aria-expanded', String(on));
+    }
+
+    note(text: string) {
+      this.rows = [];
+      this.at = -1;
+      this.list.innerHTML = `<p class="none">${esc(text)}</p>`;
+      this.show(true);
+    }
+
+    async query(raw: string) {
+      const q = raw.trim();
+      const seq = ++this.seq;
+      if (!q) return this.show(false);
+      if (this.dataset.dev) return this.note(this.dataset.dev);
+      let pagefind: Pagefind;
+      try {
+        if (!pf) this.note(this.dataset.loading!);
+        pagefind = await load();
+      } catch {
+        return this.note(this.dataset.dev ?? this.dataset.none!);
+      }
+      const res = await pagefind.debouncedSearch(q, {}, 120);
+      if (res === null || seq !== this.seq) return; // superseded by a newer keystroke
+      const data = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
+      if (seq !== this.seq) return;
+      if (!data.length) return this.note(this.dataset.none!);
+      this.render(data);
+    }
+
+    render(data: Data[]) {
+      const area = (url: string) => {
+        const key = new URL(url, location.href).pathname.split('/').filter(Boolean)[1];
+        return key in this.areas ? key : 'other';
+      };
+      const groups = new Map<string, Data[]>();
+      for (const d of data) groups.set(area(d.url), [...(groups.get(area(d.url)) ?? []), d]);
+      let html = '';
+      for (const [key, items] of groups) {
+        html += `<h6>${esc(this.areas[key])}</h6>`;
+        for (const d of items) {
+          const title = d.meta.title ?? d.url;
+          // Point at the best-matching section when Pagefind found one below the title.
+          const sub = d.sub_results?.find((s) => s.url !== d.url && s.url.includes('#') && !s.url.endsWith('#_top'));
+          html += `<a class="r" role="option" href="${esc(d.url)}">${PAGE}<span><b>${esc(title)}</b><span>${marks(d.excerpt)}</span></span></a>`;
+          if (sub) {
+            html += `<a class="r sub" role="option" href="${esc(sub.url)}">${HASH}<span><b>${esc(sub.title)}</b><span>${marks(sub.excerpt)}</span></span></a>`;
+          }
+        }
+      }
+      this.list.innerHTML = html;
+      this.rows = [...this.list.querySelectorAll<HTMLAnchorElement>('a.r')];
+      this.rows.forEach((r, i) => (r.id = `${this.sug.id}-${i}`));
+      this.select(0, false);
+      this.show(true);
+    }
+
+    select(i: number, scroll = true) {
+      this.rows[this.at]?.classList.remove('on');
+      this.at = i;
+      const row = this.rows[i];
+      if (!row) return this.input.removeAttribute('aria-activedescendant');
+      row.classList.add('on');
+      this.input.setAttribute('aria-activedescendant', row.id);
+      if (scroll) row.scrollIntoView({ block: 'nearest' });
+    }
+
+    key(e: KeyboardEvent) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!this.rows.length) return;
+        e.preventDefault();
+        const d = e.key === 'ArrowDown' ? 1 : -1;
+        this.select((this.at + d + this.rows.length) % this.rows.length);
+      } else if (e.key === 'Enter') {
+        const row = this.rows[this.at];
+        if (row) {
+          e.preventDefault();
+          location.href = row.href;
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!this.sug.hidden) this.show(false);
+        else this.expand(false);
+      }
+    }
+  }
+  customElements.define('wh-search', Search);
+</script>

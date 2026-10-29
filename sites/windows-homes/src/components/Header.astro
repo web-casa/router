@@ -1,0 +1,29 @@
+---
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import Glyph from './shell/Glyph.astro';
+import { ui } from '../lib/shell';
+
+const { siteTitle, siteTitleHref, locale } = Astro.locals.starlightRoute;
+const t = ui(locale);
+---
+
+<div class="wh-title">
+  <div class="wh-tl">
+    <a href={siteTitleHref} class="wh-app">
+      <Glyph name="logo" />
+      <b translate="no">{siteTitle}</b>
+      <small title={t.unofficialTitle}>{t.unofficial}</small>
+    </a>
+  </div>
+  <div class="wh-tc print:hidden">
+    <Search />
+  </div>
+  <div class="wh-tr print:hidden">
+    <ThemeSelect />
+    <div class="sl-hidden md:sl-flex wh-lang">
+      <LanguageSelect />
+    </div>
+  </div>
+</div>

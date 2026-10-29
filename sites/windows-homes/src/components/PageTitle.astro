@@ -1,0 +1,139 @@
+---
+import Icon from './shell/Icon.astro';
+import { AREAS, areaOf, ui } from '../lib/shell';
+import { firstHref, readMinutes, trail } from '../lib/page';
+
+const route = Astro.locals.starlightRoute;
+const locale = route.locale ?? 'en';
+const zh = locale === 'zh';
+const data = route.entry.data as { title: string; description?: string; lastVerifiedAt?: string; template?: string };
+const area = AREAS.find((a) => a.key === areaOf(route.id));
+const crumbs = trail(route.sidebar as any)
+  .slice(area && ['windows', 'server', 'hardware'].includes(area.key) ? 1 : 0)
+  .map((g) => ({ label: g.label, href: firstHref(g) }));
+const minutes = readMinutes(route.entry.body ?? '', locale);
+const updated = route.lastUpdated?.toISOString().slice(0, 10);
+const t = {
+  ...ui(locale),
+  ...(zh
+    ? {
+        verified: '核验于',
+        updated: '更新于',
+        read: (n: number) => `${n} 分钟阅读`,
+        copyPage: '复制页面',
+        copyHint: '以 Markdown 复制整页，方便贴给 AI 助手',
+        ways: '更多使用方式',
+        viewMd: '查看 Markdown',
+        askChatGPT: '在 ChatGPT 中打开',
+        askClaude: '在 Claude 中打开',
+        find: '在页面中查找 (Ctrl+F)',
+        print: '打印',
+        copyLink: '复制链接',
+        report: '报告问题',
+        crumbs: '面包屑',
+      }
+    : {
+        verified: 'Verified',
+        updated: 'Updated',
+        read: (n: number) => `${n} min read`,
+        copyPage: 'Copy page',
+        copyHint: 'Copy the whole page as Markdown, ready to paste into an AI assistant',
+        ways: 'More ways to use this page',
+        viewMd: 'View as Markdown',
+        askChatGPT: 'Open in ChatGPT',
+        askClaude: 'Open in Claude',
+        find: 'Find on page (Ctrl+F)',
+        print: 'Print',
+        copyLink: 'Copy link',
+        report: 'Report a problem',
+        crumbs: 'Breadcrumb',
+      }),
+};
+const path = Astro.url.pathname;
+const mdHref = path.replace(/\/$/, '') + '.md';
+const splash = data.template === 'splash';
+// Settings and All docs are tools, not articles: no command bar.
+const tool = /^(en|zh)\/(settings|docs)$/.test(route.id);
+---
+
+{splash && <span id="_top" />}
+{
+  !splash && (area || crumbs.length > 0) && (
+    <nav class="wh-crumb" aria-label={t.crumbs}>
+      {area && <a href={`/${locale}/${area.key}/`}>{zh ? area.zh : area.en}</a>}
+      {crumbs.map((c) => (
+        <>
+          <Icon name="right" />
+          {c.href ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}
+        </>
+      ))}
+    </nav>
+  )
+}
+{!splash && (<>
+<h1 id="_top">{data.title}</h1>
+{!tool && (
+<div class="wh-cmd print:hidden" data-pagefind-ignore>
+  <span class="meta">
+    <Icon name="clock" />
+    {
+      data.lastVerifiedAt ? (
+        <span>
+          {t.verified} <time datetime={data.lastVerifiedAt}>{data.lastVerifiedAt}</time>
+        </span>
+      ) : (
+        updated && (
+          <span>
+            {t.updated} <time datetime={updated}>{updated}</time>
+          </span>
+        )
+      )
+    }
+    <span aria-hidden="true">·</span>
+    <span>{t.read(minutes)}</span>
+  </span>
+  <span class="wh-split">
+    <button type="button" class="wh-btn" data-act="copy-page" data-md={mdHref} title={t.copyHint}>
+      <Icon name="copy" />
+      <span>{t.copyPage}</span>
+    </button>
+    <button
+      type="button"
+      class="wh-btn"
+      popovertarget="wh-page-menu"
+      aria-haspopup="menu"
+      aria-label={t.ways}
+      title={t.ways}
+    >
+      <Icon name="down" />
+    </button>
+  </span>
+  <button type="button" class="wh-btn sub ic" data-act="find" aria-label={t.find} title={t.find}>
+    <Icon name="find" />
+  </button>
+  <button
+    type="button"
+    class="wh-btn sub ic"
+    popovertarget="wh-more-menu"
+    aria-haspopup="menu"
+    aria-label={t.more}
+    title={t.more}
+  >
+    <Icon name="more" />
+  </button>
+  <div id="wh-page-menu" class="wh-flyout wh-menu" popover role="menu">
+    <a role="menuitem" href={mdHref} target="_blank"><Icon name="md" />{t.viewMd}</a>
+    <button role="menuitem" type="button" data-act="ask" data-to="chatgpt"><Icon name="ext" />{t.askChatGPT}</button>
+    <button role="menuitem" type="button" data-act="ask" data-to="claude"><Icon name="ext" />{t.askClaude}</button>
+  </div>
+  <div id="wh-more-menu" class="wh-flyout wh-menu" popover role="menu">
+    <button role="menuitem" type="button" data-act="copy-link"><Icon name="copy" />{t.copyLink}</button>
+    <button role="menuitem" type="button" data-act="print"><Icon name="md" />{t.print}</button>
+    <button role="menuitem" type="button" data-act="report"><Icon name="flag" />{t.report}</button>
+  </div>
+</div>
+)}
+{data.description && <p class="wh-desc">{data.description}</p>}
+</>)}
+
+<script src="../scripts/page-tools.ts"></script>

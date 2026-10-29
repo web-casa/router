@@ -1,0 +1,65 @@
+---
+/**
+ * The home page's task panel: eight pinned tasks as glyph tiles, a link to All docs, and the two
+ * newest pages reproduced in the lab (E2). Sits beside the hero copy and search box.
+ */
+import { getCollection } from 'astro:content';
+import Glyph from './shell/Glyph.astro';
+import Icon from './shell/Icon.astro';
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const zh = locale === 'zh';
+const docs = (await getCollection('docs')).filter((d) => d.id.startsWith(`${locale}/`));
+const lab = docs
+  .filter((d) => d.data.evidenceLevel === 'E2' && d.data.lastVerifiedAt)
+  .sort((a, b) => String(b.data.lastVerifiedAt).localeCompare(String(a.data.lastVerifiedAt)) || a.id.localeCompare(b.id))
+  .slice(0, 2);
+
+const tiles = [
+  ['start', 'windows/start/versions', 'Which version?', '选哪个版本？'],
+  ['windows', 'windows/install/clean', 'Clean install 26H2', '干净安装 26H2'],
+  ['test', 'windows/start/first-hour', 'First 10 minutes', '新机开荒 10 分钟'],
+  ['lab', 'windows/dev/wsl2', 'WSL2 + Dev Drive', 'WSL2 + Dev Drive'],
+  ['hardware', 'hardware/diag/bsod-hardware', 'Blue screens & WHEA', '蓝屏与 WHEA'],
+  ['server', 'server', 'Windows Server', 'Windows Server'],
+  ['downloads', 'downloads/windows', 'Official ISOs', '官方 ISO'],
+  ['docs', 'docs', `All ${docs.length} pages`, `全部 ${docs.length} 页`],
+] as const;
+const t = zh ? { pinned: '常用任务', all: '全部文档', build: '版本号' } : { pinned: 'Pinned tasks', all: 'All docs', build: 'Build' };
+---
+
+<nav class="wh-pinned not-content" aria-labelledby="wh-pinned-h">
+  <div class="wh-pinned-h">
+    <h2 id="wh-pinned-h">{t.pinned}</h2>
+    <a href={`/${locale}/docs/`}>{t.all}<Icon name="right" /></a>
+  </div>
+  <ul class="wh-tiles">
+    {
+      tiles.map(([glyph, path, en, zhLabel]) => (
+        <li>
+          <a href={`/${locale}/${path}/`}>
+            <Glyph name={glyph} />
+            <span>{zh ? zhLabel : en}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    lab.length > 0 && (
+      <ul class="wh-pinned-rec">
+        {lab.map((p) => (
+          <li>
+            <a href={`/${p.id}/`}>
+              <Icon name="checkc" />
+              <b>{p.data.title}</b>
+              <small>
+                E2 · {(p.data.testedBuilds as string[])?.[0] ? `${t.build} ${(p.data.testedBuilds as string[])[0]}` : p.data.lastVerifiedAt}
+              </small>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</nav>

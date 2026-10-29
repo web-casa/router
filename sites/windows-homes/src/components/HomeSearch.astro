@@ -1,0 +1,35 @@
+---
+/**
+ * The large search box in the home hero, with a line of site facts under it. It is the same
+ * AutoSuggestBox as the title bar's (one Pagefind index), with example queries in the placeholder.
+ */
+import { getCollection } from 'astro:content';
+import Search from './Search.astro';
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const zh = locale === 'zh';
+const docs = (await getCollection('docs')).filter((d) => d.id.startsWith(`${locale}/`));
+const lab = docs.filter((d) => d.data.evidenceLevel === 'E2').length;
+const updated = docs.map((d) => String(d.data.lastVerifiedAt ?? '')).sort().at(-1);
+---
+
+<div class="wh-home-search not-content">
+  <Search hero />
+  <p class="wh-stats">
+    {
+      zh ? (
+        <>
+          <span><b>{docs.length}</b> 页</span>
+          <span><b>{lab}</b> 页实验室复现</span>
+          {updated && <span>更新于 <b>{updated}</b></span>}
+        </>
+      ) : (
+        <>
+          <span><b>{docs.length}</b> pages</span>
+          <span><b>{lab}</b> reproduced in the lab</span>
+          {updated && <span>updated <b>{updated}</b></span>}
+        </>
+      )
+    }
+  </p>
+</div>

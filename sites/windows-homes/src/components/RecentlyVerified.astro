@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import Icon from './shell/Icon.astro';
+
+/** The pages most recently re-checked in the lab, newest first (from `lastVerifiedAt`). */
+interface Props {
+  limit?: number;
+}
+
+const { limit = 6 } = Astro.props;
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const zh = locale === 'zh';
+const pages = (await getCollection('docs'))
+  .filter((d) => d.id.startsWith(`${locale}/`) && d.data.lastVerifiedAt && d.data.evidenceLevel)
+  .sort(
+    (a, b) =>
+      String(b.data.lastVerifiedAt).localeCompare(String(a.data.lastVerifiedAt)) ||
+      (b.data.evidenceLevel ?? '').localeCompare(a.data.evidenceLevel ?? '') ||
+      a.id.localeCompare(b.id),
+  )
+  .slice(0, limit);
+const t = zh
+  ? { title: '最近核验', sub: '最近重新核对过的页面。E2 在实验室复现过，E1 依据官方文档。' }
+  : { title: 'Recently verified', sub: 'Pages checked again most recently. E2 was reproduced in the lab; E1 follows the official documentation.' };
+---
+
+<section class="wh-section wh-recent not-content">
+  <div class="wh-section-head">
+    <h2>{t.title}</h2>
+    <p>{t.sub}</p>
+  </div>
+  <div class="wh-cards">
+    {
+      pages.map((p) => (
+        <a class="wh-card" href={`/${p.id}/`}>
+          <Icon name="checkc" class="ok" />
+          <span>
+            <b>{p.data.title}</b>
+            <small>{(p.data.testedBuilds as string[])?.[0] ? `${zh ? '版本号' : 'Build'} ${(p.data.testedBuilds as string[])[0]}` : p.data.description}</small>
+          </span>
+          <span class="tr">
+            <span class:list={['wh-badge', p.data.evidenceLevel]}>{p.data.evidenceLevel}</span>
+            <time datetime={p.data.lastVerifiedAt}>{p.data.lastVerifiedAt}</time>
+            <Icon name="right" />
+          </span>
+        </a>
+      ))
+    }
+  </div>
+</section>

@@ -1,0 +1,331 @@
+/*
+ * Windows.Homes — Fluent 2 tokens on a WinUI shell.
+ *
+ * Values are Fluent 2 web tokens (webDarkTheme / webLightTheme from
+ * @fluentui/tokens, MIT): neutral and brand ramps, status colours, radii,
+ * shadows and motion curves. Starlight's own variables are mapped onto them so
+ * its built-in components follow along. Dark is Starlight's default, so `:root`
+ * holds the dark values and `[data-theme='light']` the light ones.
+ *
+ * We copy values, not assets: no Microsoft fonts, icons or logos are bundled.
+ */
+
+:root {
+  /* Neutral */
+  --f-bg1: #292929;
+  --f-bg2: #1f1f1f;
+  --f-bg3: #141414;
+  --f-bg6: #3d3d3d;
+  --f-sub-h: rgb(255 255 255 / 0.06);
+  --f-sub-p: rgb(255 255 255 / 0.04);
+  --f-sub-s: rgb(255 255 255 / 0.085);
+  --f-fg1: #ffffff;
+  --f-fg2: #d6d6d6;
+  --f-fg3: #adadad;
+  --f-fg4: #999999;
+  --f-st1: #666666;
+  --f-st2: #525252;
+  --f-st3: #3d3d3d;
+  --f-sta: #adadad;
+
+  /* Brand (Fluent web brand ramp; overridden by the accent setting) */
+  --f-brand: #115ea3;
+  --f-brand-h: #0f6cbd;
+  --f-brand-p: #0c3b5e;
+  --f-brand-fg: #479ef5;
+  --f-link: #479ef5;
+  --f-on-brand: #ffffff;
+  --f-brand-tint: #0c2a47;
+  --f-brand-tint-st: #0e4775;
+
+  /* WinUI materials: Mica behind the shell, a translucent layer under content */
+  --f-mica: #1d1f22;
+  --f-mica-art: radial-gradient(1200px 680px at 4% -14%, rgb(38 66 110 / 0.5), transparent 62%),
+    radial-gradient(1000px 760px at 104% 112%, rgb(72 44 92 / 0.38), transparent 60%);
+  --f-layer: rgb(58 58 58 / 0.3);
+  --f-layer-st: rgb(255 255 255 / 0.06);
+  --f-card: rgb(255 255 255 / 0.05);
+  --f-card-h: rgb(255 255 255 / 0.08);
+  --f-card-p: rgb(255 255 255 / 0.035);
+  --f-card-st: rgb(255 255 255 / 0.07);
+  --f-acrylic: rgb(44 44 44 / 0.92);
+  --f-smoke: rgb(0 0 0 / 0.5);
+
+  /* Status */
+  --f-danger-bg: #3a1417;
+  --f-danger-st: #8c2a32;
+  --f-danger-fg: #ee8d95;
+  --f-warn-bg: #3a2210;
+  --f-warn-st: #8a4a18;
+  --f-warn-fg: #faa06b;
+  --f-ok-bg: #0f2a10;
+  --f-ok-st: #1f6b1f;
+  --f-ok-fg: #6ccb5f;
+  --f-info-bg: rgb(255 255 255 / 0.03);
+  --f-info-st: #3d3d3d;
+  --f-e3: #c39af2;
+  --f-hl: #6b5a10;
+  --f-hl-cur: #b8860b;
+
+  /* Elevation */
+  --f-sh2: 0 0 2px rgb(0 0 0 / 0.24), 0 1px 2px rgb(0 0 0 / 0.28);
+  --f-sh4: 0 0 2px rgb(0 0 0 / 0.24), 0 2px 4px rgb(0 0 0 / 0.28);
+  --f-sh8: 0 0 2px rgb(0 0 0 / 0.24), 0 4px 8px rgb(0 0 0 / 0.28);
+  --f-sh16: 0 0 2px rgb(0 0 0 / 0.24), 0 8px 16px rgb(0 0 0 / 0.28);
+  --f-sh28: 0 0 8px rgb(0 0 0 / 0.24), 0 14px 28px rgb(0 0 0 / 0.28);
+  --f-sh64: 0 0 8px rgb(0 0 0 / 0.24), 0 32px 64px rgb(0 0 0 / 0.28);
+
+  /* Shape, motion, type */
+  --f-r-s: 2px;
+  --f-r-m: 4px;
+  --f-r-l: 6px;
+  --f-r-xl: 8px;
+  --f-dec: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --f-ease: cubic-bezier(0.33, 0, 0.67, 1);
+  --f-fast: 0.1s;
+  --f-normal: 0.2s;
+  --f-slow: 0.3s;
+  /* `system-ui` comes after the Latin families: on Linux hosts that map it to a CJK
+     face, U+2019 and friends render full-width and English text looks spaced out. */
+  --f-sans: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Noto Sans',
+    'Helvetica Neue', Arial, system-ui, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+  --f-display: 'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+    'Noto Sans', 'Helvetica Neue', Arial, system-ui, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --f-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo,
+    'Liberation Mono', monospace;
+
+  /* Reader preferences (set by the Settings page; see Head.astro) */
+  --wh-fs: 16px;
+  --wh-measure: 46rem;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --f-bg1: #ffffff;
+  --f-bg2: #fafafa;
+  --f-bg3: #f5f5f5;
+  --f-bg6: #e6e6e6;
+  --f-sub-h: rgb(0 0 0 / 0.037);
+  --f-sub-p: rgb(0 0 0 / 0.07);
+  --f-sub-s: rgb(0 0 0 / 0.055);
+  --f-fg1: #242424;
+  --f-fg2: #424242;
+  --f-fg3: #616161;
+  --f-fg4: #707070;
+  --f-st1: #d1d1d1;
+  --f-st2: #e0e0e0;
+  --f-st3: #f0f0f0;
+  --f-sta: #616161;
+
+  --f-brand: #0f6cbd;
+  --f-brand-h: #115ea3;
+  --f-brand-p: #0c3b5e;
+  --f-brand-fg: #0f6cbd;
+  --f-link: #115ea3;
+  --f-brand-tint: #ebf3fc;
+  --f-brand-tint-st: #b4d6fa;
+
+  --f-mica: #edf0f4;
+  --f-mica-art: radial-gradient(1200px 680px at 4% -14%, rgb(166 196 240 / 0.55), transparent 62%),
+    radial-gradient(1000px 760px at 104% 112%, rgb(214 196 240 / 0.5), transparent 60%),
+    radial-gradient(900px 560px at 62% 30%, rgb(255 255 255 / 0.5), transparent 70%);
+  --f-layer: rgb(255 255 255 / 0.62);
+  --f-layer-st: rgb(0 0 0 / 0.065);
+  --f-card: rgb(255 255 255 / 0.8);
+  --f-card-h: rgb(249 249 249 / 0.92);
+  --f-card-p: rgb(244 244 244 / 0.92);
+  --f-card-st: rgb(0 0 0 / 0.075);
+  --f-acrylic: rgb(250 250 250 / 0.94);
+  --f-smoke: rgb(0 0 0 / 0.3);
+
+  --f-danger-bg: #fdf3f4;
+  --f-danger-st: #eeacb2;
+  --f-danger-fg: #b10e1c;
+  --f-warn-bg: #fff9f5;
+  --f-warn-st: #fdcfb4;
+  --f-warn-fg: #bc4b09;
+  --f-ok-bg: #f1faf1;
+  --f-ok-st: #9fd89f;
+  --f-ok-fg: #0e700e;
+  --f-info-bg: rgb(0 0 0 / 0.025);
+  --f-info-st: #e0e0e0;
+  --f-e3: #8a3fd1;
+  --f-hl: #fff1a8;
+  --f-hl-cur: #f7c948;
+
+  --f-sh2: 0 0 2px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.14);
+  --f-sh4: 0 0 2px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.14);
+  --f-sh8: 0 0 2px rgb(0 0 0 / 0.12), 0 4px 8px rgb(0 0 0 / 0.14);
+  --f-sh16: 0 0 2px rgb(0 0 0 / 0.12), 0 8px 16px rgb(0 0 0 / 0.14);
+  --f-sh28: 0 0 8px rgb(0 0 0 / 0.12), 0 14px 28px rgb(0 0 0 / 0.14);
+  --f-sh64: 0 0 8px rgb(0 0 0 / 0.12), 0 32px 64px rgb(0 0 0 / 0.14);
+
+  color-scheme: light;
+}
+
+/* Starlight's variables, mapped onto the tokens (both themes; theme.css loads earlier). */
+:root,
+:root[data-theme='light'] {
+  --sl-font: var(--f-sans);
+  --sl-font-mono: var(--f-mono);
+  --sl-color-white: var(--f-fg1);
+  --sl-color-gray-1: var(--f-fg2);
+  --sl-color-gray-2: var(--f-fg3);
+  --sl-color-gray-3: var(--f-fg4);
+  --sl-color-gray-4: #707070;
+  --sl-color-gray-5: var(--f-st2);
+  --sl-color-gray-6: var(--f-bg1);
+  --sl-color-gray-7: var(--f-bg2);
+  --sl-color-black: var(--f-bg3);
+  --sl-color-accent-low: var(--f-brand-tint);
+  --sl-color-accent: var(--f-brand-fg);
+  --sl-color-accent-high: #b4d6fa;
+  --sl-color-text-accent: var(--f-link);
+  --sl-color-text-invert: var(--f-on-brand);
+  --sl-color-bg: var(--f-mica);
+  --sl-color-bg-nav: transparent;
+  --sl-color-bg-sidebar: transparent;
+  --sl-color-bg-inline-code: var(--f-sub-h);
+  --sl-color-hairline: var(--f-st3);
+  --sl-color-hairline-light: var(--f-st2);
+  --sl-color-hairline-shade: var(--f-st3);
+  --sl-color-backdrop-overlay: var(--f-smoke);
+
+  --sl-text-xs: 0.8125rem;
+  --sl-text-sm: 0.875rem;
+  --sl-text-base: 1rem;
+  --sl-text-h1: 1.75rem;
+  --sl-text-h2: 1.25rem;
+  --sl-text-h3: 1.0625rem;
+  --sl-text-h4: 1rem;
+  --sl-line-height: 1.7;
+  --sl-line-height-headings: 1.3;
+  --sl-nav-height: 3rem;
+  --sl-nav-pad-x: 0.75rem;
+  --sl-content-width: var(--wh-measure);
+  --sl-sidebar-width: 17rem;
+  --sl-sidebar-pad-x: 0.25rem;
+  --sl-menu-button-size: 2.25rem;
+
+  /* The older theme's variables, still used by a few components, follow the tokens too. */
+  --wh-surface: var(--f-card);
+  --wh-surface-2: var(--f-sub-h);
+  --wh-panel: var(--f-card);
+  --wh-ink: var(--f-fg1);
+  --wh-muted: var(--f-fg3);
+  --wh-line: var(--f-card-st);
+  --wh-line-strong: var(--f-st1);
+  --wh-good: var(--f-ok-fg);
+  --wh-good-low: var(--f-ok-bg);
+  --wh-warn: var(--f-warn-fg);
+  --wh-warn-low: var(--f-warn-bg);
+  --wh-bad: var(--f-danger-fg);
+  --wh-bad-low: var(--f-danger-bg);
+  --wh-shadow: var(--f-sh2);
+  --wh-radius: var(--f-r-l);
+  --wh-radius-lg: var(--f-r-xl);
+}
+:root[data-theme='light'] {
+  --sl-color-gray-4: #8a8a8a;
+  --sl-color-accent-high: #0c3b5e;
+}
+
+/* Accent colours (Settings page). Blue is the Fluent default and needs no rule. */
+:root[data-accent='purple'] {
+  --f-brand: #6b3a9c;
+  --f-brand-h: #7a46ad;
+  --f-brand-fg: #c39af2;
+  --f-link: #c39af2;
+  --f-brand-tint: #2a1a3a;
+  --f-brand-tint-st: #4e2f6e;
+}
+:root[data-accent='teal'] {
+  --f-brand: #036a6d;
+  --f-brand-h: #037a7d;
+  --f-brand-fg: #4fd1cf;
+  --f-link: #4fd1cf;
+  --f-brand-tint: #0b2b2c;
+  --f-brand-tint-st: #12514f;
+}
+:root[data-accent='graphite'] {
+  --f-brand: #5b616b;
+  --f-brand-h: #6a717c;
+  --f-brand-fg: #c4cad3;
+  --f-link: #c4cad3;
+  --f-brand-tint: #26292d;
+  --f-brand-tint-st: #474c54;
+}
+:root[data-theme='light'][data-accent='purple'] {
+  --f-brand: #7a3fb0;
+  --f-brand-h: #6a3399;
+  --f-brand-fg: #7a3fb0;
+  --f-link: #6a3399;
+  --f-brand-tint: #f4edfa;
+  --f-brand-tint-st: #d6bdee;
+}
+:root[data-theme='light'][data-accent='teal'] {
+  --f-brand: #037578;
+  --f-brand-h: #025f62;
+  --f-brand-fg: #037578;
+  --f-link: #025f62;
+  --f-brand-tint: #e6f5f5;
+  --f-brand-tint-st: #9ad6d7;
+}
+:root[data-theme='light'][data-accent='graphite'] {
+  --f-brand: #4a5059;
+  --f-brand-h: #3a3f47;
+  --f-brand-fg: #4a5059;
+  --f-link: #3a3f47;
+  --f-brand-tint: #eef0f2;
+  --f-brand-tint-st: #c3c8cf;
+}
+:root[data-measure='wide'] {
+  --wh-measure: 58rem;
+}
+
+/* ---- base ---- */
+html {
+  background: var(--f-mica);
+}
+body {
+  min-height: 100vh;
+  color: var(--f-fg1);
+  font-family: var(--f-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--f-brand-tint-st);
+}
+:focus-visible {
+  outline: 2px solid var(--f-fg1);
+  outline-offset: 1px;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--f-display);
+}
+
+/* Reduced motion: the system setting, or the Animations switch on the Settings page */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

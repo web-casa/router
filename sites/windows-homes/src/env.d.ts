@@ -7,6 +7,8 @@ declare global {
   namespace App {
     interface Locals {
       starlightRoute: StarlightRouteData;
+      /** Starlight's UI string lookup, e.g. `t('page.nextLink')`. */
+      t: (key: string, options?: Record<string, unknown>) => string;
     }
   }
 }

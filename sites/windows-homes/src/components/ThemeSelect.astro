@@ -1,0 +1,68 @@
+---
+import Icon from './shell/Icon.astro';
+import { ui } from '../lib/shell';
+
+const t = ui(Astro.locals.starlightRoute.locale);
+---
+
+<wh-theme-toggle>
+  <button type="button" class="wh-btn sub ic wh-theme" data-light={t.toLight} data-dark={t.toDark}>
+    <Icon name="sun" class="sun" />
+    <Icon name="moon" class="moon" />
+  </button>
+</wh-theme-toggle>
+
+<script>
+  // One button flips light and dark. "System" lives on the Settings page (it clears the key).
+  const KEY = 'starlight-theme';
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: light)');
+  const stored = () => {
+    try {
+      return localStorage.getItem(KEY) || '';
+    } catch {
+      return '';
+    }
+  };
+
+  const label = () => {
+    document.querySelectorAll<HTMLButtonElement>('.wh-theme').forEach((b) => {
+      const text = root.dataset.theme === 'light' ? b.dataset.dark! : b.dataset.light!;
+      b.setAttribute('aria-label', text);
+      b.title = text;
+    });
+  };
+
+  const set = (theme: 'light' | 'dark') => {
+    const swap = () => {
+      root.dataset.theme = theme;
+      label();
+    };
+    const still =
+      matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'off';
+    if (!still && 'startViewTransition' in document) {
+      root.classList.add('wh-theming');
+      document.startViewTransition(swap).finished.finally(() => root.classList.remove('wh-theming'));
+    } else swap();
+  };
+
+  system.addEventListener('change', () => {
+    if (!stored()) set(system.matches ? 'light' : 'dark');
+  });
+
+  class ThemeToggle extends HTMLElement {
+    connectedCallback() {
+      label();
+      this.querySelector('button')?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        try {
+          localStorage.setItem(KEY, next);
+        } catch {
+          /* the change lasts for this page */
+        }
+        set(next);
+      });
+    }
+  }
+  customElements.define('wh-theme-toggle', ThemeToggle);
+</script>

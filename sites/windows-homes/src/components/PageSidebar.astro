@@ -1,0 +1,106 @@
+---
+import MobileTableOfContents from 'virtual:starlight/components/MobileTableOfContents';
+import TableOfContents from 'virtual:starlight/components/TableOfContents';
+import Icon from './shell/Icon.astro';
+import { history, REPO, repoPath } from '../lib/page';
+
+const route = Astro.locals.starlightRoute;
+const zh = route.locale === 'zh';
+const steps = ((route.entry.body ?? '').match(/<Step\s/g) ?? []).length;
+const revs = history(route.entry.filePath);
+const t = zh
+  ? {
+      read: '阅读进度',
+      steps: '步骤',
+      of: (a: string, b: number) => `${a} / ${b}`,
+      history: '修改历史',
+      edit: '在 GitHub 上编辑',
+      top: '回到顶部',
+      close: '关闭',
+      all: '在 GitHub 查看全部',
+      none: '没有找到提交记录。',
+    }
+  : {
+      read: 'Reading',
+      steps: 'Steps',
+      of: (a: string, b: number) => `${a} of ${b}`,
+      history: 'Page history',
+      edit: 'Edit on GitHub',
+      top: 'Back to top',
+      close: 'Close',
+      all: 'See all on GitHub',
+      none: 'No commits found.',
+    };
+const file = route.entry.filePath ? repoPath(route.entry.filePath) : '';
+---
+
+{
+  route.toc && (
+    <>
+      <div class="lg:sl-hidden">
+        <MobileTableOfContents />
+      </div>
+      <div class="right-sidebar-panel sl-hidden lg:sl-block">
+        <div class="wh-rail" data-pagefind-ignore>
+          <div class="wh-toc">
+            <TableOfContents />
+            <i class="wh-toc-ind" aria-hidden="true" />
+          </div>
+          <div class="wh-meter" data-meter="read">
+            <span>{t.read}</span> <b>0%</b>
+            <div class="wh-pb"><i /></div>
+          </div>
+          {steps > 0 && (
+            <div class="wh-meter" data-meter="steps" data-total={steps} data-of={t.of('{n}', steps)}>
+              <span>{t.steps}</span> <b>{t.of('0', steps)}</b>
+              <div class="wh-pb ok"><i /></div>
+            </div>
+          )}
+          <div class="wh-rlinks">
+            {revs.length > 0 && (
+              <button type="button" class="wh-btn sub" data-act="history">
+                <Icon name="history" />
+                {t.history}
+              </button>
+            )}
+            {route.editUrl && (
+              <a class="wh-btn sub" href={route.editUrl.href} rel="noopener noreferrer">
+                <Icon name="pencil" />
+                {t.edit}
+              </a>
+            )}
+            <a class="wh-btn sub" href="#_top">
+              <Icon name="up" />
+              {t.top}
+            </a>
+          </div>
+        </div>
+      </div>
+      {revs.length > 0 && (
+        <dialog class="wh-dialog" id="wh-history" aria-labelledby="wh-history-t">
+          <h2 id="wh-history-t">{t.history}</h2>
+          <ol class="wh-revs">
+            {revs.map((r) => (
+              <li>
+                <time datetime={r.date}>{r.date}</time>
+                <a href={`${REPO}/commit/${r.hash}`} rel="noopener noreferrer">
+                  {r.subject}
+                </a>
+                <code>{r.hash}</code>
+              </li>
+            ))}
+          </ol>
+          <div class="wh-dialog-f">
+            <a class="wh-btn" href={`${REPO}/commits/main/${file}`} rel="noopener noreferrer">
+              <Icon name="ext" />
+              {t.all}
+            </a>
+            <button type="button" class="wh-btn pri" data-act="close-dialog">
+              {t.close}
+            </button>
+          </div>
+        </dialog>
+      )}
+    </>
+  )
+}

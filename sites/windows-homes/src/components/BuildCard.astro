@@ -1,6 +1,12 @@
 ---
 import { pick } from '../lib/i18n';
+import Icon from './shell/Icon.astro';
 
+/**
+ * "Tested on": a SettingsExpander modelled on Settings › System › About › Device specifications.
+ * It folds in the evidence grade from the page's <EvidenceBadge> (which now renders nothing), the
+ * risk level and the test machine from frontmatter, and copies as plain text.
+ */
 interface Props {
   build?: string;
   edition?: string;
@@ -9,93 +15,189 @@ interface Props {
   verified?: string;
 }
 
-const data = Astro.locals.starlightRoute.entry.data as {
+const route = Astro.locals.starlightRoute;
+const data = route.entry.data as {
   testedBuilds?: string[];
   edition?: string;
   arch?: 'x64' | 'arm64';
   lastVerifiedAt?: string;
   pageType?: string;
+  evidenceLevel?: 'E1' | 'E2' | 'E3';
+  measurement?: 'M-V' | 'M-P';
+  riskLevel?: 'R0' | 'R1' | 'R2' | 'R3';
+  testEnvironment?: string;
 };
-const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const locale = route.locale ?? 'en';
+
+// <EvidenceBadge> always follows this card; its props win over frontmatter where they differ.
+const badge = /<EvidenceBadge([^>]*)\/>/.exec(route.entry.body ?? '')?.[1] ?? '';
+const attr = (name: string) => new RegExp(`${name}="([^"]+)"`).exec(badge)?.[1];
+
 const build = Astro.props.build ?? data.testedBuilds?.[0];
 const edition = Astro.props.edition ?? data.edition;
 const arch = Astro.props.arch ?? data.arch;
-const verified = Astro.props.verified ?? data.lastVerifiedAt;
+const verified = Astro.props.verified ?? attr('date') ?? data.lastVerifiedAt;
+const level = (attr('level') ?? data.evidenceLevel) as 'E1' | 'E2' | 'E3' | undefined;
+const measurement = (attr('measurement') ?? data.measurement) as 'M-V' | 'M-P' | undefined;
+const risk = data.riskLevel;
 
 const t = pick(locale, {
   en: {
-    title: 'Applies to',
+    title: 'Tested on',
     build: 'Build',
     edition: 'Edition',
-    arch: 'Arch',
+    arch: 'Architecture',
     support: 'Support',
-    verified: 'Last verified',
-    unknown: 'Not stated',
+    evidence: 'Evidence',
+    risk: 'Risk',
+    verified: 'Verified',
+    machine: 'Test machine',
+    type: 'Page type',
+    notStated: 'Not stated',
+    notVerified: 'Not verified yet',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyLabel: 'Copy the test environment as text',
+    show: 'Show details',
+    hide: 'Hide details',
+    levels: { E1: 'Official documentation', E2: 'Reproduced in the lab', E3: 'Verified on physical hardware' },
+    modes: { 'M-V': 'measured in a passthrough VM', 'M-P': 'measured on bare metal' },
+    risks: { R0: 'Read only', R1: 'Reversible setting', R2: 'Needs a restore point', R3: 'Can lose data' },
     kinds: {
-      concept: 'Concept',
-      task: 'Task',
-      checklist: 'Checklist',
-      setup: 'Setup',
-      admin: 'Admin',
-      tweak: 'Measured tweak',
-      method: 'Method',
-      troubleshoot: 'Troubleshoot',
-      lab: 'Lab',
-      role: 'Server role',
-      vendor: 'Vendor',
-      platform: 'Platform',
+      concept: 'Concept', task: 'Task', checklist: 'Checklist', setup: 'Setup', admin: 'Admin',
+      tweak: 'Measured tweak', method: 'Method', troubleshoot: 'Troubleshoot', lab: 'Lab',
+      role: 'Server role', vendor: 'Vendor', platform: 'Platform',
     },
   },
   zh: {
-    title: '适用环境',
+    title: '测试环境',
     build: '版本号',
     edition: '版本',
     arch: '架构',
     support: '支持',
-    verified: '最后核验',
-    unknown: '未标注',
+    evidence: '证据',
+    risk: '风险',
+    verified: '核验日期',
+    machine: '测试机',
+    type: '页面类型',
+    notStated: '未标注',
+    notVerified: '尚未核验',
+    copy: '复制',
+    copied: '已复制',
+    copyLabel: '以文本复制测试环境',
+    show: '显示详细信息',
+    hide: '隐藏详细信息',
+    levels: { E1: '官方文档', E2: '实验室复现', E3: '物理机验证' },
+    modes: { 'M-V': '直通虚拟机实测', 'M-P': '物理机实测' },
+    risks: { R0: '只读', R1: '可回滚设置', R2: '需要还原点', R3: '可能丢数据' },
     kinds: {
-      concept: '概念',
-      task: '任务',
-      checklist: '清单',
-      setup: '配置',
-      admin: '运维',
-      tweak: '实测调优',
-      method: '方法',
-      troubleshoot: '排障',
-      lab: '实验',
-      role: '服务器角色',
-      vendor: '厂商',
-      platform: '平台',
+      concept: '概念', task: '任务', checklist: '清单', setup: '配置', admin: '运维',
+      tweak: '实测调优', method: '方法', troubleshoot: '排障', lab: '实验',
+      role: '服务器角色', vendor: '厂商', platform: '平台',
     },
   },
 });
 
 const pageType = data.pageType ?? 'concept';
 const kind = t.kinds[pageType as keyof typeof t.kinds] ?? pageType;
+const summary = [edition, build && `${t.build} ${build}`, arch]
+  .filter(Boolean)
+  .join(' · ');
 
-const rows = [
-  { label: t.build, value: build ?? t.unknown, mono: true },
-  { label: t.edition, value: edition ?? t.unknown, mono: false },
-  { label: t.arch, value: arch ?? t.unknown, mono: true },
-  { label: t.support, value: Astro.props.support ?? t.unknown, mono: false },
-  { label: t.verified, value: verified ?? t.unknown, mono: true },
-].filter((row) => row.value !== t.unknown || row.label === t.build || row.label === t.arch);
+type Row = { key: string; label: string; text: string; badge?: string; mono?: boolean; note?: string };
+const rows: Row[] = [
+  { key: 'build', label: t.build, text: build ?? t.notStated, mono: Boolean(build) },
+  edition && { key: 'edition', label: t.edition, text: edition },
+  { key: 'arch', label: t.arch, text: arch ?? t.notStated, mono: Boolean(arch) },
+  Astro.props.support && { key: 'support', label: t.support, text: Astro.props.support },
+  level && {
+    key: 'evidence',
+    label: t.evidence,
+    badge: level,
+    text: t.levels[level] + (measurement ? `, ${t.modes[measurement]}` : ''),
+  },
+  risk && { key: 'risk', label: t.risk, badge: risk, text: t.risks[risk] },
+  { key: 'verified', label: t.verified, text: verified ?? t.notVerified, mono: Boolean(verified) },
+  data.testEnvironment && { key: 'machine', label: t.machine, text: data.testEnvironment },
+  { key: 'type', label: t.type, text: kind },
+].filter(Boolean) as Row[];
+
+const plain = [
+  `${t.title}:`,
+  ...rows.map((r) => `${r.label}: ${r.badge ? r.badge + ' ' : ''}${r.text}`),
+  Astro.url.href,
+].join('\n');
 ---
 
-<aside class="build-card" aria-label={t.title}>
-  <div class="build-card-head">
-    <p class="build-card-title">{t.title}</p>
-    <span class="build-card-kind">{kind}</span>
+<section class="wh-exp wh-tested open not-content" aria-label={t.title}>
+  <div class="wh-card">
+    <Icon name="pc" class="cic" />
+    <div class="wh-card-t">
+      <b>{t.title}</b>
+      <small>{summary || t.notStated}</small>
+    </div>
+    <span class="tr">
+      {level && <span class:list={['wh-badge', level]} title={t.levels[level]}>{level}</span>}
+      <button
+        type="button"
+        class="wh-btn wh-copy"
+        data-copy={plain}
+        data-done={t.copied}
+        aria-label={t.copyLabel}
+      >
+        <Icon name="copy" />
+        <span>{t.copy}</span>
+      </button>
+      <button
+        type="button"
+        class="wh-chev"
+        aria-expanded="true"
+        aria-label={t.hide}
+        data-show={t.show}
+        data-hide={t.hide}
+      >
+        <Icon name="down" />
+      </button>
+    </span>
   </div>
-  <dl>
-    {
-      rows.map((row) => (
-        <div>
-          <dt>{row.label}</dt>
-          <dd class:list={{ mono: row.mono }}>{row.value}</dd>
-        </div>
-      ))
-    }
-  </dl>
-</aside>
+  <div class="wh-exp-b">
+    <div>
+      <dl class="wh-spec">
+        {
+          rows.map((r) => (
+            <>
+              <dt>{r.label}</dt>
+              <dd class:list={{ mono: r.mono }} data-key={r.key}>
+                {r.badge && <span class:list={['wh-badge', r.badge]}>{r.badge}</span>}
+                {r.text}
+                {r.key === 'verified' && verified && <span class="ago" data-date={verified} />}
+              </dd>
+            </>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</section>
+
+<script>
+  const ago = (iso: string, lang: string) => {
+    const days = Math.round((Date.now() - Date.parse(iso)) / 864e5);
+    if (!Number.isFinite(days) || days < 0) return '';
+    return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-days, 'day');
+  };
+
+  document.querySelectorAll<HTMLElement>('.wh-tested').forEach((card) => {
+    const chev = card.querySelector<HTMLButtonElement>('.wh-chev')!;
+    chev.addEventListener('click', () => {
+      const open = !card.classList.contains('open');
+      card.classList.toggle('open', open);
+      chev.setAttribute('aria-expanded', String(open));
+      chev.setAttribute('aria-label', (open ? chev.dataset.hide : chev.dataset.show)!);
+    });
+    card.querySelectorAll<HTMLElement>('.ago').forEach((el) => {
+      const text = ago(el.dataset.date!, document.documentElement.lang);
+      if (text) el.textContent = ` (${text})`;
+    });
+  });
+</script>

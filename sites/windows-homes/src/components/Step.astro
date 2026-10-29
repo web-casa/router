@@ -1,6 +1,9 @@
 ---
 import { pick } from '../lib/i18n';
+import Icon from './shell/Icon.astro';
+import type { IconName } from '../lib/icons';
 
+/** A step card with a CheckBox. Ticks persist per page in localStorage (see PageSidebar.astro). */
 interface Props {
   where: 'settings' | 'terminal' | 'pve' | 'vm' | 'physical';
   title?: string;
@@ -16,6 +19,7 @@ const t = pick(locale, {
     vm: 'Virtual machine',
     physical: 'Physical PC',
     expected: 'Expected',
+    done: 'Mark as done',
   },
   zh: {
     settings: '设置',
@@ -24,20 +28,40 @@ const t = pick(locale, {
     vm: '虚拟机',
     physical: '物理机',
     expected: '预期结果',
+    done: '标记为已完成',
   },
 });
 
+const ICONS: Record<Props['where'], IconName> = {
+  settings: 'gear',
+  terminal: 'code',
+  pve: 'rack',
+  vm: 'layers',
+  physical: 'pc',
+};
+
 const { where, title, expected } = Astro.props;
+const locals = Astro.locals as App.Locals & { __whStep?: number };
+locals.__whStep = (locals.__whStep ?? 0) + 1;
+const n = locals.__whStep;
+const id = `wh-step-${n}`;
 ---
 
-<div class="step" data-where={where}>
-  <div class="step-rail" aria-hidden="true"><span></span></div>
-  <div class="step-body">
-    <div class="step-head">
-      <span class="step-where">{t[where]}</span>
-      {title && <strong>{title}</strong>}
-    </div>
-    <div class="step-content"><slot /></div>
-    {expected && <p class="step-expected"><span>{t.expected}</span>{expected}</p>}
+<div class="wh-step" data-where={where} data-n={n}>
+  <input type="checkbox" id={id} class="wh-check" aria-describedby={`${id}-t`} title={t.done} />
+  <div class="wh-step-h not-content">
+    <label for={id} id={`${id}-t`}>{title ?? t[where]}</label>
+    <span class="tag"><Icon name={ICONS[where]} />{t[where]}</span>
   </div>
+  <div class="wh-step-c"><slot /></div>
+  {
+    expected && (
+      <p class="wh-step-x not-content">
+        <Icon name="checkc" />
+        <span>
+          <b>{t.expected}:</b> {expected}
+        </span>
+      </p>
+    )
+  }
 </div>

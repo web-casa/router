@@ -1,0 +1,77 @@
+---
+title: "The lab: how a page earns its evidence badge"
+description: "Every page on this site carries an evidence level. This is what E1, E2 and E3 mean, which machines produce them, and what a badge does not claim."
+pageType: lab
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E2
+lastVerifiedAt: '2026-10-29'
+aliases: ['lab', 'evidence level', 'how pages are tested', '实验室']
+sources:
+  - label: Proxmox Wiki — Windows 11 guest best practices
+    url: https://pve.proxmox.com/wiki/Windows_11_guest_best_practices
+  - label: Proxmox Wiki — Windows VirtIO drivers
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+  - label: Microsoft Learn — Windows lifecycle FAQ
+    url: https://learn.microsoft.com/en-us/lifecycle/faq/windows
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Lab (E2)" verified="2026-10-29" />
+
+<EvidenceBadge level="E2" date="2026-10-29" />
+
+## The short answer
+
+Three levels, and every page declares one:
+
+| Level | Means | What you can rely on |
+|---|---|---|
+| **E1** | Follows official documentation | the vendor's stated behaviour, on the documented build |
+| **E2** | Reproduced in this lab | the steps were run here, and the output is quoted |
+| **E3** | Measured on physical hardware | numbers from real silicon, with the method stated |
+
+A badge is a **claim about method, not about your machine**. E2 means "this worked on this build in a VM"; it does not promise your OEM image behaves the same.
+
+## What the lab actually is
+
+| Component | What runs |
+|---|---|
+| Host | Proxmox VE, 16 cores, 31 GB |
+| Client VM | Windows 11 Pro 26H2, `26300.9457` |
+| Server VM | Windows Server (LTSC), `26100.33650` |
+| Media | official ISO, SHA-256 recorded before install |
+| Snapshots | taken before each destructive step |
+
+The VMs are stopped when they are not in use. A page that says "verified 2026-10-29" records the date the run happened, not the date the page was edited.
+
+## What a badge does not claim
+
+- **Not a benchmark.** Timing numbers in a VM say nothing about your SSD.
+- **Not driver-agnostic.** A GPU claim reproduced with the VirtIO display adapter is not a claim about your NVIDIA card.
+- **Not permanent.** A build that behaves one way in 26H2 can change in the next release; the date is the boundary.
+
+<Aside type="caution" title="When a page has no badge yet">
+Some pages are E1 only — they explain documented behaviour without a run behind them. The page says so in its own lab boundary section rather than pretending otherwise.
+</Aside>
+
+## Read more
+
+- [Lab method: E1/E2/E3, PVE templates and snapshots](/en/lab/method/) — the full procedure, including how a run is recorded and what counts as a failure.
+
+## Related
+
+- [Windows downloads: official sources](/en/downloads/)
+- [Which Windows 11? 26H2, 25H2, LTSC and ARM64](/en/windows/start/versions/)
+
+## Lab boundary
+
+This page describes the lab; it is not itself an experiment. The host and VM identities above are the ones used for every E2 page on the site.
+
+<PageSources />

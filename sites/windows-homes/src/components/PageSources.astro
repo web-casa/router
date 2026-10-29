@@ -1,10 +1,18 @@
 ---
 import { pick } from '../lib/i18n';
+import Icon from './shell/Icon.astro';
 
 const route = Astro.locals.starlightRoute;
 const locale = route.locale ?? 'en';
 const sources = Array.isArray(route.entry?.data?.sources) ? route.entry.data.sources : [];
 const t = pick(locale, { en: 'Sources', zh: '来源' });
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
 ---
 
 {
@@ -14,7 +22,11 @@ const t = pick(locale, { en: 'Sources', zh: '来源' });
       <ul>
         {sources.map((source: { label: string; url: string }) => (
           <li>
-            <a href={source.url} rel="noopener noreferrer">{source.label}</a>
+            <a href={source.url} rel="noopener noreferrer">
+              <span>{source.label}</span>
+              <small>{host(source.url)}</small>
+              <Icon name="ext" />
+            </a>
           </li>
         ))}
       </ul>

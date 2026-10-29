@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Windows.Homes">
-  <rect width="64" height="64" rx="14" fill="#0b1220"/>
-  <path d="M13 19.5 31 17v14H13V19.5Zm20-3 18-2.5V31H33V16.5ZM13 33h18v14l-18-2.5V33Zm20 0h18v15.5L33 46V33Z" fill="#4aa8ff"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4fb3ff"/>
+      <stop offset="1" stop-color="#0f6cbd"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#1d1f22"/>
+  <path d="M12 30.5 32 13l20 17.5V50a2 2 0 0 1-2 2H39V38H25v14H14a2 2 0 0 1-2-2z" fill="url(#g)"/>
+  <path d="M25 52V38h14v14" fill="#fff" fill-opacity=".9"/>
 </svg>

@@ -1,0 +1,32 @@
+---
+import Icon from './shell/Icon.astro';
+
+const { pagination, dir } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+const rtl = dir === 'rtl';
+---
+
+{
+  (prev || next) && (
+    <nav class="wh-pn print:hidden" aria-label={Astro.locals.t('page.previousLink') + ' / ' + Astro.locals.t('page.nextLink')}>
+      {prev && (
+        <a class="wh-card" href={prev.href} rel="prev">
+          <Icon name={rtl ? 'right' : 'left'} />
+          <span>
+            <small>{Astro.locals.t('page.previousLink')}</small>
+            <b>{prev.label}</b>
+          </span>
+        </a>
+      )}
+      {next && (
+        <a class="wh-card nx" href={next.href} rel="next">
+          <span>
+            <small>{Astro.locals.t('page.nextLink')}</small>
+            <b>{next.label}</b>
+          </span>
+          <Icon name={rtl ? 'left' : 'right'} />
+        </a>
+      )}
+    </nav>
+  )
+}

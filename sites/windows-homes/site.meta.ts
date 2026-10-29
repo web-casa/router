@@ -12,17 +12,45 @@ const zh = (label: string) => ({ 'zh-CN': label });
  */
 const meta = {
   ...base,
+  // Fluent 2 tokens and the WinUI shell load after the older theme so they win where both set a value.
   customCss: [
-    '@fontsource-variable/geist',
-    '@fontsource-variable/geist-mono',
     './src/styles/theme.css',
+    './src/styles/fluent.css',
+    './src/styles/shell.css',
+    './src/styles/content.css',
+    './src/styles/home.css',
   ],
   components: {
+    Footer: './src/components/Footer.astro',
     Head: './src/components/Head.astro',
+    Header: './src/components/Header.astro',
+    MobileMenuToggle: './src/components/MobileMenuToggle.astro',
+    PageSidebar: './src/components/PageSidebar.astro',
+    PageTitle: './src/components/PageTitle.astro',
+    Pagination: './src/components/Pagination.astro',
+    Search: './src/components/Search.astro',
     Sidebar: './src/components/Sidebar.astro',
+    ThemeSelect: './src/components/ThemeSelect.astro',
   },
   starlight: {
     favicon: '/favicon.svg',
+    routeMiddleware: './src/routeData.ts',
+    editLink: { baseUrl: 'https://github.com/web-casa/router/edit/main/sites/windows-homes/' },
+    // VS Code's default pair suits a Windows site; the frame follows the Fluent card.
+    expressiveCode: {
+      themes: ['dark-plus', 'light-plus'],
+      styleOverrides: {
+        borderRadius: '6px',
+        borderColor: ({ theme }: { theme: { type: string } }) =>
+          theme.type === 'dark' ? '#3a3a3a' : '#e0e0e0',
+        codeFontFamily: "'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace",
+        uiFontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif",
+        codeFontSize: '13px',
+        codeLineHeight: '1.6',
+        uiFontSize: '12px',
+        frames: { frameBoxShadowCssValue: 'none' },
+      },
+    },
   },
   sidebar: [
     {

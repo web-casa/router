@@ -1,0 +1,77 @@
+---
+import Pagination from 'virtual:starlight/components/Pagination';
+import Icon from './shell/Icon.astro';
+import { REPO } from '../lib/page';
+
+const route = Astro.locals.starlightRoute;
+const zh = route.locale === 'zh';
+const updated = route.lastUpdated?.toISOString().slice(0, 10);
+const isDoc =
+  (!route.entry.data.template || route.entry.data.template === 'doc') &&
+  !/^(en|zh)\/(settings|docs)$/.test(route.id);
+const t = zh
+  ? {
+      ask: '这个页面有帮助吗？',
+      yes: '有帮助',
+      no: '没有',
+      thanks: '谢谢反馈。',
+      sorry: '缺了什么？在 GitHub 上告诉我们哪一步不对、你用的是哪个版本。',
+      open: '打开 issue',
+      updated: '页面更新于',
+      legal: 'Windows.Homes 是独立站点，与 Microsoft 无关。Windows 是 Microsoft Corporation 的商标。',
+    }
+  : {
+      ask: 'Was this page helpful?',
+      yes: 'Yes',
+      no: 'No',
+      thanks: 'Thanks for the feedback.',
+      sorry: 'What was missing? Tell us on GitHub which step failed and which build you were on.',
+      open: 'Open an issue',
+      updated: 'Page updated',
+      legal: 'Windows.Homes is an independent site, not affiliated with Microsoft. Windows is a trademark of Microsoft Corporation.',
+    };
+const issue = `${REPO}/issues/new?${new URLSearchParams({
+  title: `[windows.homes] ${route.entry.data.title}`,
+  body: `Page: ${Astro.url.href}\nBuild / edition you were on:\nWhat went wrong:\n`,
+})}`;
+---
+
+<footer class="wh-foot print:hidden" data-pagefind-ignore>
+  {
+    isDoc && (
+      <div class="wh-fb">
+        <span>{t.ask}</span>
+        <button type="button" class="wh-btn" data-fb="yes">
+          <Icon name="yes" />
+          {t.yes}
+        </button>
+        <button type="button" class="wh-btn" data-fb="no">
+          <Icon name="no" />
+          {t.no}
+        </button>
+        <div class="wh-info ok" data-fb-msg="yes" hidden>
+          <Icon name="okc" />
+          <p>{t.thanks}</p>
+        </div>
+        <div class="wh-info note" data-fb-msg="no" hidden>
+          <Icon name="info" />
+          <p>
+            {t.sorry}{' '}
+            <a href={issue} rel="noopener noreferrer">
+              {t.open}
+            </a>
+          </p>
+        </div>
+      </div>
+    )
+  }
+  <Pagination />
+  <p class="wh-legal">
+    {updated && (
+      <span>
+        {t.updated} <time datetime={updated}>{updated}</time> ·{' '}
+      </span>
+    )}
+    {t.legal}
+  </p>
+</footer>

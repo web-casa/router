@@ -1,0 +1,123 @@
+---
+import Icon from './shell/Icon.astro';
+import { ui } from '../lib/shell';
+
+const t = ui(Astro.locals.starlightRoute.locale);
+---
+
+<wh-nav-toggle>
+  <button
+    type="button"
+    popovertarget="starlight__sidebar"
+    class="wh-ham print:hidden"
+    aria-label={t.openNav}
+    aria-expanded="false"
+    aria-controls="starlight__sidebar"
+    data-open={t.openNav}
+    data-close={t.closeNav}
+    data-collapse={t.collapseNav}
+    data-expand={t.expandNav}
+  >
+    <Icon name="ham" />
+  </button>
+</wh-nav-toggle>
+<div class="wh-scrim" hidden></div>
+
+<script>
+  // WinUI NavigationView display modes, keyed off the window width:
+  //   minimal  (< 50em)  the pane is Starlight's popover menu
+  //   compact  (< 75rem) a 3.25rem icon rail; the hamburger opens the full pane over the content
+  //   expanded (>= 75rem) the full pane; the hamburger collapses it to the rail (remembered)
+  // `Head.astro` sets data-pane before first paint; this keeps it current.
+  const root = document.documentElement;
+  const desk = matchMedia('(min-width: 50em)');
+  const wide = matchMedia('(min-width: 75rem)');
+  const KEY = 'wh-pane';
+
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY);
+    } catch {
+      return null;
+    }
+  };
+  const mode = () => (!desk.matches ? 'min' : !wide.matches || read() === 'cmp' ? 'cmp' : 'exp');
+
+  class NavToggle extends HTMLElement {
+    btn = this.querySelector('button')!;
+    scrim = document.querySelector<HTMLElement>(".wh-scrim")!;
+    pane = document.getElementById('starlight__sidebar');
+
+    connectedCallback() {
+      this.apply();
+      desk.addEventListener('change', () => this.apply());
+      wide.addEventListener('change', () => this.apply());
+      this.btn.addEventListener('click', () => this.toggle());
+      this.scrim.addEventListener('click', () => this.overlay(false));
+      document.addEventListener('wh:overlay', (e) => this.overlay((e as CustomEvent<boolean>).detail));
+      addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && 'overlay' in root.dataset) {
+          this.overlay(false);
+          this.btn.focus();
+        }
+      });
+      // A link followed inside the overlay closes it (bfcache restores would otherwise keep it open).
+      this.pane?.addEventListener('click', (e) => {
+        if ((e.target as Element).closest('a[href]') && 'overlay' in root.dataset) this.overlay(false);
+      });
+      this.pane?.addEventListener('toggle', (e) => {
+        if (!desk.matches) this.label((e as ToggleEvent).newState === 'open');
+      });
+    }
+
+    apply() {
+      root.dataset.pane = mode();
+      if (root.dataset.pane !== 'cmp') this.overlay(false);
+      this.label();
+    }
+
+    toggle() {
+      if (!desk.matches) return; // the popover handles itself
+      if (wide.matches && !('overlay' in root.dataset)) {
+        try {
+          localStorage.setItem(KEY, root.dataset.pane === 'exp' ? 'cmp' : 'exp');
+        } catch {
+          /* storage blocked: the change lasts for this page */
+          root.dataset.pane = root.dataset.pane === 'exp' ? 'cmp' : 'exp';
+          return this.label();
+        }
+        root.dataset.pane = mode();
+        return this.label();
+      }
+      this.overlay(!('overlay' in root.dataset));
+    }
+
+    overlay(on: boolean) {
+      if (on && root.dataset.pane !== 'cmp') return;
+      root.toggleAttribute('data-overlay', on);
+      this.scrim.hidden = !on;
+      this.label();
+      if (on) this.pane?.querySelector<HTMLElement>('[aria-current="page"], .wh-ni')?.focus({ preventScroll: true });
+    }
+
+    label(menuOpen?: boolean) {
+      const b = this.btn.dataset;
+      let text = b.open!;
+      let expanded = false;
+      if (!desk.matches) {
+        expanded = Boolean(menuOpen);
+        text = expanded ? b.close! : b.open!;
+      } else if ('overlay' in root.dataset) {
+        expanded = true;
+        text = b.close!;
+      } else if (wide.matches) {
+        expanded = root.dataset.pane === 'exp';
+        text = expanded ? b.collapse! : b.expand!;
+      }
+      this.btn.setAttribute('aria-label', text);
+      this.btn.title = text;
+      this.btn.setAttribute('aria-expanded', String(expanded));
+    }
+  }
+  customElements.define('wh-nav-toggle', NavToggle);
+</script>

@@ -8,3 +8,26 @@ const product = productOf(id);
 
 <Default />
 {product && <meta data-pagefind-filter="product[content]" content={product} />}
+
+{/* Inlined so the pane mode and reader settings apply before first paint. */}
+<script is:inline>
+  (() => {
+    const d = document.documentElement;
+    let collapsed = false;
+    let p = {};
+    try {
+      collapsed = localStorage.getItem('wh-pane') === 'cmp';
+      p = JSON.parse(localStorage.getItem('wh-prefs') || '{}') || {};
+    } catch {}
+    d.dataset.pane = !matchMedia('(min-width: 50em)').matches
+      ? 'min'
+      : collapsed || !matchMedia('(min-width: 75rem)').matches
+        ? 'cmp'
+        : 'exp';
+    if (['purple', 'teal', 'graphite'].includes(p.accent)) d.dataset.accent = p.accent;
+    if (p.wide) d.dataset.measure = 'wide';
+    if (p.motion === false) d.dataset.motion = 'off';
+    if (p.toc === false) d.dataset.toc = 'off';
+    if ([14, 15, 17, 18].includes(p.fs)) d.style.setProperty('--wh-fs', p.fs + 'px');
+  })();
+</script>

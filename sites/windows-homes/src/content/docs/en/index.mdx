@@ -5,6 +5,9 @@ template: splash
 ---
 
 import { Image } from 'astro:assets';
+import HomeSearch from '@components/HomeSearch.astro';
+import PinnedTasks from '@components/PinnedTasks.astro';
+import RecentlyVerified from '@components/RecentlyVerified.astro';
 import cleanShot from '../../../assets/lab/win11-26h2-msinfo32.webp';
 import wslShot from '../../../assets/lab/win11-26h2-wsl2-devdrive.webp';
 import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
@@ -14,41 +17,15 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
 <section class="wh-hero">
   <div class="wh-hero-copy">
     <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2 · build 26300.9457</p>
-    <h1>Windows 11 and Windows Server, <span>without the guesswork.</span></h1>
-    <p class="wh-lede">Install it cleanly, measure before you tweak, and keep a way back. Every guide names the build it applies to, the evidence behind it, and how to undo it.</p>
-    <div class="wh-actions">
-      <a class="wh-btn wh-btn-primary" href="/en/windows/start/versions/">Start with Windows <span aria-hidden="true">→</span></a>
-      <a class="wh-btn" href="/en/server/">Windows Server</a>
-      <a class="wh-btn" href="/en/downloads/">Downloads</a>
-      <a class="wh-btn wh-btn-quiet" href="/en/hardware/">Hardware</a>
-    </div>
-    <p class="wh-micro">E1 official documentation · E2 reproduced in the lab · no ISO mirrors or activation tools.</p>
+    <h1>Stop following <span>out-of-date tutorials.</span></h1>
+    <p class="wh-lede">Plenty of Windows guides online were written for builds long gone. Every page here shows the date it was checked and the build it applies to.</p>
+    <HomeSearch />
   </div>
-
-  <div class="wh-hero-visual" aria-label="Example lab evidence from Windows 11 26H2">
-    <div class="wh-window">
-      <div class="wh-window-bar">
-        <span class="wh-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <code>Windows PowerShell — VM 361</code>
-        <span class="wh-chip">E2</span>
-      </div>
-      <pre class="wh-term">{`PS> winver
-Windows 11 Pro 26H2  ·  26300.9457
-
-PS> wsl -l -v
-  NAME      STATE     VERSION
-* Ubuntu    Stopped   2
-
-PS> $dg.SecurityServicesRunning
-{2}  # HVCI running`}</pre>
-    </div>
-    <div class="wh-float">
-      <span>VM 361</span>
-      <strong>Real lab output</strong>
-      <small>UEFI · Secure Boot · TPM 2.0</small>
-    </div>
-  </div>
+  <PinnedTasks />
 </section>
+
+<RecentlyVerified />
+
 
 <section class="wh-section">
   <div class="wh-section-head">

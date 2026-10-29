@@ -1,39 +1,213 @@
 ---
-import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
-import ProductSwitcher from './ProductSwitcher.astro';
-import { productOf } from '../lib/i18n';
+import Glyph from './shell/Glyph.astro';
+import Icon from './shell/Icon.astro';
+import NavTree from './shell/NavTree.astro';
+import { AREAS, areaOf, ui } from '../lib/shell';
 
-const { sidebar, id } = Astro.locals.starlightRoute;
-const product = productOf(id);
+const { sidebar, id, locale = 'en' } = Astro.locals.starlightRoute;
+const t = ui(locale);
+const zh = locale === 'zh';
+const base = `/${locale}`;
+const area = areaOf(id);
+const current = AREAS.find((a) => a.key === area);
 
 type Entry = {
   type: 'link' | 'group';
+  label: string;
   href?: string;
+  isCurrent?: boolean;
   entries?: Entry[];
 };
 
-const isLink = (entry: Entry) => entry.type === 'link';
-const hasProduct = (entry: Entry, p: string): boolean =>
-  isLink(entry)
-    ? String(entry.href ?? '').includes(`/${p}/`)
-    : (entry.entries ?? []).some((child) => hasProduct(child, p));
-const linksAnyProduct = (entry: Entry) =>
-  (['windows', 'server', 'hardware'] as const).some((p) => hasProduct(entry, p));
+const entries = sidebar as Entry[];
+const links = (entry: Entry): Entry[] =>
+  entry.type === 'link' ? [entry] : (entry.entries ?? []).flatMap(links);
 
-// Show only the current product's group plus shared groups (Lab, About...).
-// On a shared page with no product, show everything.
-const filtered = product
-  ? (sidebar as Entry[]).filter((entry) => hasProduct(entry, product) || !linksAnyProduct(entry))
-  : (sidebar as Entry[]);
+// A product's top-level group is the one holding its index page (`/en/windows/`).
+const productGroups = new Map(
+  (['windows', 'server', 'hardware'] as const).map((p) => [
+    p,
+    entries.find((e) => e.type === 'group' && links(e).some((l) => l.href === `${base}/${p}/`)),
+  ]),
+);
+const shared = entries.filter((e) => ![...productGroups.values()].includes(e));
+const productGroup = area === 'windows' || area === 'server' || area === 'hardware' ? productGroups.get(area) : undefined;
+
+// On a product page the product's groups become the top level; elsewhere the products are links.
+const main: Entry[] = productGroup?.entries ?? [];
+const isHome = id === locale || id === `${locale}/index` || id === '' || id === 'index';
+const path = Astro.url.pathname;
 ---
 
 <SidebarPersister>
-  <ProductSwitcher />
-  <SidebarSublist sublist={filtered as any} />
+  <div class="wh-nav">
+    <div class="wh-area">
+      <button
+        type="button"
+        class="wh-area-btn"
+        popovertarget="wh-area-menu"
+        aria-haspopup="menu"
+        title={t.chooseArea}
+      >
+        <Glyph name={current?.glyph ?? 'docs'} />
+        <span class="lbl">{current ? (zh ? current.zh : current.en) : t.allAreas}</span>
+        <Icon name="down" class="chev" />
+      </button>
+      <div id="wh-area-menu" class="wh-flyout wh-area-menu" popover role="menu" aria-label={t.chooseArea}>
+        {
+          AREAS.map((a) => (
+            <a
+              role="menuitem"
+              href={`${base}/${a.key}/`}
+              class:list={['wh-mi', { on: a.key === area }]}
+              aria-current={a.key === area ? 'true' : undefined}
+            >
+              <Glyph name={a.glyph} />
+              <span>
+                <b>{zh ? a.zh : a.en}</b>
+                <small>{zh ? a.zh_d : a.en_d}</small>
+              </span>
+              {a.key === area && <Icon name="check" class="tick" />}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+
+    <ul class="wh-navlist">
+      <li>
+        <a class="wh-ni" href={`${base}/`} aria-current={isHome ? 'page' : undefined} title={t.home}>
+          <Icon name="home" />
+          <span class="lbl">{t.home}</span>
+        </a>
+      </li>
+      <li>
+        <a
+          class="wh-ni"
+          href={`${base}/docs/`}
+          aria-current={path === `${base}/docs/` ? 'page' : undefined}
+          title={t.allDocs}
+        >
+          <Icon name="library" />
+          <span class="lbl">{t.allDocs}</span>
+        </a>
+      </li>
+      <li class="wh-sep" role="separator"></li>
+      {
+        productGroup ? (
+          <>
+            <li class="wh-cap">{current ? (zh ? current.zh : current.en) : ''}</li>
+            <NavTree entries={main} />
+          </>
+        ) : (
+          <>
+            <li class="wh-cap">{t.areas}</li>
+            {AREAS.filter((a) => productGroups.get(a.key as 'windows')).map((a) => (
+              <li>
+                <a class="wh-ni" href={`${base}/${a.key}/`} title={zh ? a.zh : a.en}>
+                  <Glyph name={a.glyph} class="ni-glyph" />
+                  <span class="lbl">{zh ? a.zh : a.en}</span>
+                </a>
+              </li>
+            ))}
+          </>
+        )
+      }
+      <li class="wh-sep" role="separator"></li>
+      <NavTree entries={shared} />
+    </ul>
+
+    <div class="wh-pfoot">
+      <a
+        class="wh-ni"
+        href={`${base}/settings/`}
+        aria-current={path === `${base}/settings/` ? 'page' : undefined}
+        title={t.settings}
+      >
+        <Icon name="gear" class="spin" />
+        <span class="lbl">{t.settings}</span>
+      </a>
+    </div>
+  </div>
 </SidebarPersister>
 
-<div class="md:sl-hidden">
+<div class="md:sl-hidden wh-mfoot">
   <MobileMenuFooter />
 </div>
+
+<script>
+  // Slide the selection pill from where it was on the previous page (WinUI's indicator move).
+  const KEY = 'wh-pill';
+  const pane = document.getElementById('starlight__sidebar');
+  const still = () =>
+    matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.motion === 'off';
+
+  const visiblePill = (): HTMLElement | null => {
+    const items = pane?.querySelectorAll<HTMLElement>('.wh-ni[aria-current="page"], .wh-grp:has([aria-current="page"]) > details > summary');
+    for (const el of items ?? []) {
+      if (el.offsetParent && getComputedStyle(el, '::before').opacity !== '0') return el;
+    }
+    return null;
+  };
+
+  try {
+    const prev = JSON.parse(sessionStorage.getItem(KEY) || 'null') as { y: number } | null;
+    sessionStorage.removeItem(KEY);
+    const el = visiblePill();
+    if (prev && el && !still()) {
+      const r = el.getBoundingClientRect();
+      const d = prev.y - (r.top + r.height / 2);
+      if (Math.abs(d) > 2 && Math.abs(d) < innerHeight) {
+        const stretch = 1 + Math.min(Math.abs(d) / 24, 2.5);
+        el.animate(
+          [
+            { transform: `translateY(${d}px)` },
+            { transform: `translateY(${d * 0.35}px) scaleY(${stretch})`, offset: 0.45 },
+            { transform: 'none' },
+          ],
+          { duration: 360, easing: 'cubic-bezier(0.1, 0.9, 0.2, 1)', pseudoElement: '::before' },
+        );
+      }
+    }
+  } catch {
+    /* storage blocked or pseudo-element animation unsupported */
+  }
+
+  pane?.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a.wh-ni');
+    if (!a) return;
+    const from = visiblePill();
+    if (!from) return;
+    const r = from.getBoundingClientRect();
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ y: r.top + r.height / 2 }));
+    } catch {
+      /* ignore */
+    }
+  });
+
+  // In the compact rail a group has no room to open, so clicking it opens the pane as an overlay.
+  pane?.addEventListener('click', (e) => {
+    const summary = (e.target as Element).closest('.wh-grp summary');
+    const root = document.documentElement;
+    if (!summary || root.dataset.pane !== 'cmp' || 'overlay' in root.dataset) return;
+    e.preventDefault();
+    const details = summary.parentElement as HTMLDetailsElement;
+    details.open = true;
+    document.dispatchEvent(new CustomEvent('wh:overlay', { detail: true }));
+    requestAnimationFrame(() => summary.scrollIntoView({ block: 'nearest' }));
+  });
+
+  // The area menu is a popover; place it under its button.
+  const areaBtn = document.querySelector<HTMLElement>('.wh-area-btn');
+  const areaMenu = document.getElementById('wh-area-menu');
+  areaMenu?.addEventListener('beforetoggle', (e) => {
+    if ((e as ToggleEvent).newState !== 'open' || !areaBtn) return;
+    const r = areaBtn.getBoundingClientRect();
+    areaMenu.style.top = `${r.bottom + 4}px`;
+    areaMenu.style.left = `${Math.max(8, r.left)}px`;
+  });
+</script>
