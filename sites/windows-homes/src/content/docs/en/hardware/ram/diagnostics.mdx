@@ -1,0 +1,127 @@
+---
+title: "Memory fault finding on Windows: from symptom to RMA"
+description: "A step-by-step method: reproduce the symptom, isolate the module, test properly, and know when it is the slot, the CPU IMC or the module."
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['内存 检测 报错', '内存故障 排查', 'memory test windows', 'memtest86']
+sources:
+  - label: Microsoft Learn — WHEA reference
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/
+  - label: Microsoft Learn — Win32_PhysicalMemory
+    url: https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-physicalmemory
+  - label: Microsoft Learn — Win32_PageFileSetting
+    url: https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-pagefilesetting
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Bad memory rarely announces itself. It shows up as **random** failures that move around:
+
+- different bugcheck codes each time (`0x1A`, `0x50`, `0x3B`, `0x124`);
+- applications crashing in different DLLs;
+- installers failing with checksum errors;
+- files that corrupt silently.
+
+The method is: prove it is memory, isolate which module, then decide module vs slot vs CPU.
+
+## Step 1: rule out the easy impostors
+
+Before blaming the DIMMs, check the things that look identical:
+
+```powershell
+# storage errors look like memory errors
+Get-PhysicalDisk | Select-Object FriendlyName,HealthStatus,OperationalStatus
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='disk','Ntfs','volmgr'} -MaxEvents 20 |
+  Select-Object TimeCreated,ProviderName,Id,LevelDisplayName
+
+# driver-level and firmware events
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'} -MaxEvents 20 |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message
+```
+
+A failing SSD with bad sectors produces checksum failures and bugchecks that look exactly like bad RAM. Check SMART first — it is faster than a memory test.
+
+## Step 2: reproduce on purpose
+
+Memory faults are load- and temperature-dependent. A machine that passes at idle can fail after an hour of real work.
+
+Use a workload that touches a lot of memory:
+
+- a large compile or archive extraction;
+- a virtual machine with a fixed RAM allocation;
+- a memory tester with several passes.
+
+Record what you were doing and how long it took to fail. A fault that appears in three minutes after boot is a different class of problem from one that appears after four hours.
+
+## Step 3: test memory properly
+
+Two options:
+
+- **In-Windows test** (fast, less trustworthy): the Windows Memory Diagnostic schedules a test on the next boot. Convenient, but it uses the running OS's memory map.
+- **Bootable tester** (slow, trustworthy): run several full passes overnight. One pass is not a verdict.
+
+Test rules that make the result meaningful:
+
+1. **Test the sticks one at a time**, in the primary slot.
+2. **Test at stock settings** (XMP off). With XMP on you are testing the overclock, not the module.
+3. **Test for hours**, not minutes.
+4. **Record errors verbatim** — address, test name, pass number.
+
+## Step 4: isolate the component
+
+| Result | Conclusion |
+|---|---|
+| Errors on one module in any slot | Module is faulty — replace |
+| Errors only in one slot, any module | Slot or board trace — test another board if possible |
+| Errors everywhere, all modules | CPU memory controller, firmware, or power delivery |
+| Errors only with all slots populated | Memory controller load/rank limit; reduce population or lower speed |
+| Errors only with XMP on | Profile not stable on this platform — see [XMP](/en/hardware/ram/xmp-expo/) |
+
+Before replacing hardware, update the **firmware**. Memory training and compatibility fixes ship in BIOS/UEFI updates more often than people expect.
+
+## Step 5: what evidence to keep for an RMA
+
+Warranty departments reject vague claims. Keep:
+
+- the exact failure (bugcheck code, event log entries, screenshots);
+- the memory test log (passes, error addresses);
+- the configuration at failure (speed, slots, XMP state);
+- the module part numbers and serial numbers;
+- what you already ruled out (SSD, PSU, drivers).
+
+<Aside type="caution" title="Never “fix” it by lowering the speed">
+Dropping memory speed can hide a marginal fault instead of fixing it. If stock settings are unstable, that is a fault — lowering speed is a workaround for a machine you are about to replace or RMA.
+</Aside>
+
+## Step 6: after the replacement
+
+1. Test the new module alone, stock settings, several passes.
+2. Add the other modules back one at a time.
+3. Re-enable XMP only if you actually need it, and re-run the verification.
+4. Watch WHEA for a week.
+
+## Related
+
+- [ECC and WHEA](/en/hardware/ram/ecc-whea/)
+- [Memory compression and page file](/en/hardware/ram/compression-pagefile/)
+- [Hardware failure evidence](/en/hardware/)
+
+## Lab boundary
+
+E1. The procedure is standard practice documented by Microsoft (WHEA, memory diagnostics) and platform vendors. The lab cannot inject memory faults into a VM, so no failing module was reproduced here.
+
+<PageSources />

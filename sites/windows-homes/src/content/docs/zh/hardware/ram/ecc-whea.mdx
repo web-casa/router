@@ -1,0 +1,108 @@
+---
+title: "ECC 内存在 Windows 上到底有没有用：WHEA 能与不能"
+description: "ECC 在桌面与服务器上如何工作、WHEA 记录什么、为什么 ECC 不能替代备份，以及什么时候值得为平台多花钱。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['ecc 内存 有用吗', 'ecc windows', 'whea 内存错误', 'ecc udimm rdimm']
+sources:
+  - label: Microsoft Learn — WHEA 参考
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/whea/
+  - label: Microsoft Learn — Win32_PhysicalMemory
+    url: https://learn.microsoft.com/zh-cn/windows/win32/cimwin32prov/win32-physicalmemory
+  - label: Microsoft Learn — Windows Server 硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/hardware-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+ECC 在硬件层检测并纠正单比特内存错误。在 Windows 上它是**透明的**：没有开关、没有驱动、也没有面向消费者的"ECC 已开启"设置。
+
+有 ECC 之后改变的：
+
+- 单比特错误被静默纠正（服务器平台可通过 WHEA 记录）；
+- 平台（CPU + 主板 + 内存类型）必须支持——部分消费级主板支持 ECC UDIMM，RDIMM 只在服务器平台；
+- 成本与频率的取舍是真实的，尤其在大容量时。
+
+**不会**改变的：ECC 不防止错误发生、不替代备份、也挡不住软件 bug、断电或控制器故障。
+
+## 你有没有 ECC
+
+```powershell
+Get-CimInstance Win32_PhysicalMemory |
+  Select-Object DeviceLocator,Capacity,Speed,Manufacturer,PartNumber,SMBIOSMemoryType
+Get-CimInstance -ClassName Win32_PhysicalMemoryArray | Select-Object MemoryDevices,MaxCapacity
+```
+
+`SMBIOSMemoryType` 区分的是 DDR4/DDR5 类型，不是 ECC。可靠答案来自三处：
+
+1. **主板规格**（是否支持 ECC UDIMM / RDIMM）；
+2. **内存条料号**（unbuffered ECC 还是 registered ECC）；
+3. **固件设置**（部分主板有 ECC 页面）。
+
+三处都确认不了，就当作没有 ECC。
+
+## WHEA 记录什么
+
+WHEA 是 Windows 硬件错误架构：接收固件与 CPU 上报硬件错误的系统层。
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'} -MaxEvents 30 |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message
+```
+
+典型事件：
+
+- **可纠正**的机器检查/内存错误——硬件已经修好；
+- **不可纠正**错误——数据可能已损坏，机器可能蓝屏；
+- 根本不是内存的 PCIe/CPU/温度错误。
+
+消费级平台上，可纠正错误的记录往往很稀疏甚至没有：硬件静默纠正，什么也没进事件日志。日志为空**不**等于没发生过错误。
+
+<Aside type="caution" title="沉默不等于健康">
+带 ECC 的消费级主板可能几个月都在纠正错误却什么都不记录，因为平台不把可纠正错误转发给 WHEA。不要把空日志读成"内存完美"。
+</Aside>
+
+## ECC 真正划得来的场景
+
+| 场景 | 值得吗 |
+|---|---|
+| 常开服务器、虚拟机、数据库 | 值得——页缓存里翻一个比特，往往到损坏数据时才被发现 |
+| 长时间计算（渲染、仿真） | 值得——几天的工作都在内存里 |
+| 带校验的文件系统（ReFS、ZFS） | 值得——校验能发现损坏，ECC 能更早阻止 |
+| 游戏/办公桌面 | 边际收益低，钱花在容量上更值 |
+| 笔记本 | 通常根本没有这个选项 |
+
+成本不只是内存条：支持 ECC UDIMM 的消费级主板是少数，registered ECC 需要服务器平台。
+
+## 怀疑内存有问题时怎么查
+
+1. 查 WHEA 里的不可纠正错误与蓝屏码（`0x1A`、`0x124`）。
+2. 机器空闲时跑多轮完整内存测试。
+3. 错误集中在某一条上，就拔掉或更换后重测。
+4. ECC 平台用厂商管理工具（iDRAC/iLO/IPMI）看每条的纠错计数；Windows 本身常常看不到。
+
+## 相关
+
+- [XMP 与稳定性](/zh/hardware/ram/xmp-expo/)
+- [内存故障排查](/zh/hardware/ram/diagnostics/)
+- [内存容量怎么选](/zh/hardware/ram/)
+
+## 实验室边界
+
+E1。ECC 行为依据微软 WHEA 文档与平台规格。实验室跑的是非 ECC 虚拟机，没有复现任何 ECC 错误。
+
+<PageSources />

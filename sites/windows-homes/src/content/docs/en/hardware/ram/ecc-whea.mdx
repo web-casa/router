@@ -1,0 +1,107 @@
+---
+title: "Does ECC memory matter on Windows? What WHEA can and cannot tell you"
+description: "How ECC works on Windows desktops and servers, what WHEA logs, why ECC does not replace backups, and when it is worth the platform cost."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['ecc 内存 有用吗', 'ecc windows', 'whea 内存错误', 'ecc udimm rdimm']
+sources:
+  - label: Microsoft Learn — WHEA reference
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/
+  - label: Microsoft Learn — Win32_PhysicalMemory
+    url: https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-physicalmemory
+  - label: Microsoft Learn — Windows Server hardware requirements
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+ECC detects and corrects single-bit memory errors in hardware. On Windows it is **transparent**: there is no toggle, no driver, and no consumer-facing "ECC is on" setting.
+
+What changes with ECC:
+
+- single-bit errors are corrected silently (and can be logged via WHEA on server platforms);
+- the platform (CPU + board + memory type) must support it — ECC UDIMM on some consumer boards, RDIMM only on server platforms;
+- cost and speed trade-offs are real, especially at high capacity.
+
+What does **not** change: ECC does not prevent errors, does not replace backups, and does not protect against software bugs, power loss or controller failure.
+
+## Do you have it?
+
+```powershell
+Get-CimInstance Win32_PhysicalMemory |
+  Select-Object DeviceLocator,Capacity,Speed,Manufacturer,PartNumber,SMBIOSMemoryType
+Get-CimInstance -ClassName Win32_PhysicalMemoryArray | Select-Object MemoryDevices,MaxCapacity
+```
+
+`SMBIOSMemoryType` distinguishes DDR4/DDR5 types, not ECC. The reliable answer comes from three places:
+
+1. the **motherboard spec** (supports ECC UDIMM / RDIMM or not);
+2. the **module part number** (unbuffered ECC vs registered ECC);
+3. the **firmware setup** (some boards expose an ECC page).
+
+If you cannot confirm all three, assume no ECC.
+
+## What WHEA logs
+
+WHEA is the Windows Hardware Error Architecture: the OS layer that receives hardware errors from firmware and the CPU.
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'} -MaxEvents 30 |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message
+```
+
+Typical events:
+
+- **corrected** machine-check / memory errors — hardware fixed it;
+- **uncorrected** errors — data may be corrupt, and the machine may bugcheck;
+- PCIe/CPU/thermal errors that are not memory at all.
+
+On consumer platforms, corrected-error logging is often sparse or absent: the hardware corrects silently and nothing reaches the event log. That absence is **not** evidence that no errors happened.
+
+<Aside type="caution" title="Silence is not health">
+A consumer board with ECC may correct errors for months without logging anything, because the platform does not forward corrected errors to WHEA. Do not read an empty event log as "memory is perfect".
+</Aside>
+
+## Where ECC actually pays off
+
+| Scenario | Worth it? |
+|---|---|
+| Always-on server, VMs, databases | Yes — a single-bit flip in a page cache is invisible until it corrupts something |
+| Long-running compute (renders, simulations) | Yes — days of work in RAM |
+| Checksummed filesystems (ReFS, ZFS) | Yes — checksums catch corruption, ECC stops it earlier |
+| Gaming/office desktop | Marginal; money is better spent on capacity |
+| Laptop | Usually not available at all |
+
+The cost is not only the modules: consumer boards that support ECC UDIMM are a subset, and registered ECC requires a server platform.
+
+## Diagnosing a suspected memory problem
+
+1. Check WHEA for uncorrected errors and bugcheck codes (`0x1A`, `0x124`).
+2. Run several full memory test passes with the machine idle.
+3. If errors cluster on one module, remove or replace it and retest.
+4. On ECC platforms, use the vendor management tool (iDRAC/iLO/IPMI) for per-DIMM error counts; Windows alone often cannot show them.
+
+## Related
+
+- [XMP and stability](/en/hardware/ram/xmp-expo/)
+- [Memory diagnostics](/en/hardware/ram/diagnostics/)
+
+## Lab boundary
+
+E1. ECC behaviour is described from Microsoft's WHEA documentation and platform specifications. The lab runs non-ECC virtual machines, so no ECC error was reproduced.
+
+<PageSources />

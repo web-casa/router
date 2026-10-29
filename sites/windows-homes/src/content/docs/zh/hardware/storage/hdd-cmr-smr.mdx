@@ -1,0 +1,108 @@
+---
+title: "2026 年的机械硬盘：CMR 与 SMR，以及 Windows 还能拿它做什么"
+description: "机械盘在 Windows 上还有哪些用途、SMR 如何改变写入行为、存储池与 ReFS 各自适合什么。"
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['smr cmr 区别', 'hdd 还能用吗', '机械硬盘 用途', 'nas 盘']
+sources:
+  - label: Microsoft Learn — Storage Spaces 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/storage-spaces/overview
+  - label: Microsoft Learn — NTFS 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/ntfs-overview
+  - label: Microsoft Learn — Get-PhysicalDisk
+    url: https://learn.microsoft.com/zh-cn/powershell/module/storage/get-physicaldisk
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+机械硬盘失去了系统盘的位置，但保住了三个角色：
+
+1. **大容量冷存储**——媒体、归档、备份。
+2. **NAS 或存储池的廉价容量**。
+3. **顺序读写负载**，单位容量成本占主导时。
+
+它不擅长随机 I/O 和任何交互式工作。2026 年拿机械盘当启动盘，是你能选的最大的体感降级。
+
+## 一段话讲清 CMR 与 SMR
+
+- **CMR**（传统磁记录）磁道并排写，性能可预测。
+- **SMR**（叠瓦式）让磁道重叠，每张盘片装更多数据。写入落在已写过的带内时需要**读-改-写**整条带，随机写性能会塌陷。
+
+SMR 适合只追加的归档，不适合 RAID 重建、虚拟机镜像和活跃数据库。很多消费级盘是 SMR 却没有显著标注；厂商数据手册是唯一可靠来源。
+
+| 负载 | CMR | SMR |
+|---|---|---|
+| 媒体归档（写一次） | 好 | 好 |
+| 备份目标，顺序写 | 好 | 可接受 |
+| 虚拟机磁盘镜像 | 好 | 差 |
+| RAID 重建 | 可接受 | 痛苦 |
+| 游戏安装/解包 | 可接受 | 差 |
+
+## Windows 拿它做什么
+
+- **Storage Spaces** 可以池化并加冗余或精简配置。
+- **ReFS** 在受支持的卷上提供完整性流与块克隆；客户端 Windows 不能用它启动。
+- **NTFS** 仍是默认，单盘场景足够。
+- **备份**交给 Windows 备份或第三方工具，硬盘本身不关心。
+
+```powershell
+Get-PhysicalDisk | Select-Object FriendlyName,MediaType,BusType,Size,HealthStatus,SpindleSpeed
+Get-Volume | Select-Object DriveLetter,FileSystemType,Size,SizeRemaining
+```
+
+`MediaType` 显示 `HDD` 或 `SSD`，够做池规划，但**不**显示 CMR/SMR——那只能查数据手册。
+
+## 机械盘还赢在哪
+
+- **单位容量成本**在 8TB 以上明显占优。
+- **写入寿命**适合监控/归档型写入。
+- **冷数据**不该占用 SSD 的寿命和预算。
+
+它输在：任何随机读的场景（应用启动、虚拟机开机、索引、Windows 更新里的大量小文件）。
+
+## 一个合理的 Windows 布局
+
+| 角色 | 介质 |
+|---|---|
+| 系统 + 应用 | NVMe SSD（带 DRAM 或 HMB） |
+| 项目/虚拟机镜像 | NVMe 或 SATA SSD |
+| 媒体/归档 | HDD，优先 CMR |
+| 备份目标 | HDD 或 NAS，与源分开 |
+| 临时/scratch | SSD（HDD 做临时盘很痛苦） |
+
+<Aside type="tip" title="买数据手册，不是买营销名">
+"NAS 盘""监控盘""桌面盘"描述的是固件调校与年写入负载评级，不是记录方式。放进 RAID 或 7×24 机器之前，先查手册里的 CMR/SMR 与 TB/年 评级。
+</Aside>
+
+## 信任一个池之前先验证
+
+1. 加数据前确认每块盘都是 `Healthy`。
+2. 填到约 80% 再测一次写入速度——SMR 和叠瓦缓存往往在后期才暴露。
+3. 池支持校验就跑到一次 scrub/verify。
+4. 保留备份：冗余池防的是坏盘，不是误删、勒索软件或控制器故障。
+
+## 相关
+
+- [NVMe 代际](/zh/hardware/storage/nvme-generations/)
+- [Storage Spaces](/zh/hardware/storage/storage-spaces/)
+- [硬盘健康](/zh/hardware/storage/health-smart/)
+
+## 实验室边界
+
+E1。记录方式是厂商文档描述的硬盘属性；Windows 只报 `MediaType`，不报 CMR/SMR。本文没有实测任何机械硬盘。
+
+<PageSources />

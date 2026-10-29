@@ -775,6 +775,70 @@ const meta = {
           ],
         },
         {
+          label: 'Memory',
+          translations: zh('内存'),
+          items: [
+            { label: 'Sizing: 16, 32 or 64GB', translations: zh('容量：16/32/64GB'), slug: 'hardware/ram' },
+            {
+              label: 'XMP and EXPO stability',
+              translations: zh('XMP 与 EXPO 稳定性'),
+              slug: 'hardware/ram/xmp-expo',
+            },
+            {
+              label: 'ECC and WHEA',
+              translations: zh('ECC 与 WHEA'),
+              slug: 'hardware/ram/ecc-whea',
+            },
+            {
+              label: 'Compression and page file',
+              translations: zh('压缩与页面文件'),
+              slug: 'hardware/ram/compression-pagefile',
+            },
+            {
+              label: 'Channels and shared memory',
+              translations: zh('通道与共享显存'),
+              slug: 'hardware/ram/channels-uma',
+            },
+            {
+              label: 'Memory fault finding',
+              translations: zh('内存故障排查'),
+              slug: 'hardware/ram/diagnostics',
+            },
+          ],
+        },
+        {
+          label: 'Storage',
+          translations: zh('存储'),
+          items: [
+            { label: 'SSD: DRAM, HMB, QLC', translations: zh('SSD：DRAM/HMB/QLC'), slug: 'hardware/ssd' },
+            {
+              label: 'NVMe generations',
+              translations: zh('NVMe 代际'),
+              slug: 'hardware/storage/nvme-generations',
+            },
+            {
+              label: 'HDD: CMR vs SMR',
+              translations: zh('机械盘：CMR 与 SMR'),
+              slug: 'hardware/storage/hdd-cmr-smr',
+            },
+            {
+              label: 'Storage Spaces',
+              translations: zh('存储池'),
+              slug: 'hardware/storage/storage-spaces',
+            },
+            {
+              label: 'BitLocker and hardware encryption',
+              translations: zh('BitLocker 与硬件加密'),
+              slug: 'hardware/storage/bitlocker-hardware-encryption',
+            },
+            {
+              label: 'Drive health and SMART',
+              translations: zh('硬盘健康与 SMART'),
+              slug: 'hardware/storage/health-smart',
+            },
+          ],
+        },
+        {
           label: 'Vendors',
           translations: zh('厂商'),
           items: [
