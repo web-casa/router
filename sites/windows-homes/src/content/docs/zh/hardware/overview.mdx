@@ -30,11 +30,20 @@ import PageSources from '@components/PageSources.astro';
 
 <div class="vendor-grid">
   <VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="完整驱动与控制面板路径；有卡进实验室后补测量条目。" href="/zh/hardware/nvidia/" />
-  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + 芯片组驱动；Ryzen 电源与 CPPC 行为属于驱动栈的一部分。" />
-  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc 与核显；ReBAR、XeSS 设置会影响结果。" />
-  <VendorCard vendor="海光" tier="B" officialSupport={false} driver="厂商 / 芯片组" note="不在微软受支持处理器列表。Windows 安装按“非官方支持”处理，并记录驱动来源。" />
-  <VendorCard vendor="摩尔线程" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="有官方 Windows 驱动渠道，但游戏兼容有限，必须逐款确认。" />
+  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + 芯片组驱动；Ryzen 电源与 CPPC 行为属于驱动栈的一部分。" href="/zh/hardware/gpu/amd-drivers/" />
+  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc 与核显；ReBAR、XeSS 设置会影响结果。" href="/zh/hardware/gpu/intel-drivers/" />
+  <VendorCard vendor="海光" tier="B" officialSupport={false} driver="厂商 / 芯片组" note="不在微软受支持处理器列表。Windows 安装按「非官方支持」处理，并记录驱动来源。" href="/zh/hardware/hygon-moore-threads/" />
+  <VendorCard vendor="摩尔线程" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="有官方 Windows 驱动渠道，但游戏兼容有限，必须逐款确认。" href="/zh/hardware/hygon-moore-threads/" />
 </div>
+
+## 每个厂商页在哪
+
+- [NVIDIA](/zh/hardware/nvidia/)——驱动分支、控制面板、回滚。
+- [AMD Radeon](/zh/hardware/gpu/amd-drivers/)——Adrenalin、与 Windows Update 抢驱动、笔记本 OEM 驱动。
+- [Intel Arc 与核显](/zh/hardware/gpu/intel-drivers/)——DCH 打包、混合显卡、MUX。
+- [海光与摩尔线程](/zh/hardware/hygon-moore-threads/)——只讲支持边界，不做跑分承诺。
+
+跨厂商通用内容：[WDDM、HAGS 与 MPO](/zh/hardware/gpu/wddm-hags-mpo/)、[驱动回滚](/zh/hardware/gpu/driver-rollback/)、[虚拟机里的显卡](/zh/hardware/gpu/passthrough/)。
 
 ## 怎么读“官方支持”
 

@@ -1,6 +1,6 @@
 ---
 title: "Vendor matrix: NVIDIA, AMD, Intel, Hygon and Moore Threads"
-description: Compare official Windows support, driver channels and lab coverage for the five vendor hubs, including the Hygon and Moore Threads boundaries.
+description: Compare official Windows support and driver channels for NVIDIA, AMD, Intel, Hygon and Moore Threads, with links to each vendor hub and the boundaries that decide what we will claim.
 pageType: vendor
 tested: false
 testedBuilds: ['26300.9711', '26100.33650']
@@ -30,11 +30,20 @@ import PageSources from '@components/PageSources.astro';
 
 <div class="vendor-grid">
   <VendorCard vendor="NVIDIA" tier="A" officialSupport={true} driver="Game Ready / Studio" note="Full driver and control-panel path; measurement entries when a card is in the lab." href="/en/hardware/nvidia/" />
-  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + chipset drivers; Ryzen power and CPPC behavior is part of the stack." />
-  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc and integrated graphics; ReBAR and XeSS settings matter." />
-  <VendorCard vendor="Hygon" tier="B" officialSupport={false} driver="Vendor / chipset" note="Not in Microsoft’s supported processor list. Treat Windows installs as unsupported and document the driver source." />
-  <VendorCard vendor="Moore Threads" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="Official Windows driver channel, but game compatibility is limited and must be checked per title." />
+  <VendorCard vendor="AMD" tier="A" officialSupport={true} driver="Adrenalin / PRO" note="GPU + chipset drivers; Ryzen power and CPPC behavior is part of the stack." href="/en/hardware/gpu/amd-drivers/" />
+  <VendorCard vendor="Intel" tier="A" officialSupport={true} driver="Arc / Core Ultra" note="Arc and integrated graphics; ReBAR and XeSS settings matter." href="/en/hardware/gpu/intel-drivers/" />
+  <VendorCard vendor="Hygon" tier="B" officialSupport={false} driver="Vendor / chipset" note="Not in Microsoft’s supported processor list. Treat Windows installs as unsupported and document the driver source." href="/en/hardware/hygon-moore-threads/" />
+  <VendorCard vendor="Moore Threads" tier="B" officialSupport={true} driver="PES / MTT S80-S70" note="Official Windows driver channel, but game compatibility is limited and must be checked per title." href="/en/hardware/hygon-moore-threads/" />
 </div>
+
+## Where each vendor hub lives
+
+- [NVIDIA](/en/hardware/nvidia/) — driver branch, control panel, rollback.
+- [AMD Radeon](/en/hardware/gpu/amd-drivers/) — Adrenalin, Windows Update conflicts, OEM laptop drivers.
+- [Intel Arc and integrated graphics](/en/hardware/gpu/intel-drivers/) — DCH packaging, hybrid graphics, MUX.
+- [Hygon and Moore Threads](/en/hardware/hygon-moore-threads/) — support boundaries without benchmark promises.
+
+Cross-vendor reading that applies to all of them: [WDDM, HAGS and MPO](/en/hardware/gpu/wddm-hags-mpo/), [driver rollback](/en/hardware/gpu/driver-rollback/), and [GPUs in a VM](/en/hardware/gpu/passthrough/).
 
 ## How to read “official support”
 

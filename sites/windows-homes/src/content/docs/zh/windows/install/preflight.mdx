@@ -95,4 +95,12 @@ TPM/Secure Boot 绕过会把机器移出受支持配置。我们不记录这些�
 
 VM 361 使用 OVMF、vTPM 2.0 和 Secure Boot，报告 UEFI/Secure Boot On。所以干净安装能走受支持路径。没有 TPM 的 VM 可以做别的测试，但不能作为“Windows 11 受支持”的证据。
 
+## 硬件要求与固件
+
+上面的安装路径假设这台机器确实能跑 Windows 11。如果你正在检查一台准备清空的机器，或者即将改动 TPM/安全启动/CSM，先读这两篇：
+
+- [各 Windows 版本的硬件要求](/zh/hardware/buy/os-hardware-matrix/)——26H2、LTSC 与 Server 一张表。
+- [真正改变 Windows 行为的 UEFI 设置](/zh/hardware/build/uefi-settings/)——以及改动顺序。
+- [二手电脑验机清单](/zh/hardware/buy/used-checklist/)——机器不是全新时。
+
 <PageSources />

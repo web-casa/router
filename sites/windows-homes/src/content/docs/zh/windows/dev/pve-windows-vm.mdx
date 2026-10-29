@@ -137,4 +137,10 @@ qm config 361 | egrep '^(machine|bios|efidisk0|tpmstate0|scsi0|sata0|net0|agent)
 - 不提供激活指导。
 - 不声称 VM 分数等于物理机。
 
+## 宿主配置与嵌套虚拟化
+
+- [Proxmox 宿主内存：Windows 虚拟机到底吃多少](/zh/hardware/homelab/host-memory/)——31.2GB 宿主跑两台 8GB 来宾的实测。
+- [迷你主机当 PVE 宿主](/zh/hardware/homelab/mini-pc-host/)——核数、内存、网卡与存储怎么算。
+- [虚拟化开关检查](/zh/hardware/cpu/virtualization-flags/)——来宾里跑 WSL2 为什么需要 `--cpu host`。
+
 <PageSources />

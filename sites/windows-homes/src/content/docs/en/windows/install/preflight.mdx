@@ -95,4 +95,12 @@ TPM/Secure Boot bypasses move the machine outside the supported configuration. W
 
 VM 361 uses OVMF, vTPM 2.0 and Secure Boot, and reports UEFI/Secure Boot On. That is why the clean install can follow the supported path. A VM without a TPM is useful for other tests, but not for “Windows 11 supported” evidence.
 
+## Hardware requirements and firmware
+
+The install path above assumes the machine can actually run Windows 11. If you are checking a machine before wiping it — or you are about to change TPM/Secure Boot/CSM — read these first:
+
+- [Hardware requirements by Windows version](/en/hardware/buy/os-hardware-matrix/) — one matrix for 26H2, LTSC and Server.
+- [UEFI settings that change how Windows behaves](/en/hardware/build/uefi-settings/) — and the order to change them.
+- [Used PC checklist](/en/hardware/buy/used-checklist/) — when the machine is not new.
+
 <PageSources />
