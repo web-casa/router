@@ -1,4 +1,9 @@
 /*
+ * LAYER 4 of 4 — landing pages only. Loaded after content.css; nothing here may
+ * affect an article page.
+ */
+
+/*
  * Landing pages (home, product hubs) in the WinUI style: a hero banner like the Settings home
  * page, SettingsCard grids, numbered step cards and a Windows Terminal window for lab output.
  * The markup lives in the MDX pages; Starlight's Markdown spacing is reset here.

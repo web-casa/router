@@ -14,6 +14,9 @@ const meta = {
   ...base,
   // Fluent 2 tokens and the WinUI shell load after the older theme so they win where both set a value.
   customCss: [
+    // Self-hosted Latin fallback: Segoe UI wins on Windows, SF on macOS, Geist elsewhere.
+    '@fontsource-variable/geist',
+    '@fontsource-variable/geist-mono',
     './src/styles/theme.css',
     './src/styles/fluent.css',
     './src/styles/shell.css',

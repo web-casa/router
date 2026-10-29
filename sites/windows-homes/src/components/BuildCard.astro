@@ -55,9 +55,6 @@ const t = pick(locale, {
     type: 'Page type',
     notStated: 'Not stated',
     notVerified: 'Not verified yet',
-    copy: 'Copy',
-    copied: 'Copied',
-    copyLabel: 'Copy the test environment as text',
     show: 'Show details',
     hide: 'Hide details',
     levels: { E1: 'Official documentation', E2: 'Reproduced in the lab', E3: 'Verified on physical hardware' },
@@ -82,9 +79,6 @@ const t = pick(locale, {
     type: '页面类型',
     notStated: '未标注',
     notVerified: '尚未核验',
-    copy: '复制',
-    copied: '已复制',
-    copyLabel: '以文本复制测试环境',
     show: '显示详细信息',
     hide: '隐藏详细信息',
     levels: { E1: '官方文档', E2: '实验室复现', E3: '物理机验证' },
@@ -121,12 +115,6 @@ const rows: Row[] = [
   data.testEnvironment && { key: 'machine', label: t.machine, text: data.testEnvironment },
   { key: 'type', label: t.type, text: kind },
 ].filter(Boolean) as Row[];
-
-const plain = [
-  `${t.title}:`,
-  ...rows.map((r) => `${r.label}: ${r.badge ? r.badge + ' ' : ''}${r.text}`),
-  Astro.url.href,
-].join('\n');
 ---
 
 <section class="wh-exp wh-tested open not-content" aria-label={t.title}>
@@ -138,16 +126,6 @@ const plain = [
     </div>
     <span class="tr">
       {level && <span class:list={['wh-badge', level]} title={t.levels[level]}>{level}</span>}
-      <button
-        type="button"
-        class="wh-btn wh-copy"
-        data-copy={plain}
-        data-done={t.copied}
-        aria-label={t.copyLabel}
-      >
-        <Icon name="copy" />
-        <span>{t.copy}</span>
-      </button>
       <button
         type="button"
         class="wh-chev"

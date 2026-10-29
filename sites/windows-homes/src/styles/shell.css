@@ -1,4 +1,9 @@
 /*
+ * LAYER 2 of 4 — chrome. Title bar, NavigationView pane, Mica surfaces and the
+ * responsive display modes (minimal / compact / expanded).
+ */
+
+/*
  * The WinUI shell: title bar, NavigationView pane (expanded / compact / minimal), and the content
  * layer that sits on Mica. Starlight's own layout rules live in `@layer starlight.*`, so these
  * unlayered rules win without extra specificity.
@@ -109,7 +114,6 @@ svg.glyph {
   width: 20px;
   height: 20px;
 }
-.wh-shell kbd,
 .wh-title kbd {
   padding: 0 5px;
   border: 1px solid var(--f-st2);
@@ -273,6 +277,25 @@ body {
   border-radius: var(--f-r-m);
   font: 14px/20px var(--f-sans);
   transition: background-color var(--f-fast) var(--f-ease);
+}
+.wh-lang-m {
+  display: flex;
+}
+@media (min-width: 50em) {
+  .wh-lang-m {
+    display: none;
+  }
+}
+.wh-lang-m select {
+  padding: 0 22px 0 8px;
+  max-width: 7.5rem;
+}
+/* The compact picker drops the decorative globe so the label is not overdrawn. */
+.wh-lang-m .label-icon {
+  display: none;
+}
+.wh-lang-m label {
+  margin: 0;
 }
 .wh-lang select:hover {
   background: var(--f-sub-h);

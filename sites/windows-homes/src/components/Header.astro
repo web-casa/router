@@ -22,7 +22,11 @@ const t = ui(locale);
   </div>
   <div class="wh-tr print:hidden">
     <ThemeSelect />
+    {/* Starlight hides the picker on small screens; a bilingual site needs it on both. */}
     <div class="sl-hidden md:sl-flex wh-lang">
+      <LanguageSelect />
+    </div>
+    <div class="wh-lang wh-lang-m">
       <LanguageSelect />
     </div>
   </div>

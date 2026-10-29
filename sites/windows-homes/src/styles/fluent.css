@@ -1,4 +1,9 @@
 /*
+ * LAYER 1 of 4 — tokens. Fluent 2 colour ramps, type scale, radii, motion and
+ * the light/dark/accent matrices. No component selectors in this file.
+ */
+
+/*
  * Windows.Homes — Fluent 2 tokens on a WinUI shell.
  *
  * Values are Fluent 2 web tokens (webDarkTheme / webLightTheme from
@@ -87,14 +92,14 @@
   --f-slow: 0.3s;
   /* `system-ui` comes after the Latin families: on Linux hosts that map it to a CJK
      face, U+2019 and friends render full-width and English text looks spaced out. */
-  --f-sans: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Noto Sans',
-    'Helvetica Neue', Arial, system-ui, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-    'Noto Sans SC', sans-serif;
+  --f-sans: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+    'Geist Variable', 'Noto Sans', 'Helvetica Neue', Arial, system-ui, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --f-display: 'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont,
-    'Noto Sans', 'Helvetica Neue', Arial, system-ui, 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --f-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo,
-    'Liberation Mono', monospace;
+    'Geist Variable', 'Noto Sans', 'Helvetica Neue', Arial, system-ui, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --f-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono',
+    'Geist Mono Variable', Menlo, 'Liberation Mono', monospace;
 
   /* Reader preferences (set by the Settings page; see Head.astro) */
   --wh-fs: 16px;
@@ -213,9 +218,6 @@
   /* The older theme's variables, still used by a few components, follow the tokens too. */
   --wh-surface: var(--f-card);
   --wh-surface-2: var(--f-sub-h);
-  --wh-panel: var(--f-card);
-  --wh-ink: var(--f-fg1);
-  --wh-muted: var(--f-fg3);
   --wh-line: var(--f-card-st);
   --wh-line-strong: var(--f-st1);
   --wh-good: var(--f-ok-fg);

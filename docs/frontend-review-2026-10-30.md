@@ -65,17 +65,31 @@
 | 双语 | `/zh/` 外壳字符串（主页、全部文档、区域、设置、导航提示）已全部翻译 |
 | 深色对比度 | 正文 #d6d6d6 / 背景 #1d1f22 ≈ 11:1；次要文字 ≈ 7:1 |
 
-## 四、留给你判断的（未改）
+## 四、第二轮：按建议实施的五项
 
-1. **重复的 Copy 按钮**：标题行有 `Copy page` 分裂按钮，`Tested on` 卡片里又有一个 `Copy`。两个都工作，但功能重叠，建议去掉卡片内那个。
-2. **行内代码与标点**：`( Shift + F10 )` 里括号被 code 的水平内边距推开，看着像多了空格。加一条 `:is(p,li) code { margin-inline: -1px }` 之类的微调即可，属细节。
-3. **CSS 体量**：`content.css 1341 + shell.css 940 + home.css 905 + fluent.css 327 + theme.css 259 ≈ 3.8k 行`，其中 `home.css` 只服务首页。若要长期维护，建议按「令牌 / 外壳 / 内容 / 首页」分层并清掉 `theme.css` 里剩余的历史变量。
-4. **无自托管字体**：改版后完全依赖系统字体。Windows/macOS 观感最佳，Linux 会落到 Noto Sans。若想三平台一致，可只自托管 Segoe UI 的替代品（如 Inter/Selawik），但会牺牲「像 Windows」这一点。
-5. **移动端语言切换只在抽屉里**：可用但不够显眼，双语站可考虑在标题栏保留一个紧凑的语言按钮。
+| # | 建议 | 实施 |
+|---|---|---|
+| 1 | 去掉重复的 Copy | 移除 `Tested on` 卡片内的作用域复制按钮（连同 `plain` 文本构造、两条 i18n 键、三处 CSS）。标题行 `Copy page` 保留，`More` 菜单里的 `Copy link` 是另一功能，不动 |
+| 2 | 行内代码与标点 | 内边距 5px → 3px，字号 0.86 → 0.88em，加 `box-decoration-break: clone`；`(Shift + F10)` 的括号现在贴住代码块 |
+| 3 | 三平台字体一致 | 把**已声明但闲置**的 `@fontsource-variable/geist` 重新接回 `customCss`，并插到 `-apple-system` 之后、`Noto Sans` 之前：Windows 用 Segoe UI、macOS 用 SF、其余用 Geist。零新依赖，所有格撇号宽度 3.25px |
+| 4 | 移动端语言切换 | 标题栏新增紧凑选择器（< 50em 显示，≥ 50em 隐藏），隐藏装饰性地球图标、左内边距 8px。实测可从 `/en/…` 切到 `/zh/…`，`lang` 变 `zh-CN` |
+| 5 | CSS 清理 | 删除 9 个**确认无人消费**的令牌（`--sl-card-bg/-border`、`--wh-code-bg/-bar`、`--wh-panel/-ink/-muted`，源码与 Starlight 内部均无引用）、1 条死选择器 `.wh-shell kbd`；五份样式表加上 LAYER 0–4 的分层注释 |
 
-## 五、验证命令
+清理的安全网：改动前后在 1280 宽下对三个页面截图，**字节完全相同**（`cmp` 一致），确认无视觉回归。
+
+保留未动：`--sl-color-*`、`--sl-text-*`、`--sl-font*` 等 40 余个变量虽然在本仓库源码里没有直接 `var()` 引用，但它们由 Starlight 自身样式消费，删除会破主题。
+
+## 五、验证
 
 ```bash
-pnpm --filter @fleet/site-windows-homes build   # 433 pages
+pnpm --filter @fleet/site-windows-homes build   # 433 pages, 0 errors
 pnpm --filter @fleet/site-windows-homes check   # 0 errors / 0 warnings / 2 hints
 ```
+
+| 项目 | 结果 |
+|---|---|
+| 内部链接 | 42,019 条，0 断链 |
+| 结构 QA（8 页 × 中英 × 1280/390） | 32/32 |
+| 语言切换（移动端标题栏） | `/en/…` → `/zh/…` 正常 |
+| Copy 按钮 | 仅 `Copy page` + `Copy link`（功能不同） |
+| 字体 | Geist 已加载（`document.fonts.check` 为真），撇号 3.25px |

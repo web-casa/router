@@ -1,4 +1,9 @@
 /*
+ * LAYER 3 of 4 — reader. Prose, tables, code, asides, the "Tested on" card,
+ * command bar and the On-this-page rail.
+ */
+
+/*
  * The reader: Fluent type ramp in the content layer, InfoBar asides, DataGrid tables, step cards,
  * the "Tested on" SettingsExpander, the command bar and the "On this page" rail.
  */
@@ -196,13 +201,16 @@ main h1#_top {
   text-decoration-thickness: 2px;
 }
 .sl-markdown-content :not(pre) > code:not(:where(.not-content *)) {
-  padding: 1px 5px;
+  /* Tight horizontal padding: the chip sits inside sentences, so every pixel of
+     padding reads as a stray space before the following punctuation. */
+  padding: 1px 3px;
   border: 1px solid var(--f-st3);
   border-radius: var(--f-r-m);
   background: var(--f-sub-h);
   color: var(--f-fg1);
   font-family: var(--f-mono);
-  font-size: 0.86em;
+  font-size: 0.88em;
+  box-decoration-break: clone;
 }
 .sl-markdown-content hr:not(:where(.not-content *)) {
   border-color: var(--f-st2);
@@ -574,11 +582,6 @@ button.wh-card:active {
   --b-st: var(--f-danger-st);
   --b-fg: var(--f-danger-fg);
 }
-.wh-copy .ico {
-  width: 14px;
-  height: 14px;
-}
-
 /* ---- steps: CheckBox + card ---- */
 .sl-markdown-content .wh-step {
   position: relative;
@@ -1096,13 +1099,6 @@ mobile-starlight-toc .toggle {
   }
   .wh-spec dd {
     padding-top: 0;
-  }
-  .wh-tested .wh-copy span {
-    display: none;
-  }
-  .wh-tested .wh-copy {
-    width: 32px;
-    padding: 0;
   }
   .wh-pn {
     grid-template-columns: 1fr;
