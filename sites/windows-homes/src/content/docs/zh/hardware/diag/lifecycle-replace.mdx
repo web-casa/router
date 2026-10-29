@@ -1,0 +1,115 @@
+---
+title: "什么时候该换硬件而不是修"
+description: "用成本与支持状态判断修还是换，依据 Windows 生命周期日期而不是直觉。"
+pageType: method
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['电脑用几年该换', 'repair or replace', '硬件 生命周期', '旧电脑']
+sources:
+  - label: Microsoft Learn — 产品生命周期
+    url: https://learn.microsoft.com/zh-cn/lifecycle/
+  - label: Microsoft Learn — Windows Server 2025 生命周期
+    url: https://learn.microsoft.com/zh-cn/lifecycle/products/windows-server-2025
+  - label: Microsoft Learn — Windows 11 要求
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+以下三条中满足两条就该换：
+
+1. **操作系统已停止支持**（或在下一个更换周期前会停）。
+2. **一次维修成本超过更换成本的三分之一**。
+3. **负载已经放不下**（内存上限、无 NVMe、无 TPM 2.0）。
+
+修的情况：机器仍在支持期、故障是单一已知部件、平台其余部分仍满足需求。
+
+## 支持状态优先
+
+硬件不会按日程坏，软件支持会。微软公布生命周期日期，它们比规格表更能决定结论：
+
+- Windows 10 已停止支持——Win10 机器是兼容性测试机，不是日常主力。
+- Windows Server 2022 主流支持 2026-10-13 结束；2019 与 2016 只剩扩展支持。
+- Windows 11 要求 TPM 2.0、安全启动与受支持 CPU——老平台根本无法升级。
+
+跑不了受支持系统的机器有硬性期限，与它感觉多快无关。
+
+## 修还是换的算术
+
+| 维修 | 对比 |
+|---|---|
+| 电池（笔记本） | 更换成本的 10–20%——通常值得 |
+| SSD | 10–15%——值得，而且机器像新的一样 |
+| 键盘/屏幕 | 20–40%——取决于机器其余部分 |
+| 主板/显卡 | 50%+——换 |
+| 数据恢复 | 另一个决策；先备份 |
+
+还要加上**时间成本**：修两周没机器用，往往比零件更贵。
+
+## 换之前的升级路径
+
+便宜地延长寿命：
+
+- **把内存加到平台上限**——4–8GB 机器最有效的升级。
+- **SATA/NVMe SSD**——把 2016 年的笔记本变得可用。
+- **电池**——恢复笔记本"能移动"的部分。
+- **清灰换硅脂**——找回性能与安静。
+
+**不**延长寿命的做法：
+
+- 老平台上外接显卡（被瓶颈卡死）。
+- 在死插槽上换 CPU 求核心。
+- 用"精简"工具弥补 4GB 内存。
+
+## TPM/安全启动这道坎
+
+很多 2015–2017 年看起来没问题的机器缺 TPM 2.0 或受支持 CPU，这让它们：
+
+- 适合当 Linux 机器或实验机；
+- 不适合作为依赖 Windows 受支持工作的机器。
+
+<Aside type="caution" title="不要把计划建立在绕过上">
+跳过 Windows 11 硬件检查的工具会产生不受支持的配置。它一直能用，直到不能用为止，而且不是你依赖的机器该有的方案。
+</Aside>
+
+## 决策表
+
+| 情况 | 决定 |
+|---|---|
+| 3 年内、单部件故障、在支持期 | 修 |
+| 4–6 年、SSD/电池老化、系统受支持 | 升级（SSD/内存/电池） |
+| 6 年以上、系统停止支持 | 换 |
+| 完全跑不了受支持系统 | 换或改用途 |
+| 维修超过更换成本 40% | 换 |
+| 唯一机器、存关键数据、间歇故障 | 先换，再慢慢诊断 |
+
+## 旧机器怎么处理
+
+- **改用途**：实验机/NAS/备份目标——见[退役与擦除](/zh/hardware/diag/retire-wipe/)。
+- **捐赠**：必须先彻底擦除。
+- **回收**：走电子垃圾渠道；电池不要扔垃圾桶。
+
+## 相关
+
+- [各 Windows 版本硬件要求](/zh/hardware/buy/os-hardware-matrix/)
+- [退役与数据擦除](/zh/hardware/diag/retire-wipe/)
+- [预算档位](/zh/hardware/buy/budget-tiers/)
+
+## 实验室边界
+
+E1。生命周期日期由微软公布；成本比例是维修经济学的经验法则，不是测量数据。
+
+<PageSources />

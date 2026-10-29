@@ -1,0 +1,118 @@
+---
+title: "家用 Windows 实验室的二手服务器：iDRAC、RAID 与驱动"
+description: "买二手机架服务器前该查什么、带外管理如何改变体验，以及驱动从哪里来。"
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+edition: Server 2025 / 2022
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['二手服务器 家用', 'used server', 'idrac ilo', '机架服务器']
+sources:
+  - label: Microsoft Learn — Windows Server 硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/hardware-requirements
+  - label: Microsoft Learn — Windows Server 版本比较
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/editions-comparison
+  - label: Microsoft Learn — 安装 Windows Server
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Server 2025 / 2022" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+二手服务器是拿到大量内存与核心最便宜的方式，也是你能搬进公寓的最吵、最热、最费电的东西。
+
+为**内存容量、带外管理、盘位**买它。
+不要为**CPU 性能**（现代迷你主机每瓦更强）、**安静**（不会安静）、**电费**（不会便宜）买它。
+
+## 付钱前的清单
+
+1. **代数与 CPU 支持**——CPU 是否在目标 Windows Server 的支持列表里？老 Xeon 会掉出列表。
+2. **内存类型与插法**——DDR3 RDIMM 便宜但平台太老；DDR4 RDIMM 是实用甜点。
+3. **RAID 卡**——带电池/缓存的 PERC/HPE Smart Array 可以；跑 ZFS/存储池用直通 HBA 更好。
+4. **硬盘托架**——二手机常缺，而且意外地贵。
+5. **带外管理**——iDRAC/iLO 的授权级别有影响，部分功能需企业授权。
+6. **固件更新路径**——还能不能下到该型号的 BIOS/固件？有些厂商把它锁在支持合同后。
+7. **待机功耗**——2015 年代的双路服务器待机 120–200W，是真实的月度成本。
+8. **噪音**——1U 放房间无法忍受；2U 或可转塔式的放在地下室尚可。
+
+## 带外管理改变一切
+
+iDRAC（Dell）、iLO（HPE）、IPMI（Supermicro）给你：
+
+- 不需要显示器键盘的控制台；
+- 电源控制（系统挂死时硬重启）；
+- 硬件健康与事件日志；
+- 虚拟介质（通过网络挂 ISO）。
+
+对无头 homelab 来说，这是让服务器可用的关键功能。确认管理口可达、密码已知（或可重置）、固件是新的。
+
+## RAID 还是 HBA
+
+| 选择 | 适合 | 注意 |
+|---|---|---|
+| 硬件 RAID（PERC/Smart Array） | 替代 Windows 存储池、带电池缓存 | 厂商驱动、缓存电池老化 |
+| HBA / IT 模式 | ZFS（TrueNAS/Proxmox）、S2D | 固件里没有 RAID，需要软件 |
+| 板载 SATA | 一两块盘 | 不支持热插拔、风道差 |
+
+Windows Server 本身两种都行，决策属于你要跑的存储层。
+
+## 驱动：真正的摩擦
+
+服务器硬件需要 **Server 认证驱动**。消费级驱动经常拒绝安装，Windows Update 也未必带对的包。
+
+顺序：
+
+1. 装系统**之前**先下好该型号与目标 Windows Server 版本的**驱动包**。
+2. 装 Windows Server 时把 RAID/HBA 驱动放 U 盘（安装程序可以加载）。
+3. 装完运行厂商更新工具或手动装驱动包。
+4. 最后再跑 Windows Update。
+
+```powershell
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+Get-PnpDevice | Where-Object Status -ne 'OK' | Select-Object FriendlyName,Status,InstanceId
+```
+
+刚装完 `Status` 不是 OK 很正常，直到芯片组/管理驱动装上。
+
+## 许可，这是最容易踩的地方
+
+- **Standard** 含 2 个 OSE（两台虚拟机，或一个宿主 + 一台虚拟机）。
+- **Datacenter** 在该宿主上不限 OSE——要跑很多来宾就选它。
+- 评估版不是授权；180 天规则见[Server 下载页](/zh/downloads/server/)。
+
+<Aside type="caution" title="二手服务器可能还注册在某家公司名下">
+企业硬件可能带着 iDRAC/iLO 授权、TPM 所有权，甚至绑定组织的 OS 许可。问卖家；锁住的管理口或清不掉的 TPM 都是真问题。
+</Aside>
+
+## 2026 年值不值
+
+| 你想要 | 更好的选择 |
+|---|---|
+| 多台便宜虚拟机、安静、低功耗 | 迷你主机 + 64GB 内存 |
+| 便宜的大内存（256GB+） | 二手 2U 服务器 |
+| 大量盘位 / NAS | 二手服务器或 NAS 机箱 |
+| 学习企业级管理 | 二手服务器，确定值 |
+| 游戏/桌面负载 | 不是服务器 |
+
+## 相关
+
+- [服务器硬件与 Windows Server](/zh/hardware/homelab/server-hardware/)
+- [迷你主机当 PVE 宿主](/zh/hardware/homelab/mini-pc-host/)
+- [Server 评估版](/zh/downloads/server/)
+
+## 实验室边界
+
+E1。要求与许可有微软文档依据；购买建议是运维经验，不是测量结果。本站实验室跑在单台桌面级宿主上，不是机架服务器。
+
+<PageSources />

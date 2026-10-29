@@ -1,0 +1,118 @@
+---
+title: "Used servers for a Windows homelab: iDRAC, RAID and drivers"
+description: "What to check before buying a second-hand rack server, how out-of-band management changes the experience, and where the drivers come from."
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+edition: Server 2025 / 2022
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['二手服务器 家用', 'used server homelab', 'idrac ilo', '二手 机架服务器']
+sources:
+  - label: Microsoft Learn — Windows Server hardware requirements
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements
+  - label: Microsoft Learn — Windows Server editions comparison
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/editions-comparison
+  - label: Microsoft Learn — Install Windows Server
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/install-windows-server
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Server 2025 / 2022" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+A used rack server is the cheapest way to get a lot of RAM and cores. It is also the loudest, hottest, most power-hungry thing you can put in a flat.
+
+Buy it for: **RAM capacity, out-of-band management, and drive bays**.
+Do not buy it for: **CPU performance** (a modern mini PC beats it per watt), **quiet** (it will not be), or **low electricity cost** (it will not be).
+
+## The checklist before paying
+
+1. **Generation and CPU support** — is the CPU on Microsoft's supported list for the Windows Server you want? Older Xeons fall off.
+2. **RAM type and population** — DDR3 RDIMMs are cheap but the platform is old; DDR4 RDIMM is the practical sweet spot.
+3. **RAID controller** — a PERC/HPE Smart Array with a **battery/cache module** is fine; a dumb HBA is better for ZFS/Storage Spaces.
+4. **Drive caddies** — often missing on used units and surprisingly expensive.
+5. **Out-of-band management** — iDRAC/iLO licence level matters: some features are locked without an enterprise licence.
+6. **Firmware update path** — can you still download BIOS/firmware for that model? Some vendors gate it behind a support contract.
+7. **Power draw at idle** — a dual-socket 2015-era server can idle at 120–200W. That is a real monthly cost.
+8. **Noise** — 1U units are unbearable in a room; 2U tower-convertible models are tolerable in a basement.
+
+## Out-of-band management changes everything
+
+iDRAC (Dell), iLO (HPE), IPMI (Supermicro) give you:
+
+- console access without a monitor or keyboard;
+- power control (including a hard reset when the OS hangs);
+- hardware health and event logs;
+- virtual media (mount an ISO over the network).
+
+For a headless homelab, this is the feature that makes the server usable. Check that the management interface is reachable, has a known password (or can be reset), and that its firmware is current.
+
+## RAID vs HBA
+
+| Choice | Good for | Watch out |
+|---|---|---|
+| Hardware RAID (PERC/Smart Array) | Windows Storage Spaces alternative, battery-backed cache | vendor drivers, cache battery age |
+| HBA / IT mode | ZFS (TrueNAS/Proxmox), Storage Spaces Direct | no RAID in firmware, needs software |
+| Onboard SATA | a couple of drives | no hot swap, poor airflow |
+
+Windows Server itself is happy on either. The decision belongs to the storage layer you plan to run.
+
+## Drivers: the real friction
+
+Server hardware needs **Server-certified drivers**. Consumer drivers frequently refuse to install, and Windows Update may not carry the right package.
+
+Order of operations:
+
+1. Download the **server's** driver bundle (Dell/HPE/Lenovo support site) for your exact model and Windows Server version **before** installing.
+2. Install Windows Server with the RAID/HBA driver available on USB (Windows Setup can load it).
+3. After install, run the vendor's update tool or install the bundle manually.
+4. Then run Windows Update.
+
+```powershell
+Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,TotalPhysicalMemory
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+Get-PnpDevice | Where-Object Status -ne 'OK' | Select-Object FriendlyName,Status,InstanceId
+```
+
+`Status` not OK right after install is normal until the chipset/management drivers are in.
+
+## Licensing, which is where people get caught
+
+- **Standard** covers two OSEs (two VMs, or one host + one VM).
+- **Datacenter** covers unlimited OSEs on that host — the right choice if you will run many guests.
+- An evaluation install is not a licence; see the [Server downloads](/en/downloads/server/) page for the 180-day rules.
+
+<Aside type="caution" title="A used server may still be registered to a company">
+Enterprise hardware can carry iDRAC/iLO licences, TPM ownership and even an OS licence tied to the organisation. Ask the seller; a locked management interface or an un-clearable TPM is a real problem.
+</Aside>
+
+## Is it worth it in 2026?
+
+| You want | Better choice |
+|---|---|
+| Many cheap VMs, quiet, low power | mini PC + 64GB RAM |
+| Lots of RAM (256GB+) cheaply | used 2U server |
+| Lots of drive bays / NAS | used server or a NAS chassis |
+| Learning enterprise management | used server, definitely |
+| Gaming/desktop workloads | not a server |
+
+## Related
+
+- [Server hardware and Windows Server](/en/hardware/homelab/server-hardware/)
+- [Mini PC as a PVE host](/en/hardware/homelab/mini-pc-host/)
+- [Server evaluations](/en/downloads/server/)
+
+## Lab boundary
+
+E1. Requirements and licensing are Microsoft-documented; the purchase guidance is operational, not measured. The lab runs on a single desktop-class host, not a rack server.
+
+<PageSources />

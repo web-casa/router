@@ -1,0 +1,113 @@
+---
+title: "服务器硬件与 Windows Server：ECC、网卡组合、iSCSI 与 IPMI"
+description: "真正改变 Windows Server 行为的硬件特性，以及消费级硬件从哪里开始不够用。"
+pageType: concept
+tested: false
+testedBuilds: ['26100.33650']
+edition: Server 2025 / 2022
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows server 硬件', 'ecc 服务器', '网卡组合', 'iscsi']
+sources:
+  - label: Microsoft Learn — Windows Server 硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/hardware-requirements
+  - label: Microsoft Learn — iSCSI 目标服务器
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/iscsi/iscsi-target-server
+  - label: Microsoft Learn — Hyper-V 宿主硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-server/virtualization/hyper-v/host-hardware-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26100.33650" edition="Server 2025 / 2022" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+Windows Server 能装在消费级硬件上，但装在消费级硬件上它不会表现得像服务器：
+
+- **ECC 内存**——静默纠正本会损坏数据的位翻转；
+- **冗余网卡**——一条线或一个交换机口坏了，组合还能撑住；
+- **带外管理**——不用到现场就能修；
+- **热插拔盘位 + 带电池 RAID**——换盘不用关机；
+- **冗余电源**——电源故障是事件，不是停机。
+
+这些都不是必需的。它们全都是服务器更贵的原因。
+
+## ECC 简述
+
+ECC 需要平台支持：服务器 CPU/主板支持 RDIMM，部分工作站主板支持 ECC UDIMM。Windows 没有开关——纠正在硬件层完成。
+
+Windows Server 上可纠正错误可以通过 WHEA 与厂商管理工具看到。别指望消费级主板会报告它们。
+
+## 网卡组合
+
+两条物理网卡组合提供 **故障转移**（一条坏了流量继续）或 **聚合**（更高吞吐），取决于模式与交换机配置。
+
+```powershell
+Get-NetAdapter | Select-Object Name,Status,LinkSpeed,MacAddress
+Get-NetLbfoTeam -ErrorAction SilentlyContinue
+```
+
+运维要点：
+
+- **交换机无关**模式不需要交换机配置；**LACP** 需要，且两端要一致。
+- 组合不会让单个 TCP 流更快；它提高聚合吞吐与韧性。
+- 虚拟交换机 + 组合 + Hyper-V 有自己的规则，没读 Hyper-V 网络文档不要叠加。
+
+## iSCSI 与存储网络
+
+Windows Server 既能当 iSCSI 目标也能当发起端：
+
+- **iSCSI 目标服务器**角色把 Windows 机器变成给其他主机的 SAN。
+- **iSCSI 发起程序**把服务器连到 SAN LUN。
+
+实际要求：专用网卡或 VLAN、端到端一致配置巨型帧、想要冗余就上 MPIO。单路径 iSCSI LUN 不管下面 RAID 多好，都是单点故障。
+
+## IPMI / iDRAC / iLO
+
+带外管理是"我开车去机房"和"我在手机上重启了它"的区别。
+
+- 它有自己的网络接口（共享或独立）。
+- **放在管理 VLAN**，绝不要暴露到公网。
+- 入网前先改默认凭据。
+- BMC 固件更新与 BIOS 更新是两件事。
+
+<Aside type="danger" title="绝不要把 BMC 暴露到公网">
+基板管理控制器漏洞历史悠久，而且经常不更新。它还在操作系统之下，主机防火墙保护不到它。只走管理 VLAN 或 VPN。
+</Aside>
+
+## 消费级硬件够用的场景
+
+- **实验与测试**服务器，尤其是可随时重建的。
+- **单一角色的文件/打印**机器，且有备份。
+- **Hyper-V 实验宿主**，你接受风险。
+
+不够用的场景：持有唯一数据副本、有可用性承诺、静默位翻转会造成后果的任何场合。
+
+## 最小的服务器级配置
+
+| 部件 | 服务器级 | 消费级替代 | 风险 |
+|---|---|---|---|
+| 内存 | ECC RDIMM/UDIMM | 非 ECC | 静默损坏 |
+| 网卡 | 2× 服务器网卡 | 1× Realtek | 单点故障 |
+| 存储 | HBA/RAID + 热插拔 | SATA + 单 SSD | 无冗余 |
+| 电源 | 2× 冗余 | 1× | 故障即停机 |
+| 管理 | IPMI/iDRAC/iLO | 无 | 必须到现场 |
+
+## 相关
+
+- [家用二手服务器](/zh/hardware/homelab/used-server/)
+- [ECC 与 WHEA](/zh/hardware/ram/ecc-whea/)
+- [Server 评估版](/zh/downloads/server/)
+
+## 实验室边界
+
+E1。要求有微软文档依据；本文没有在服务器硬件上做任何测量。实验室没有 ECC 也没有 BMC 可测。
+
+<PageSources />

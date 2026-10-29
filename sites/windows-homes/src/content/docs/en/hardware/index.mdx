@@ -1,18 +1,88 @@
 ---
 title: Hardware
-description: Vendor hubs for NVIDIA, AMD, Intel, Hygon and Moore Threads on Windows 11 and Windows Server.
+description: Windows-first hardware guides — buying, CPU, memory, storage, graphics, displays, laptops, builds, homelab servers and diagnostics, plus vendor hubs.
 ---
 
 <div class="wh-home wh-hub">
 
-<p class="area-lede">The driver stack is the platform. Compare support boundaries before you compare frame rates.</p>
+<p class="area-lede">Hardware decisions and hardware evidence for Windows: what to buy, what Windows actually does with it, and how to prove a part is failing. No paper benchmarks, no logo walls.</p>
 
-<p class="wh-hub-meta"><span>5 vendors</span> · Tier A / Tier B · E1 support boundaries</p>
+<p class="wh-hub-meta"><span>46 guides</span> · 10 topics · 2 vendor hubs · E1 documentation + E2 lab observations</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">Browse by topic</p>
+    <h2>Where do you want to start?</h2>
+    <p>Buying decisions, part-by-part references, and the diagnosis path when something is already broken.</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/en/hardware/buy/budget-tiers/">
+      <span class="wh-type">5 guides</span>
+      <h3>Buying</h3>
+      <p>Budget tiers, prebuilt vs DIY, a used-PC checklist, judging a discount, requirements by Windows version.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/cpu/hybrid-cores/">
+      <span class="wh-type">4 guides</span>
+      <h3>CPU &amp; platform</h3>
+      <p>P/E cores and the scheduler, CPU support and microcode, cores vs clock, virtualisation flags.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/ram/">
+      <span class="wh-type">6 guides</span>
+      <h3>Memory</h3>
+      <p>Sizing, XMP/EXPO stability, ECC and WHEA, compression and page file, channels, fault finding.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/ssd/">
+      <span class="wh-type">6 guides</span>
+      <h3>Storage</h3>
+      <p>SSD classes, NVMe generations, CMR vs SMR, Storage Spaces, BitLocker, SMART health.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/nvidia/">
+      <span class="wh-type">6 guides</span>
+      <h3>Graphics &amp; drivers</h3>
+      <p>NVIDIA, AMD, Intel, WDDM/HAGS/MPO, driver rollback, GPUs in virtual machines.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/display/hdr-chain/">
+      <span class="wh-type">5 guides</span>
+      <h3>Displays &amp; peripherals</h3>
+      <p>HDR chain, high-DPI scaling, monitor choice and VRR, input polling, USB4 docks.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/laptop/modern-standby/">
+      <span class="wh-type">5 guides</span>
+      <h3>Laptops &amp; power</h3>
+      <p>Modern Standby drain, battery report, thermal vs power limits, eGPUs, power plans.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/build/first-boot/">
+      <span class="wh-type">3 guides</span>
+      <h3>Build &amp; firmware</h3>
+      <p>PSU sizing, first boot checklist, the UEFI settings that change how Windows behaves.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/homelab/mini-pc-host/">
+      <span class="wh-type">5 guides</span>
+      <h3>Homelab &amp; servers</h3>
+      <p>Mini PC PVE hosts, measured host memory cost, used servers, server hardware, networking.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/hardware/diag/whea-bugcheck/">
+      <span class="wh-type">4 guides</span>
+      <h3>Diagnostics</h3>
+      <p>WHEA evidence chain, 0x124-class bugchecks, repair vs replace, retiring and wiping drives.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
 
 <section class="wh-section">
   <div class="wh-section-head">
     <p class="wh-kicker">Start with the boundary</p>
-    <h2>Five vendors, two support tiers</h2>
+    <h2>Two vendor hubs, two support tiers</h2>
     <p>Tier is about official support and hardware availability, not brand preference. No performance claim without the hardware on the bench.</p>
   </div>
   <div class="wh-use-grid wh-hub-grid">

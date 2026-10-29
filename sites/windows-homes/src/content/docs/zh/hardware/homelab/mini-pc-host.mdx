@@ -1,0 +1,113 @@
+---
+title: "迷你主机或旧笔记本当 Proxmox 宿主：怎么算配置"
+description: "一台小主机能跑几台 Windows 虚拟机、核数与内存怎么买，以及决定可用性的网卡与存储选择。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['迷你主机 pve', 'homelab 主机', 'mini pc proxmox', '旧笔记本 服务器']
+sources:
+  - label: Proxmox VE — Windows 11 来宾最佳实践
+    url: https://pve.proxmox.com/wiki/Windows_11_guest_best_practices
+  - label: Proxmox VE — 存储
+    url: https://pve.proxmox.com/wiki/Storage
+  - label: Microsoft Learn — Windows Server 硬件要求
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/hardware-requirements
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+homelab 宿主按**内存第一、核数第二、存储第三、网络第四**来配，其余都是细节。
+
+站得住的规则：
+
+- **内存是硬限制。** Windows 11 虚拟机要 6–8GB 才舒服；Server Core 2–4GB 能跑。
+- **每台虚拟机 2 个 vCPU** 足够多数实验；超配 vCPU 会抬高延迟。
+- **只用 SSD/NVMe。** 机械盘上跑精简置备的 Windows 虚拟机很痛苦。
+- **一条网卡起步够用**，第二条会在以后让实验有意思得多。
+
+## 配置对照
+
+| 宿主 | 舒服的 Windows 来宾 |
+|---|---|
+| 16GB 内存、4 核 | 1 台（8GB）+ 一两个容器 |
+| 32GB 内存、8 核 | 3 台（各 8GB），或 2 台 + Server Core |
+| 64GB 内存、12–16 核 | 6–7 台混合来宾 |
+| 96GB+ | 一个机柜装进盒子 |
+
+本站实验室是 **16 核 / 31.2GB** 的 Proxmox 宿主跑两台 8GB Windows 11 虚拟机。放得下，但没多少余量：再想加第三台 8GB，得先释放内存。
+
+## 买的时候真正重要的
+
+| 规格 | 为什么重要 |
+|---|---|
+| 内存（多数迷你主机焊死） | 你无法升级的天花板 |
+| 网卡 | **Intel i225/i226 或更好**；Realtek 8125 能用但有坑 |
+| 存储 | NVMe 槽数，以及能不能装 2.5 寸盘 |
+| CPU 功耗/散热 | 15W 安静但三台虚拟机就吃力 |
+| 待机功耗 | homelab 7×24 运行，10W 与 30W 有账单差别 |
+| vPro/AMT 或 IPMI | 不用接显示器就能进控制台 |
+
+迷你主机通常**内存焊死、只有一个 NVMe 槽**。按一年后需要的容量买，而不是按今天够用买。
+
+## 旧笔记本 vs 迷你主机
+
+| | 旧笔记本 | 迷你主机 |
+|---|---|---|
+| 成本 | 有就免费 | 便宜 |
+| 内存 | 常可换（SO-DIMM） | 通常焊死 |
+| 存储 | 一个 SATA + 也许一个 M.2 | 一到两个 M.2 |
+| 网络 | 1GbE + Wi-Fi | 常见 2.5GbE |
+| 可靠性 | 电池自带 UPS（加分） | 需要外接 UPS |
+| 散热 | 翻盖风道、积灰 | 风道更好 |
+
+旧笔记本恰恰因为免费、自带 UPS，是极好的第一台宿主。短板是一个盘、一条网卡。
+
+## 少踩坑的 Proxmox 设置
+
+1. 用 **ZFS 单盘**装 PVE（内存紧张就用 ext4/lvm-thin——ZFS 吃内存）。
+2. 建 **Windows 虚拟机**：`q35`、OVMF、vTPM 2.0、VirtIO SCSI、VirtIO 网卡。
+3. 安装时加载 **VirtIO 驱动**，否则看不到磁盘。
+4. 需要嵌套虚拟化（来宾里跑 WSL2/Hyper-V）就用 **`--cpu host`**。
+5. 做一个**模板**并克隆，不要每次实验都重装 Windows。
+
+```text
+32GB 宿主上可行的来宾配置：
+  Windows 11 Pro  8GB / 4 vCPU / 64GB 磁盘
+  Windows Server  4GB / 2 vCPU / 40GB 磁盘
+  Linux 服务      2GB / 2 vCPU / 16GB 磁盘
+```
+
+<Aside type="caution" title="别开了 ballooning 再奇怪来宾为什么慢">
+内存气球允许宿主在压力下从来宾回收内存。它是安全阀，不是配置策略：长期被挤压的来宾性能很差，应用甚至起不来。按实际需要配足，只把 ballooning 当余量。
+</Aside>
+
+## 功耗与噪音
+
+- 15W 迷你主机基本无声；35–45W 配小风扇在安静房间能听见。
+- 把宿主放在你听不到的地方，并保证风道。
+- 一个小 UPS 就能避免非正常关机造成的来宾文件系统损坏。
+
+## 相关
+
+- [PVE 宿主内存规划](/zh/hardware/homelab/host-memory/)
+- [在 Proxmox 上装 Windows 虚拟机](/zh/windows/dev/pve-windows-vm/)
+- [二手服务器硬件](/zh/hardware/homelab/used-server/)
+
+## 实验室边界
+
+E1（配置建议，依据 Proxmox 与微软文档）。文中宿主数字来自本站实验室记录，不是跑分；观测方式见宿主内存那篇。
+
+<PageSources />

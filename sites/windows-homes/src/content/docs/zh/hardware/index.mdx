@@ -1,18 +1,88 @@
 ---
 title: 硬件专区
-description: NVIDIA、AMD、Intel、海光、摩尔线程在 Windows 11 与 Windows Server 上的驱动与支持边界。
+description: 面向 Windows 的硬件指南——买前选型、CPU、内存、存储、显卡、显示、笔记本、整机、homelab 服务器与诊断，以及厂商支持页。
 ---
 
 <div class="wh-home wh-hub">
 
-<p class="area-lede">驱动栈就是平台。先比较支持边界，再比较帧率。</p>
+<p class="area-lede">面向 Windows 的硬件决策与硬件证据：买什么、Windows 到底怎么用它、坏了怎么证明。没有纸面跑分，没有 logo 墙。</p>
 
-<p class="wh-hub-meta"><span>5 家厂商</span> · Tier A / Tier B · E1 支持边界</p>
+<p class="wh-hub-meta"><span>46 篇指南</span> · 10 个主题 · 2 个厂商页 · E1 文档 + E2 实验室观察</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">按主题浏览</p>
+    <h2>你想从哪里开始？</h2>
+    <p>买前决策、逐部件参考，以及东西已经坏了之后的诊断路径。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/hardware/buy/budget-tiers/">
+      <span class="wh-type">5 篇</span>
+      <h3>买前选型</h3>
+      <p>预算档位、整机还是自装、二手验机清单、判断真降价、各 Windows 版本硬件要求。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/cpu/hybrid-cores/">
+      <span class="wh-type">4 篇</span>
+      <h3>CPU 与平台</h3>
+      <p>大小核与调度器、CPU 支持与微码、核心还是频率、虚拟化开关。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/ram/">
+      <span class="wh-type">6 篇</span>
+      <h3>内存</h3>
+      <p>容量、XMP/EXPO 稳定性、ECC 与 WHEA、压缩与页面文件、通道、故障排查。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/ssd/">
+      <span class="wh-type">6 篇</span>
+      <h3>存储</h3>
+      <p>SSD 分级、NVMe 代际、CMR 与 SMR、存储池、BitLocker、SMART 健康。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/nvidia/">
+      <span class="wh-type">6 篇</span>
+      <h3>显卡与驱动</h3>
+      <p>NVIDIA、AMD、Intel、WDDM/HAGS/MPO、驱动回滚、虚拟机显卡。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/display/hdr-chain/">
+      <span class="wh-type">5 篇</span>
+      <h3>显示与外设</h3>
+      <p>HDR 链路、高 DPI 缩放、显示器与 VRR、输入轮询、USB4 扩展坞。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/laptop/modern-standby/">
+      <span class="wh-type">5 篇</span>
+      <h3>笔记本与供电</h3>
+      <p>Modern Standby 掉电、电池报告、温度墙与功耗墙、外接显卡、电源计划。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/build/first-boot/">
+      <span class="wh-type">3 篇</span>
+      <h3>整机与固件</h3>
+      <p>电源选型、首次开机清单、真正改变 Windows 行为的 UEFI 设置。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/homelab/mini-pc-host/">
+      <span class="wh-type">5 篇</span>
+      <h3>homelab 与服务端</h3>
+      <p>迷你主机当 PVE 宿主、实测宿主内存成本、二手服务器、服务器硬件、网络。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/hardware/diag/whea-bugcheck/">
+      <span class="wh-type">4 篇</span>
+      <h3>诊断</h3>
+      <p>WHEA 证据链、0x124 类蓝屏、修还是换、退役与数据擦除。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
 
 <section class="wh-section">
   <div class="wh-section-head">
     <p class="wh-kicker">先看支持边界</p>
-    <h2>五家厂商，两个支持层级</h2>
+    <h2>两个厂商页，两个支持层级</h2>
     <p>Tier 取决于官方支持与硬件可得性，不是品牌偏好。没有硬件，就不写性能结论。</p>
   </div>
   <div class="wh-use-grid wh-hub-grid">

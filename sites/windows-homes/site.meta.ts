@@ -954,6 +954,63 @@ const meta = {
           ],
         },
         {
+          label: 'Homelab & servers',
+          translations: zh('homelab 与服务端'),
+          items: [
+            {
+              label: 'Mini PC as PVE host',
+              translations: zh('迷你主机当 PVE 宿主'),
+              slug: 'hardware/homelab/mini-pc-host',
+            },
+            {
+              label: 'Host memory cost',
+              translations: zh('宿主内存成本'),
+              slug: 'hardware/homelab/host-memory',
+            },
+            {
+              label: 'Used servers',
+              translations: zh('二手服务器'),
+              slug: 'hardware/homelab/used-server',
+            },
+            {
+              label: 'Server hardware',
+              translations: zh('服务器硬件'),
+              slug: 'hardware/homelab/server-hardware',
+            },
+            {
+              label: 'Network hardware',
+              translations: zh('网络硬件'),
+              slug: 'hardware/homelab/network-hardware',
+            },
+          ],
+        },
+        {
+          label: 'Diagnostics',
+          translations: zh('诊断'),
+          items: [
+            {
+              label: 'WHEA evidence chain',
+              translations: zh('WHEA 证据链'),
+              slug: 'hardware/diag/whea-bugcheck',
+            },
+            {
+              label: 'BSOD: 0x124 and friends',
+              translations: zh('蓝屏 0x124 等'),
+              slug: 'hardware/diag/bsod-hardware',
+            },
+            {
+              label: 'Repair or replace',
+              translations: zh('修还是换'),
+              slug: 'hardware/diag/lifecycle-replace',
+            },
+            {
+              label: 'Retire and wipe',
+              translations: zh('退役与擦除'),
+              slug: 'hardware/diag/retire-wipe',
+            },
+          ],
+        },
+        {
           label: 'Vendors',
           translations: zh('厂商'),
           items: [
