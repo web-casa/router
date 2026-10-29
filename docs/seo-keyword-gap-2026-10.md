@@ -61,7 +61,25 @@
 
 Google 无中国区可靠量，因此**不按量选词，按结构对齐**：上述 12 个簇逐一给中文页配对应标题（`Win11 截图快捷键`、`Win11 家庭版和专业版区别`、`戴尔 BIOS 更新`、`内存诊断工具怎么用`），优先抢「工具名 + 怎么用/区别」这类百度长尾，而不是与门户站抢「Win11 下载」。
 
-## 6. 下一步（待批）
+## 6. 二次筛查：9 个未做簇，哪些不用新页
+
+2026-10-29 复查：把剩余 9 个簇逐一对照现有 207 页，按「改标题/补小节 vs 必须新建」分类。
+
+| 簇 | 现有页面 | 判定 | 处理 |
+|---|---|---|---|
+| windows 11 installation assistant + update assistant | `install/boot-media`（MCT/Rufus/Ventoy） | **补小节** | ✅ 已加「先问一句：你需要介质吗」+ 三工具对照 + aliases |
+| windows disk cleanup | `files/storage-sense`（标题已含 Disk Cleanup） | **补小节** | ✅ 已加 `cleanmgr` 双档说明、`/sageset`/`/sagerun`、两项需决策的条目 |
+| windows 11 iso | `install/iso`（E2，标题已含 ISO） | 已达标 | 不动 |
+| windows 11 update | `fixes/update-stuck` | 已达标（泛词，靠内链） | 不动 |
+| screenshot on windows | 无（`gaming/measure` 仅顺带提） | **必须新建** | 待做 |
+| monitor no signal / horizontal lines | `display/monitor-choice`（选购，非排障） | **必须新建** | 待做 |
+| windows 11 activation | 无（`security/*` 未覆盖激活） | **必须新建** | 待做 |
+| mini itx case / motherboard | `homelab/mini-pc-host` 是 PVE 选型，非 SFF 装机 | **必须新建（低优先）** | 待做 |
+| dell/asus/hp bios | 已由 `hardware/build/firmware-vendors` 落地 | 已完成 | — |
+
+结论：9 个簇里 **2 个只需补小节**（已做）、**2 个原本就达标**、**4 个确实要新页**。这也修正了第一轮的判断——`install/iso`、`fixes/update-stuck`、`ram/diagnostics` 三处都是「内容已有、标题没蹭词」的假 GAP，说明 token 匹配对标题相似度的依赖偏高。
+
+## 7. 下一步（待批）
 
 1. 先写 3 篇（第 3 节），每篇中英双语 + 侧边栏 + 站内互链，约 6 页。
 2. 观察 4 周：有没有进前 50、有没有被收录；没有就说明是站龄问题而不是选词问题。

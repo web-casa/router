@@ -1,6 +1,6 @@
 ---
-title: "Windows 11 启动盘：Media Creation Tool、Rufus 还是 Ventoy"
-description: "为 Windows 11 26H2 安装选择合适的 U 盘写入工具，理解 GPT/UEFI 与 Secure Boot 的影响，并避免修改版镜像。"
+title: "Windows 11 安装方式：安装助手、MCT、Rufus 还是 Ventoy"
+description: "在安装助手、Media Creation Tool、Rufus 与 Ventoy 之间做选择，分清就地升级与全新安装，理解 GPT/UEFI 与 Secure Boot 的影响，并避免修改版镜像。"
 pageType: task
 tested: true
 testedBuilds: ['26300.9457']
@@ -9,7 +9,7 @@ arch: x64
 evidenceLevel: E2
 testEnvironment: '实验室 U 盘由官方 26H2 ISO 写入；已验证 UEFI 启动'
 lastVerifiedAt: '2026-10-28'
-aliases: ['windows 11 u 盘', 'rufus windows 11', 'media creation tool', 'ventoy windows 11']
+aliases: ['windows 11 u 盘', 'rufus windows 11', 'media creation tool', 'ventoy windows 11', 'windows 11 安装助手', 'windows 11 更新助手']
 sources:
   - label: Microsoft — 下载 Windows 11
     url: https://www.microsoft.com/zh-cn/software-download/windows11
@@ -46,6 +46,27 @@ import PageSources from '@components/PageSources.astro';
 | Secure Boot | 官方介质 | 官方 ISO 即可 | 官方 ISO 即可 |
 | 适合 | 一次干净安装 | 想控制分区方案 | 多 ISO 工具盘 |
 | 风险 | 低 | 中：选错目标盘 | 中：旧 ISO、多一层启动 |
+
+## 先问一句：你需要介质吗
+
+如果目标只是**把当前这台电脑升级**，你根本不需要 U 盘。微软为这件事专门提供了一个小下载器：
+
+| 工具 | 做什么 | 什么时候用 |
+|---|---|---|
+| **安装助手** | 下载 26H2 并**就地升级这台电脑** | 一台正常工作的电脑，只想要新版本 |
+| **Media Creation Tool** | 写 U 盘或保存 ISO | 可能要装到别的电脑，或想留个退路 |
+| **更新助手** | 把当前版本推给 Windows 更新没推送的电脑 | 功能更新卡住或被挡 |
+
+安装助手会保留文件和程序，需要约 20GB 空闲空间加下载体积，重启一到两次。这是最省事的路子——也是多数教程跳过、直接把人赶去做 U 盘的那条。
+
+```powershell
+Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber
+Get-Volume | Where-Object DriveLetter -eq 'C' | Select-Object @{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB,1)}}
+```
+
+<Aside type="caution" title="助手不是修复工具">
+机器不稳定、或某个更新反复失败时，不要再跑一遍助手——先读日志（[Windows 更新卡住](/zh/windows/fixes/update-stuck/)），或者做修复升级。在损坏的组件存储上重复下载同一个版本，通常以同样方式失败。
+</Aside>
 
 ## 写入之前
 

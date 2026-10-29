@@ -1,6 +1,6 @@
 ---
-title: "Windows 11 boot media: Media Creation Tool, Rufus or Ventoy"
-description: "Choose the right USB writer for a Windows 11 26H2 install, understand GPT/UEFI and Secure Boot implications, and avoid modified images."
+title: "Windows 11 boot media: Media Creation Tool, Rufus, Ventoy — or the Installation Assistant"
+description: "Choose between the Installation Assistant, Media Creation Tool, Rufus and Ventoy for a Windows 11 26H2 upgrade or clean install, understand GPT/UEFI and Secure Boot implications, and avoid modified images."
 pageType: task
 tested: true
 testedBuilds: ['26300.9457']
@@ -9,7 +9,7 @@ arch: x64
 evidenceLevel: E2
 testEnvironment: 'Lab USB media written from the official 26H2 ISO; UEFI boot tested'
 lastVerifiedAt: '2026-10-28'
-aliases: ['windows 11 usb', 'rufus windows 11', 'media creation tool', 'ventoy windows 11']
+aliases: ['windows 11 usb', 'rufus windows 11', 'media creation tool', 'ventoy windows 11', 'windows 11 installation assistant', 'windows 11 update assistant']
 sources:
   - label: Microsoft — Download Windows 11
     url: https://www.microsoft.com/software-download/windows11
@@ -46,6 +46,28 @@ All three can produce a bootable Windows 11 USB. None of them makes an unsupport
 | Secure Boot | Official media | Works if the ISO is official | Works if the ISO is official |
 | Best for | One clean install | Control over partition scheme | A toolkit with several ISOs |
 | Risk | Low | Medium: wrong target disk | Medium: stale ISO, extra boot layer |
+
+## First: do you even need media?
+
+If the goal is to **upgrade this PC in place**, you do not need a USB stick at all. Microsoft ships a small downloader for exactly that:
+
+| Tool | What it does | When it is right |
+|---|---|---|
+| **Installation Assistant** | downloads 26H2 and upgrades **this** PC in place | a working PC that just needs the new version |
+| **Media Creation Tool** | writes a USB stick or saves an ISO | you may install on another PC, or want a fallback |
+| **Update Assistant** | pushes the current release onto a PC Windows Update is not offering it to | a stuck or blocked feature update |
+
+The Installation Assistant keeps files and apps, needs ~20 GB free plus the download, and reboots once or twice. It is the lowest-effort path — and the one most guides skip, sending people straight to USB media they do not need.
+
+```powershell
+# confirm where you are before running any of them
+Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber
+Get-Volume | Where-Object DriveLetter -eq 'C' | Select-Object @{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB,1)}}
+```
+
+<Aside type="caution" title="The Assistant is not a repair tool">
+If the machine is unstable, or an update repeatedly fails, do not run the Assistant again — read the logs first ([Windows Update stuck](/en/windows/fixes/update-stuck/)) or do a repair upgrade. Re-downloading the same release over a broken component store usually fails the same way.
+</Aside>
 
 ## Before you write
 

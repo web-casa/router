@@ -85,6 +85,32 @@ Dism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase
 Taking ownership and deleting files there breaks servicing and future updates. There is no supported way back except a repair install.
 </Aside>
 
+## Disk Cleanup (`cleanmgr`) without the guesswork
+
+Storage Sense is the automatic path. `cleanmgr` is the manual one, and it has two profiles that people mix up:
+
+| Mode | Launches | Shows |
+|---|---|---|
+| `cleanmgr` | the standard profile | user-level temp files only |
+| **Clean up system files** | the elevated profile | Update leftovers, old installs, WinSxS |
+
+That second pass is the one with real reclaim, and the one that can cost you a rollback. Run it deliberately:
+
+```powershell
+cleanmgr /lowdisk        # pre-selects the biggest safe items
+cleanmgr /sageset:11     # pick items once, stored under this number
+cleanmgr /sagerun:11     # run those picks unattended later
+```
+
+`/sageset` writes its selection to the registry, so `/sagerun` can be scheduled. Two items deserve a decision rather than a default:
+
+- **"Previous Windows installation(s)"** — deleting `Windows.old` ends the 10-day window to go back to the old build. The system removes it automatically after that window; deleting early only saves time, not much space you will miss.
+- **"Delivery Optimisation Files"** — the local update cache. Safe, but it re-downloads on the next update.
+
+<Aside type="caution" title="cleanmgr cannot clean what it cannot see">
+The standard profile runs as you. Files owned by SYSTEM in `C:\Windows\Temp` or a service profile are invisible to it — those need the **Clean up system files** pass, or a manual look. If space does not move after a clean run, the consumer is probably not in the list at all: check the folder-size query above.
+</Aside>
+
 ## Hibernation and fast startup
 
 `hiberfil.sys` is usually 40–100% of RAM. Removing it also removes **Fast Startup** and hibernate:
