@@ -1,0 +1,108 @@
+---
+title: "Local account or Microsoft account: what actually differs"
+description: "Device encryption, account recovery, settings sync and app access depend on this choice — and switching later has a cost."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['本地账户', '微软账户', 'local account', 'msa 区别']
+sources:
+  - label: Microsoft Learn — Accounts CSP
+    url: https://learn.microsoft.com/en-us/windows/client-management/mdm/accounts-csp
+  - label: Microsoft Learn — Identity protection
+    url: https://learn.microsoft.com/en-us/windows/security/identity-protection/
+  - label: Microsoft Learn — Windows 11 overview
+    url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+The account type decides four things, and only one of them is about privacy:
+
+| | Local account | Microsoft account |
+|---|---|---|
+| **Password recovery** | none (you reinstall or use a reset disk) | self-service online |
+| **Device encryption** | needs a separate key escrow | key attaches to the account |
+| **Settings/theme sync** | no | yes |
+| **Store / subscriptions** | separate sign-in | automatic |
+
+A local account is not "more secure" by default and an MSA is not "more convenient" by default. The right answer depends on whether you can afford to lose access to the machine.
+
+## What the MSA actually keys
+
+- **BitLocker/device encryption recovery key** — when the OS enables device encryption automatically, the key is escrowed to the Microsoft account. On a local account there is no escrow: you must save the key yourself or you lose the data when the TPM changes.
+- **Windows Hello PIN** — bound to the device and TPM, not to the account type.
+- **Find my device / device history** — MSA only.
+- **Store purchases, Office/Microsoft 365, Game Pass** — MSA.
+
+```powershell
+# which account type is signed in
+whoami
+Get-CimInstance Win32_ComputerSystem | Select-Object UserName
+dsregcmd /status | Select-String 'AzureAdJoined|WorkplaceJoined'
+```
+
+`AzureAdJoined : YES` means Entra (work/school) join — a third case, covered below.
+
+## The three account kinds, not two
+
+| Kind | Typical use | Where credentials live |
+|---|---|---|
+| **Local** | offline machines, labs, kiosks | SAM database on the device |
+| **Microsoft account** | home PCs | Microsoft identity platform |
+| **Entra ID (work/school)** | managed devices | your organisation |
+
+A machine can be Entra-joined **and** have a local administrator — that is the normal managed configuration, not a contradiction.
+
+## Switching later
+
+**Local → MSA** is easy and mostly reversible ("sign in with a local account instead"), but Windows pushes back on the reverse path and may require disconnecting the account first.
+
+**MSA → local** keeps your files, but:
+
+- **device encryption** may stay on with a key you no longer have easy access to — check before switching;
+- **Store apps** may require re-sign-in;
+- **Windows Hello PIN** usually needs to be re-created.
+
+```powershell
+# check encryption state before switching anything
+manage-bde -status C:
+```
+
+<Aside type="caution" title="Do not switch accounts on a BitLocker machine without the recovery key">
+If device encryption is on and the key lives only in the Microsoft account, signing out of that account can leave the drive encrypted with a key you cannot retrieve. Export the key first — see the [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/).
+</Aside>
+
+## Practical recommendations
+
+| Machine | Recommendation |
+|---|---|
+| Home PC, one user | MSA, with the recovery key exported to a safe place |
+| Lab/VM, no personal data | local account |
+| Machine that must work offline forever | local account + documented password |
+| Shared family PC | MSA per person (separate profiles) |
+| Kiosk / single-app | local account with assigned access |
+
+## Related
+
+- [Windows Hello, PIN and password](/en/windows/account/hello-pin/)
+- [A corrupt profile: create a user and migrate](/en/windows/account/profile-corruption/)
+- [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/)
+
+## Lab boundary
+
+E1. Account behaviour is documented by Microsoft; the lab VMs use local accounts only, so no MSA sign-in flow was exercised here.
+
+<PageSources />

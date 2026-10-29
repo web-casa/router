@@ -1,0 +1,115 @@
+---
+title: "触摸板、触控笔与 Precision 驱动"
+description: "你的触摸板在用哪个驱动、手势设置到底在哪，以及为什么更新之后压感没了。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['触摸板 驱动', 'precision touchpad', '触控笔 压感', '手势 设置']
+sources:
+  - label: Microsoft Learn — HID 架构
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/hid/
+  - label: Microsoft Learn — 笔设备
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/component-guidelines/pen-devices
+  - label: Microsoft Learn — 触摸屏设备
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/component-guidelines/touchscreen-devices
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+触摸板有两个世界，不是同一种产品：
+
+| | **Precision 触摸板** | **旧式（厂商）触摸板** |
+|---|---|---|
+| 设置在哪 | **设置 → 蓝牙和设备 → 触摸板** | OEM 控制面板 |
+| 手势 | Windows 标准手势 | 厂商自定义，可能不同 |
+| 驱动 | 微软 HID 类驱动 | OEM 过滤驱动 |
+| 更新 | Windows Update | OEM 工具 |
+
+设置出现在"设置"里就是 Precision。只在厂商软件（Synaptics/ELAN 控制面板）里出现就是旧式——Windows 手势会表现不一致。
+
+## 判断你是哪种
+
+```powershell
+Get-PnpDevice -Class Mouse,HIDClass | Select-Object FriendlyName,Status,InstanceId
+Get-CimInstance Win32_PnPSignedDriver |
+  Where-Object { $_.DeviceName -match 'touchpad|trackpad|synaptics|elan|precision' } |
+  Select-Object DeviceName,DriverProviderName,DriverVersion,DriverDate
+```
+
+Precision 触摸板会报告为 HID 兼容设备，`DriverProviderName : Microsoft`。出现厂商名就是旧式栈。
+
+## 手势属于驱动，不属于应用
+
+- Precision：三/四指手势由 Windows 配置，应用收到的是**触摸**输入。
+- 旧式：手势由 OEM 驱动合成，常常变成**键盘快捷键**——所以不同应用表现不同，远程桌面里干脆没有。
+
+这解释了一个经典抱怨："三指滑动本地能用，远程桌面里不行"。那不是 Windows 的 bug。
+
+<Aside type="tip" title="防误触是驱动功能">
+打字时光标乱跳，解决办法在厂商驱动的防误触/灵敏度设置里，不在 Windows。Precision 只提供一个基础灵敏度选项，旧式没有。
+</Aside>
+
+## 触控笔
+
+笔通过 HID 报告**压力、倾斜、橡皮擦和侧键**。Windows 把这些交给主动索取的应用（Ink、WinTab 兼容应用、多数创作软件）。
+
+常见故障：
+
+| 现象 | 原因 |
+|---|---|
+| 笔能移动光标但没有压感 | 应用没监听笔输入，或驱动退回鼠标模拟 |
+| 只有一个应用有压感 | 该应用用 WinTab/自有 API，其他应用只拿到通用指针数据 |
+| 更新后笔失效 | OEM 笔驱动被通用 HID 驱动替换 |
+| 侧键无效 | 键位映射在 OEM 工具里，不在 Windows |
+| 边缘抖动/偏移 | 数字化仪校准；跑 OEM 校准工具 |
+
+```powershell
+Get-PnpDevice -Class HIDClass | Where-Object FriendlyName -match 'pen|stylus|touch' |
+  Select-Object FriendlyName,Status,InstanceId
+```
+
+## 值得改的设置
+
+| 设置 | 位置 | 作用 |
+|---|---|---|
+| 触摸板灵敏度 | 设置 → 触摸板 | 光标速度/加速 |
+| 三/四指手势 | 设置 → 触摸板 | 任务视图、桌面、媒体 |
+| 连接鼠标时保持触摸板开启 | 设置 → 触摸板 | 接扩展坞时停用触摸板 |
+| 笔快捷方式（单击/双击） | 设置 → 笔和 Windows Ink | 启动某应用 |
+| 触摸视觉反馈 | 设置 → 笔和 Windows Ink | 视觉提示 |
+
+## 什么时候该重装驱动
+
+只在设备处于错误状态，或更新后手势消失时：
+
+1. 记下当前驱动版本。
+2. 下载**对应确切型号**的 OEM 包。
+3. 卸载设备（有"删除驱动"选项就勾上），重启，安装。
+4. 确认设置出现在该出现的地方。
+
+通用 HID 驱动常常"能用"——但会丢掉手势和防误触，这就是 OEM 包的意义。
+
+## 相关
+
+- [USB 设备识别不了](/zh/windows/peripherals/usb-device/)
+- [蓝牙音频](/zh/windows/peripherals/bluetooth-audio/)
+- [高 DPI 与缩放](/zh/hardware/display/dpi-scaling/)
+
+## 实验室边界
+
+E1。HID 与笔架构有微软文档依据。实验室没有物理触摸板和笔，因此未测量手势或压感行为。
+
+<PageSources />

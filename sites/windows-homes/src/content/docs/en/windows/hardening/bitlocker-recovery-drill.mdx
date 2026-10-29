@@ -1,0 +1,121 @@
+---
+title: "A BitLocker recovery drill: where the key is and how to use it"
+description: "The four places a recovery key can live, what triggers a recovery prompt, and a 15-minute drill to prove you can actually get back in."
+pageType: checklist
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['bitlocker 恢复密钥', '恢复密钥 在哪', 'bitlocker recovery', '恢复演练']
+sources:
+  - label: Microsoft Learn — BitLocker
+    url: https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/
+  - label: Microsoft Learn — BitLocker FAQ
+    url: https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/faq
+  - label: Microsoft Learn — TPM fundamentals
+    url: https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-fundamentals
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+A recovery key you have never used is a key you do not have. The drill is:
+
+1. Find every key protector.
+2. Confirm you can read the actual key **from outside the machine**.
+3. Boot into the recovery prompt deliberately and get back in.
+
+Fifteen minutes now, versus a bricked laptop at an airport.
+
+## What triggers a recovery prompt
+
+| Trigger | Notes |
+|---|---|
+| TPM change or clear | the most common |
+| Secure Boot / firmware setting change | measured boot changes |
+| Boot order or boot manager change | dual boot, USB boot |
+| Motherboard or disk moved to another machine | |
+| Too many failed PIN attempts | lockout |
+| Windows update to firmware (sometimes) | hence the "suspend" habit |
+
+## Step 1 — enumerate the protectors
+
+```powershell
+manage-bde -status C:
+manage-bde -protectors -get C:
+Get-BitLockerVolume | Select-Object MountPoint,VolumeStatus,ProtectionStatus,KeyProtector
+```
+
+You will see protectors like:
+
+- **TPM** — automatic unlock, no user action;
+- **TPM + PIN** — PIN required at boot;
+- **Numerical password** — the 48-digit recovery key;
+- **External key** — a `.bek` file on a USB drive;
+- **Password** — for data volumes.
+
+The **numerical password** is what the recovery screen asks for.
+
+## Step 2 — prove you can read it from outside
+
+| Location | How you reach it when the machine will not boot |
+|---|---|
+| Microsoft account | any other device, account.microsoft.com/devices/recoverykey |
+| Entra ID | another managed device, or the admin portal |
+| Active Directory | another domain machine (admins) |
+| Printed / saved file | wherever you put it — and this is where most people fail |
+| `manage-bde -protectors -get` output | only from a working OS |
+
+Write down **which** of these applies to this machine. "It's in my Microsoft account" is only true if you know the account and can sign in — including the second factor.
+
+<Aside type="danger" title="Escrow is not a backup">
+The recovery key unlocks the disk; it does not restore deleted files, and it does not help if the disk itself fails. Keep a real backup as well — see [backup that survives ransomware](/en/windows/security/backup/).
+</Aside>
+
+## Step 3 — the drill
+
+Do this on a machine you can afford to reboot:
+
+1. Note the current key (screenshot or export): `manage-bde -protectors -get C:`.
+2. **Suspend** protection for one reboot: `Suspend-BitLocker -MountPoint C: -RebootCount 1`.
+3. Reboot and confirm you get in **without** a prompt (that is the suspend working).
+4. Now deliberately break measured boot: change a firmware setting (e.g. toggle Secure Boot) and boot.
+5. You should see the recovery screen. Enter the 48-digit key **from your external copy**, not from the screen.
+6. Restore the firmware setting.
+7. `manage-bde -status` — protection back to `On`.
+
+If step 5 fails, you have found the real problem while the machine still works.
+
+## Operating rules
+
+- **Suspend before firmware updates**, dual-boot changes, or moving disks.
+- After any suspend, confirm `manage-bde -status` shows `Protection On` again.
+- Keep **two** external copies of the key, in different places.
+- Do not store the only copy on the encrypted disk.
+
+```powershell
+# confirm protection is really on after maintenance
+Get-BitLockerVolume | Select-Object MountPoint,ProtectionStatus,VolumeStatus,EncryptionPercentage
+```
+
+## Related
+
+- [BitLocker and hardware encryption](/en/hardware/storage/bitlocker-hardware-encryption/)
+- [UEFI settings that matter](/en/hardware/build/uefi-settings/)
+- [Retire and wipe](/en/hardware/diag/retire-wipe/)
+
+## Lab boundary
+
+E1. Protector types and recovery behaviour are documented by Microsoft. The lab VMs use a vTPM without BitLocker enabled, so no recovery prompt was triggered.
+
+<PageSources />

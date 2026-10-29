@@ -1,0 +1,115 @@
+---
+title: "Controlled folder access: ransomware protection with a maintenance bill"
+description: "What it protects, why legitimate apps get blocked, and how to keep it useful instead of turning it off."
+pageType: task
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['受控文件夹访问', '勒索软件防护', 'controlled folder access', 'cfa']
+sources:
+  - label: Microsoft Learn — Controlled folder access
+    url: https://learn.microsoft.com/en-us/defender-endpoint/controlled-folders
+  - label: Microsoft Learn — Microsoft Defender SmartScreen
+    url: https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/
+  - label: Microsoft Learn — Identity protection
+    url: https://learn.microsoft.com/en-us/windows/security/identity-protection/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Controlled folder access (CFA) allows only **trusted applications** to write to a set of protected folders — by default your Documents, Pictures, Videos, Music, Desktop and Favorites.
+
+- It blocks **unauthorised processes** from modifying those folders, which is what ransomware does first.
+- It does **not** care whether the process is malicious: a legitimate backup tool, a sync client or a game launcher can be blocked too.
+
+The cost is real. The benefit is real. Decide with both in view.
+
+## Check the state
+
+```powershell
+Get-MpPreference | Select-Object EnableControlledFolderAccess,ControlledFolderAccessProtectedFolders,ControlledFolderAccessAllowedApplications
+```
+
+| Value | Meaning |
+|---|---|
+| `0` | off |
+| `1` | block mode |
+| `2` | audit mode (logs only) |
+
+Start with **audit mode** for a week: you will see what would have been blocked without breaking anything.
+
+## Turn it on the sane way
+
+1. **Windows Security → Virus & threat protection → Manage ransomware protection → Controlled folder access**.
+2. Enable it.
+3. Break something. Note the app.
+4. **Allow an app through Controlled folder access** → add that executable.
+5. Repeat until quiet.
+
+```powershell
+# allow an app (use the exe path, not the folder)
+Add-MpPreference -ControlledFolderAccessAllowedApplications 'C:\Program Files\Vendor\app.exe'
+# add an extra protected folder
+Add-MpPreference -ControlledFolderAccessProtectedFolders 'D:\Projects'
+```
+
+<Aside type="caution" title="Do not allow an entire folder of executables">
+Adding `C:\Program Files\Vendor\` as an allowed application does not work — the list takes executables. Allowing a temp folder or a download folder defeats the protection entirely.
+</Aside>
+
+## What gets blocked most often
+
+| App type | Why it trips |
+|---|---|
+| Backup tools | they write into Documents by design |
+| Sync clients (non-OneDrive) | same |
+| Games with save folders in Documents | very common |
+| Photo/video editors | write to Pictures/Videos |
+| Scripts run from Task Scheduler | parent process not trusted |
+| Command-line tools | `cmd.exe`/`powershell.exe` writing files |
+
+For scripts, allow the **host** executable (`powershell.exe`) only if you accept the risk — it is a broad allowance.
+
+## Where it stops
+
+- It protects **folders on local drives**, not network shares.
+- It does not stop a process that has already been granted access.
+- It does not encrypt anything or replace backups.
+- It does not cover **removable drives** by default.
+
+The honest framing: CFA makes the first minute of a ransomware attack noisier. It does not survive a determined attacker with admin rights and time.
+
+## Pairing it with something that actually saves you
+
+| Layer | Purpose |
+|---|---|
+| CFA | slows unauthorised writes |
+| **Offline/versioned backup** | the only real recovery |
+| OneDrive version history | recovery for synced files, if the account is not compromised |
+| Standard user account | prevents silent driver/service installs |
+
+See [backup that survives ransomware](/en/windows/security/backup/).
+
+## Related
+
+- [Core isolation and HVCI](/en/windows/hardening/core-isolation/)
+- [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/)
+- [Backup that survives ransomware](/en/windows/security/backup/)
+
+## Lab boundary
+
+E1. CFA behaviour is documented by Microsoft. The lab VMs run Defender in its default configuration, so no block event was produced here.
+
+<PageSources />

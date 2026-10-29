@@ -1,0 +1,100 @@
+---
+title: "Windows Hello, PIN and password: how the three relate"
+description: "Why the PIN is not a weaker password, what happens when you forget it, and which recovery path actually works."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['windows hello', 'pin 忘记', 'hello pin 区别', '登录方式']
+sources:
+  - label: Microsoft Learn — Windows Hello for Business
+    url: https://learn.microsoft.com/en-us/windows/security/identity-protection/hello-for-business/
+  - label: Microsoft Learn — TPM fundamentals
+    url: https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-fundamentals
+  - label: Microsoft Learn — Accounts CSP
+    url: https://learn.microsoft.com/en-us/windows/client-management/mdm/accounts-csp
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Three different things that look like "logging in":
+
+| Credential | What it is | Bound to |
+|---|---|---|
+| **Password** | the account's real secret | the account (local or online) |
+| **PIN** | a device-local gesture that unlocks a key | **this device + TPM** |
+| **Hello (face/fingerprint)** | biometric unlock of the same key | **this device + TPM** |
+
+The PIN is **not** a shortened password. It never leaves the device, and it cannot be used on another machine — which is why it is safer than typing your password on a laptop in a café.
+
+## Why the PIN is stronger, not weaker
+
+On an MSA machine, the PIN unlocks a key pair protected by the TPM. The password itself is not stored on the device to validate the PIN.
+
+Consequences:
+
+- Stealing the disk does not give the PIN.
+- The PIN is useless on another device.
+- Resetting the TPM destroys the PIN — and, if BitLocker is on, may trigger recovery.
+
+```powershell
+# TPM state and Hello readiness
+Get-Tpm | Select-Object TpmPresent,TpmReady,TpmEnabled,TpmOwned
+Get-CimInstance -Namespace root\cimv2\Security\MicrosoftTpm -ClassName Win32_Tpm -ErrorAction SilentlyContinue |
+  Select-Object SpecVersion,ManufacturerIdTxt
+```
+
+## Forgot the PIN
+
+| Situation | Path |
+|---|---|
+| MSA machine, other device available | **I forgot my PIN** → verify via account → set a new PIN |
+| Local account | no PIN recovery: sign in with the password |
+| Password also unknown, local account | reset disk, another admin account, or reinstall |
+| TPM cleared / replaced | PIN is gone; sign in with the password and re-create it |
+
+The PIN has **no offline recovery** on a local account — that is the trade for it being device-bound.
+
+<Aside type="caution" title="Clearing the TPM is not a troubleshooting step">
+Clearing or resetting the TPM discards the keys stored there: the Hello PIN, and the BitLocker key protectors. If BitLocker is on and the recovery key is not in hand, the data is gone. Suspend BitLocker and export the key first — see the [recovery drill](/en/windows/hardening/bitlocker-recovery-drill/).
+</Aside>
+
+## Hello on a machine without a TPM
+
+Windows 11 requires TPM 2.0, so this is mostly a VM question: without a vTPM, Hello PIN and device encryption are unavailable. In a VM, add a **virtual TPM** rather than disabling the requirement.
+
+```powershell
+# is the device actually capable?
+Get-CimInstance -Namespace root\cimv2\Security\MicrosoftTpm -ClassName Win32_Tpm |
+  Select-Object IsEnabled_InitialValue,IsActivated_InitialValue,SpecVersion
+```
+
+## Multiple users, one device
+
+Each account has its own PIN and its own Hello enrolment. A fingerprint enrolled by user A does not unlock user B — Windows keeps separate credential providers per account.
+
+For shared machines (family, lab), the practical setup is one account per person plus a separate local administrator, not one shared account with a shared PIN.
+
+## Related
+
+- [Local account or Microsoft account](/en/windows/account/local-vs-msa/)
+- [A corrupt profile](/en/windows/account/profile-corruption/)
+- [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/)
+
+## Lab boundary
+
+E1. Hello/PIN architecture is documented by Microsoft. The lab VMs run a vTPM, which supports Hello in principle, but no biometric hardware exists to enrol.
+
+<PageSources />

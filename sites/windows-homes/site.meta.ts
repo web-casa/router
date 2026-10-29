@@ -639,6 +639,64 @@ const meta = {
           ],
         },
         {
+          label: 'Accounts & sign-in',
+          translations: zh('账户与登录'),
+          items: [
+            {
+              label: 'Local account vs Microsoft account',
+              translations: zh('本地账户与微软账户'),
+              slug: 'windows/account/local-vs-msa',
+            },
+            { label: 'Hello, PIN and password', translations: zh('Hello/PIN/密码'), slug: 'windows/account/hello-pin' },
+            {
+              label: 'A corrupt profile',
+              translations: zh('配置文件损坏'),
+              slug: 'windows/account/profile-corruption',
+            },
+            { label: 'Family safety', translations: zh('家庭安全'), slug: 'windows/account/family-safety' },
+          ],
+        },
+        {
+          label: 'Hardening',
+          translations: zh('安全加固'),
+          items: [
+            {
+              label: 'Core isolation and HVCI',
+              translations: zh('核心隔离与 HVCI'),
+              slug: 'windows/hardening/core-isolation',
+            },
+            { label: 'SmartScreen', translations: zh('SmartScreen'), slug: 'windows/hardening/smartscreen' },
+            {
+              label: 'Controlled folder access',
+              translations: zh('受控文件夹访问'),
+              slug: 'windows/hardening/controlled-folder-access',
+            },
+            {
+              label: 'BitLocker recovery drill',
+              translations: zh('BitLocker 恢复演练'),
+              slug: 'windows/hardening/bitlocker-recovery-drill',
+            },
+          ],
+        },
+        {
+          label: 'Peripherals',
+          translations: zh('外设与输入'),
+          items: [
+            {
+              label: 'Touchpads and pens',
+              translations: zh('触摸板与触控笔'),
+              slug: 'windows/peripherals/touchpad-pen',
+            },
+            { label: 'Printing and scanning', translations: zh('打印与扫描'), slug: 'windows/peripherals/printing' },
+            {
+              label: 'Bluetooth audio',
+              translations: zh('蓝牙音频'),
+              slug: 'windows/peripherals/bluetooth-audio',
+            },
+            { label: 'USB devices', translations: zh('USB 设备'), slug: 'windows/peripherals/usb-device' },
+          ],
+        },
+        {
           label: 'Security',
           translations: zh('安全'),
           items: [

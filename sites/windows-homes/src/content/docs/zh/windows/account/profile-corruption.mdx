@@ -1,0 +1,117 @@
+---
+title: "配置文件损坏：新建用户并正确迁移"
+description: "怎么确认问题就在配置文件、该搬哪些数据，以及那些搬不过去、需要重新绑定的应用。"
+pageType: task
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['配置文件损坏', '临时配置文件', 'corrupt profile', '新建用户 迁移']
+sources:
+  - label: Microsoft Learn — Windows 客户端故障排查
+    url: https://learn.microsoft.com/zh-cn/troubleshoot/windows-client/
+  - label: Microsoft Learn — New-LocalUser
+    url: https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.localaccounts/new-localuser
+  - label: Microsoft Learn — 账户 CSP
+    url: https://learn.microsoft.com/zh-cn/windows/client-management/mdm/accounts-csp
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+配置文件损坏会表现为：
+
+- 登录时进入**临时配置文件**（"我们无法让你登录到账户"）；
+- 桌面空白、默认壁纸，而文件其实还在 `C:\Users\旧名字`；
+- 应用设置丢失，OneDrive 从头重新同步；
+- User Profile Service 日志里出现 **1511** 或 **1515** 事件。
+
+修法不是修注册表，而是**新建配置文件并迁移**。十分钟复制，不用重装。
+
+## 动手前先确认
+
+```powershell
+Get-WinEvent -LogName Application -MaxEvents 200 |
+  Where-Object { $_.ProviderName -match 'User Profile Service' -and $_.Id -in 1511,1515,1508 } |
+  Select-Object TimeCreated,Id,Message | Format-List
+
+Get-CimInstance Win32_UserProfile | Select-Object LocalPath,SID,Loaded,Special
+Get-ChildItem C:\Users -Directory | Select-Object Name,LastWriteTime
+```
+
+桌面空着但 `C:\Users\<你>\Desktop` 里文件齐全，说明你在临时配置文件上。**不要**往临时配置里拷文件——注销时它会被删掉。
+
+## 创建替代账户
+
+```powershell
+New-LocalUser -Name "newuser" -Password (Read-Host -AsSecureString "Password") -FullName "New User"
+Add-LocalGroupMember -Group "Administrators" -Member "newuser"
+```
+
+或 **设置 → 账户 → 其他用户 → 添加账户**。先登录一次让 Windows 建好配置文件，再切回管理员。
+
+## 迁移真正重要的数据
+
+从旧配置文件复制到新的，两个都还在的时候做：
+
+| 文件夹 | 内容 | 复制？ |
+|---|---|---|
+| `Desktop`、`Documents`、`Pictures`、`Videos`、`Downloads` | 用户文件 | 是 |
+| `AppData\Roaming` | 多数应用设置 | 选择性 |
+| `AppData\Local` | 缓存与部分应用数据 | 少动——缓存正是损坏来源 |
+| `.ssh`、`.gitconfig`、`.aws` | 开发凭据 | 是，手动 |
+| `Outlook` 的 `.pst`/`.ost` | 邮件 | `.pst` 可，`.ost` 不行（会重建） |
+
+```powershell
+$old = "C:\Users\olduser"; $new = "C:\Users\newuser"
+robocopy "$old\Desktop" "$new\Desktop" /E /COPY:DAT /R:1 /W:1
+robocopy "$old\Documents" "$new\Documents" /E /COPY:DAT /R:1 /W:1
+```
+
+`AppData\Roaming` 要等新配置文件用过一次之后再拷，并且只拷你确实需要保留设置的应用。
+
+<Aside type="caution" title="不要整包复制 AppData">
+`AppData\Local` 里是缓存、显卡着色器与按机器状态的数据。整包复制经常把原问题复制过去，或者制造新问题。按应用逐个迁移。
+</Aside>
+
+## 重新绑定搬不过去的东西
+
+- **OneDrive**——登录并重新同步；不要在配置文件之间复制 OneDrive 文件夹。
+- **商店应用**——重装；它们的按用户状态无法干净迁移。
+- **Outlook**——重建配置文件并附加 `.pst`。
+- **浏览器**——从旧配置文件导出书签/密码，再导入。
+- **Windows Hello**——重新登记 PIN 与生物识别。
+
+## 确认无误后再删除旧配置文件
+
+至少正常使用一周，并且有备份之后：
+
+**系统 → 关于 → 高级系统设置 → 用户配置文件 → 设置** → 选中旧配置 → **删除**。这会移除注册表项；文件夹仍保留，可手动删。
+
+## 什么时候这不是答案
+
+- 机器在登录过程中重启——那是另一种故障（[启动循环](/zh/windows/fixes/boot-loop/)）。
+- 每个新建配置文件也都是临时的——配置文件服务本身坏了；查磁盘健康与 `sfc`。
+- 账户是 Entra 加入的——配置文件由策略重建；找管理员，不要手动改。
+
+## 相关
+
+- [Windows Hello、PIN 与密码](/zh/windows/account/hello-pin/)
+- [本地账户还是微软账户](/zh/windows/account/local-vs-msa/)
+- [能扛住勒索软件的备份](/zh/windows/security/backup/)
+
+## 实验室边界
+
+E1。配置文件行为与事件 ID 有微软文档依据。本文没有在实验室虚拟机上制造配置文件损坏。
+
+<PageSources />
