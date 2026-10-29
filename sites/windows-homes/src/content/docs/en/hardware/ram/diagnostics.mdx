@@ -1,6 +1,6 @@
 ---
-title: "Memory fault finding on Windows: from symptom to RMA"
-description: "A step-by-step method: reproduce the symptom, isolate the module, test properly, and know when it is the slot, the CPU IMC or the module."
+title: "Windows Memory Diagnostic and memtest: from symptom to RMA"
+description: "Run mdsched, read the result from Event Viewer, then decide whether one pass is enough or you need MemTest86 — and how to isolate the module, slot or CPU memory controller."
 pageType: troubleshoot
 tested: false
 testedBuilds: ['26300.9457']
@@ -8,7 +8,7 @@ edition: Pro (26H2)
 arch: x64
 evidenceLevel: E1
 lastVerifiedAt: '2026-10-29'
-aliases: ['内存 检测 报错', '内存故障 排查', 'memory test windows', 'memtest86']
+aliases: ['内存 检测 报错', '内存故障 排查', 'memory test windows', 'memtest86', 'windows memory diagnostic tool', 'mdsched']
 sources:
   - label: Microsoft Learn — WHEA reference
     url: https://learn.microsoft.com/en-us/windows-hardware/drivers/whea/
@@ -73,6 +73,31 @@ Two options:
 
 - **In-Windows test** (fast, less trustworthy): the Windows Memory Diagnostic schedules a test on the next boot. Convenient, but it uses the running OS's memory map.
 - **Bootable tester** (slow, trustworthy): run several full passes overnight. One pass is not a verdict.
+
+### Running Windows Memory Diagnostic and reading the log
+
+```powershell
+mdsched.exe
+```
+
+Choose **Restart now**, or schedule it for the next start. The test runs outside Windows, in a pre-boot environment with no drivers competing for memory — which is why it beats any in-OS checker.
+
+The result is written to the System log on the next boot:
+
+```powershell
+Get-WinEvent -LogName System -MaxEvents 500 |
+  Where-Object { $_.ProviderName -match 'MemoryDiagnostic' } |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message | Format-List
+```
+
+| Event ID | Meaning |
+|---|---|
+| **1201** | test completed and **found errors** |
+| **1101** | test started / configuration recorded |
+
+A **pass produces no 1201 event at all**. There is no "no errors found" message to look for — absence of the error event is the result. Most guides get this backwards.
+
+What one pass does not prove: marginal cells that only fail under repeated access, an unstable XMP/EXPO profile (the test runs at defaults), faults that need heat, or which DIMM is at fault. That is why Step 3 continues with a bootable tester.
 
 Test rules that make the result meaningful:
 

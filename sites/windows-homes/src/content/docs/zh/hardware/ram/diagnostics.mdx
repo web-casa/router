@@ -1,6 +1,6 @@
 ---
-title: "Windows 内存故障排查：从现象到 RMA"
-description: "一套可复现的流程：复现现象、隔离内存条、正确测试，并判断问题在条子、槽位还是 CPU 内存控制器。"
+title: "Windows 内存诊断工具与 memtest：从现象到 RMA"
+description: "跑 mdsched、从事件查看器读结果，再判断一次通过够不够、什么时候要上 MemTest86，以及怎么隔离到内存条、槽位或 CPU 内存控制器。"
 pageType: troubleshoot
 tested: false
 testedBuilds: ['26300.9457']
@@ -8,7 +8,7 @@ edition: Pro (26H2)
 arch: x64
 evidenceLevel: E1
 lastVerifiedAt: '2026-10-29'
-aliases: ['内存 检测 报错', '内存故障 排查', 'memtest86', '内存蓝屏']
+aliases: ['内存 检测 报错', '内存故障 排查', 'memtest86', '内存蓝屏', '内存诊断工具', 'mdsched']
 sources:
   - label: Microsoft Learn — WHEA 参考
     url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/whea/
@@ -72,8 +72,32 @@ Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Window
 - **Windows 内测试**（快、可信度低）：Windows 内存诊断安排在下次启动时跑。方便，但用的是运行中系统的内存映射。
 - **启动盘测试**（慢、可信）：过夜跑多轮完整测试。一轮不算结论。
 
-让结果有意义的规则：
+### 跑 Windows 内存诊断，并读出结果
 
+```powershell
+mdsched.exe
+```
+
+选「立即重启并检查问题」，或安排下次启动时执行。测试在 Windows 之外运行，处在预启动环境里，没有驱动跟它抢内存——这就是它比任何系统内检测工具都可信的原因。
+
+结果会在下次启动后写入系统日志：
+
+```powershell
+Get-WinEvent -LogName System -MaxEvents 500 |
+  Where-Object { $_.ProviderName -match 'MemoryDiagnostic' } |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message | Format-List
+```
+
+| 事件 ID | 含义 |
+|---|---|
+| **1201** | 测试完成且**发现错误** |
+| **1101** | 测试开始／记录配置 |
+
+**通过时根本不会产生 1201 事件**。没有「未发现错误」这种消息可找——错误事件不存在，就是通过。多数教程把这件事说反了。
+
+一次通过不能证明什么：只有反复读写才失效的边缘单元、不稳定的 XMP/EXPO 配置（该测试跑在默认频率）、需要升温才出现的故障，以及到底是哪一条内存有问题。所以第三步还要继续用可启动测试器。
+
+让结果有意义的测试规则：
 1. **一次只测一条**，插在主槽位。
 2. **在默认频率下测**（关 XMP）。开着 XMP 你测的是超频，不是内存条。
 3. **测几小时**，不是几分钟。

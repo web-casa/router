@@ -1,0 +1,152 @@
+---
+title: "Win11 家庭版与专业版：真正有差别的七件事"
+description: "逐项对比 Windows 11 家庭版与专业版——BitLocker、远程桌面主机、Hyper-V、域加入、组策略、内存上限——以及什么情况下这笔升级纯属浪费。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Home / Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['win11 家庭版 专业版 区别', 'windows home vs pro', '家庭版 专业版 差别', 'pro 值得买吗']
+sources:
+  - label: Microsoft Learn — Windows 11 新增功能
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+  - label: Microsoft Learn — BitLocker
+    url: https://learn.microsoft.com/zh-cn/windows/security/operating-system-security/data-protection/bitlocker/
+  - label: Microsoft Learn — 远程桌面服务
+    url: https://learn.microsoft.com/zh-cn/windows-server/remote/remote-desktop-services/
+  - label: Microsoft Learn — 策略 CSP
+    url: https://learn.microsoft.com/zh-cn/windows/client-management/mdm/policy-csp-system
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Home / Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+多数人不需要专业版。这笔升级买的是**管理与承载能力**，不是速度、不是安全补丁，也不是单人桌面上能感觉到的功能。
+
+真正改变「你能做什么」的只有七项：
+
+| 能力 | 家庭版 | 专业版 | 谁在意 |
+|---|---|---|---|
+| **远程桌面「主机」** | 只能当客户端 | ✅ 可被连接 | 你要**连进**这台电脑 |
+| **Hyper-V** | ✗ | ✅ | 不想装 VirtualBox/VMware 就想跑虚拟机 |
+| **域加入 / Entra 加入** | 受限 | ✅ | 单位或学校管的电脑 |
+| **组策略编辑器** | ✗ | ✅ | 要策略级控制 |
+| **BitLocker 管理** | 只有设备加密 | ✅ 完整（`manage-bde`） | 要管恢复密钥、加密数据盘 |
+| **Windows 沙盒** | ✗ | ✅ | 打开来路不明的文件 |
+| **内存上限** | 128 GB | 2 TB | 工作站级别内存 |
+
+其余被反复提到的项——Defender、Windows 更新、WSL2、商店应用沙盒化、同一个 26H2 版本号——**两个版本完全一样**。
+
+## 逐项说清
+
+### 1. 远程桌面：客户端 vs 主机
+
+家庭版能**连出去**，不能被**连进来**。
+
+```powershell
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -ErrorAction SilentlyContinue
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' -Name ProductType
+```
+
+如果「远程桌面」设置页整个不存在，你就是家庭版。第三方远控工具能绕，但那不是 RDP。
+
+### 2. Hyper-V
+
+专业版带 Hyper-V 角色，家庭版没有。WSL2 用的是同一套虚拟化平台但在两版都可用——所以「我要用 WSL2」不构成买专业版的理由。
+
+```powershell
+Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All | Select-Object FeatureName,State
+```
+
+### 3. 域加入与 Entra 加入
+
+加入本地 AD 域的机器必须是专业版（或企业/教育版）。Entra ID 加入同样是专业版起。家庭版可以添加「工作或学校账户」用于访问应用——那和加入设备是两件事。
+
+### 4. 组策略
+
+`gpedit.msc` 是专业版起。家庭版底层往往有同样的注册表策略，但没有受支持的编辑器，也没有可靠方式应用计算机级策略。MDM（Intune）同样只面向专业版起。
+
+### 5. BitLocker：完整版 vs 设备加密
+
+这一项最容易误解：
+
+| | 家庭版 | 专业版 |
+|---|---|---|
+| 自动**设备加密** | ✅（硬件合格时） | ✅ |
+| 带 `manage-bde` 的 **BitLocker** | ✗ | ✅ |
+| 恢复密钥管理界面 | 有限 | 完整 |
+| 加密**固定/副盘** | ✗ | ✅ |
+| 开机 **TPM + PIN** | ✗ | ✅ |
+
+家庭版的设备加密通常把密钥托管到微软账户，控制手段很少。专业版可以导出密钥、要求 PIN、加密数据盘。
+
+```powershell
+manage-bde -status          # 专业版有完整输出；家庭版不可用
+Get-BitLockerVolume         # 仅专业版
+```
+
+### 6. Windows 沙盒
+
+沙盒是专业/企业/教育版功能。家庭版没有受支持的等价物，只有完整虚拟机可替代。
+
+### 7. 内存与 CPU 上限
+
+| | 家庭版 | 专业版 |
+|---|---|---|
+| 最大内存 | 128 GB | 2 TB |
+| 最大 CPU 插槽 | 1 | 2 |
+| 最大核心数 | 64 | 128 |
+
+台式机上这条无关紧要。256 GB 内存的工作站上，这是一堵硬墙。
+
+## 哪些**没有**差别
+
+- **安全更新**——节奏与生命周期相同（26H2 家庭版与专业版都到 **2028-10-10**）。
+- **Defender、SmartScreen、核心隔离、受控文件夹访问**——完全一致。
+- **WSL2、winget、Terminal、PowerToys**——完全一致。
+- **性能**——完全一致。专业版不会更快。
+- **广告与推荐**——完全一致，两版都能关。
+
+<Aside type="tip" title="一个诚实的自测">
+写下你今天**具体做不了**的那件事。如果是「从笔记本连进这台电脑」「跑虚拟机」「加入域」「用 gpedit」「管 BitLocker 密钥」——买专业版。如果是别的，你买的是个标签。
+</Aside>
+
+## 怎么查自己是哪个版本
+
+```powershell
+Get-ComputerInfo | Select-Object WindowsProductName,WindowsEditionId,OsBuildNumber
+(Get-CimInstance Win32_OperatingSystem).OperatingSystemSKU
+```
+
+`WindowsEditionId` 会显示 `Professional` 或 `Core`（家庭版）。SKU 号可区分家庭版（101）、专业版（48）与各区域变体。
+
+## 从家庭版升级到专业版
+
+**设置 → 系统 → 激活 → 升级你的 Windows 版本 → 更改产品密钥**，或在商店购买升级。
+
+- 升级是**就地**的，文件和程序都在。
+- 很多升级流程会**把本地账户转成微软账户登录**，要有准备。
+- 专业版降回家庭版**不受支持**，只能全新安装。
+- 灰市买来的家庭版→专业版密钥通常是批量密钥，过一段时间会掉激活。买零售版，或随机器买 OEM。
+
+## 相关
+
+- [Windows 10 停更之后：ESU、LTSC，还是换机器](/zh/windows/start/win10-eol-esu/)
+- [该用哪个 Windows 11：26H2、25H2、LTSC 与 ARM64](/zh/windows/start/versions/)
+- [BitLocker 恢复演练](/zh/windows/hardening/bitlocker-recovery-drill/)
+
+## 实验室边界
+
+E1。版本能力差异有微软文档依据。实验室跑的是 Windows 11 **专业版** 26H2 与 LTSC 2024，因此家庭版专有行为（设备加密界面、缺少 gpedit）来自文档，未复现。
+
+<PageSources />

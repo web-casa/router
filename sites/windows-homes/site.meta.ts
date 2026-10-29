@@ -91,6 +91,11 @@ const meta = {
               slug: 'windows/start/win10-eol-esu',
             },
             {
+              label: 'Home vs Pro',
+              translations: zh('家庭版与专业版'),
+              slug: 'windows/start/home-vs-pro',
+            },
+            {
               label: 'Buying a Windows PC',
               translations: zh('买 Windows 电脑'),
               slug: 'windows/start/buying-guide',
@@ -1118,6 +1123,11 @@ const meta = {
               label: 'Firmware updates',
               translations: zh('固件更新'),
               slug: 'hardware/build/firmware-updates',
+            },
+            {
+              label: 'Firmware by vendor',
+              translations: zh('厂商固件更新'),
+              slug: 'hardware/build/firmware-vendors',
             },
           ],
         },
