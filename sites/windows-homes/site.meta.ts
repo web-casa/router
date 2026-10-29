@@ -86,6 +86,11 @@ const meta = {
               slug: 'windows/start/ltsc',
             },
             {
+              label: 'Windows 10 after the end',
+              translations: zh('Win10 停更之后'),
+              slug: 'windows/start/win10-eol-esu',
+            },
+            {
               label: 'Buying a Windows PC',
               translations: zh('买 Windows 电脑'),
               slug: 'windows/start/buying-guide',

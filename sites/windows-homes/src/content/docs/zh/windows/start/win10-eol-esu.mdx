@@ -1,0 +1,135 @@
+---
+title: "Windows 10 停更之后：ESU、LTSC，还是换机器"
+description: "Windows 10 已于 2025-10-14 结束支持。仍在用它的机器有三条真实可选路径、ESU 究竟包含什么，以及为什么换 SSD 比换系统更值。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['win10 停更', 'win10 esu', 'win10 还能用吗', '老电脑 续命']
+sources:
+  - label: Microsoft Learn — Windows 10 家庭版和专业版生命周期
+    url: https://learn.microsoft.com/zh-cn/lifecycle/products/windows-10-home-and-pro
+  - label: Microsoft Learn — Windows 10 IoT Enterprise LTSC 2021 生命周期
+    url: https://learn.microsoft.com/zh-cn/lifecycle/products/windows-10-iot-enterprise-ltsc-2021
+  - label: Microsoft Learn — Windows 生命周期常见问题
+    url: https://learn.microsoft.com/zh-cn/lifecycle/faq/windows
+  - label: Microsoft Learn — 长期服务频道（LTSC）
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/ltsc/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+Windows 10 家庭版、专业版、企业版与教育版已于 **2025-10-14** 结束支持。22H2 是最后一个版本，不会再有 23H2。
+
+于是只剩三条诚实的路，以及一条很多人走但不该走的路：
+
+| 路径 | 支持到 | 成本 | 适合谁 |
+|---|---|---|---|
+| **ESU**（扩展安全更新） | 消费者计划到 **2027-10-12** | 免费（微软账户）/ 积分 / 约 30 美元 | 必须再撑一年的机器 |
+| **LTSC 2021**（重装） | 2027-01-12 | 授权 + 重装 | 固定用途设备，不是台式机 |
+| **IoT Enterprise LTSC 2021** | **2032-01-13** | 仅 OEM/批量渠道 | kiosk、工控、专用设备 |
+| **升级 Windows 11 或换机** | 取决于硬件 | 授权 / 新硬件 | 过不了 TPM 2.0 + CPU 门槛的机器 |
+| ~~在不支持的硬件上「绕过」安装~~ | 不受支持 | 免费 | 谁都不适合——见下 |
+
+## ESU 到底买到了什么
+
+ESU **只提供安全更新**，针对严重与重要漏洞。它**不包含**：
+
+- 新功能，
+- 非安全修复，
+- 一般技术支持，
+- 驱动更新。
+
+消费级设备上，注册方式是用微软账户登录（同步设置）、或用 1000 微软积分、或一次性支付约 30 美元（最多覆盖 10 台设备）。微软已把消费者计划延长至 **2027-10-12**——原本只有一年，到 2026-10-13。
+
+<Aside type="caution" title="以你机器上的日期为准，而不是某篇文章">
+ESU 的日期已经变过一次。对你那台机器而言，权威答案是 Windows 更新里「**设置 → Windows 更新 → Windows 10 已终止支持 → 立即注册**」显示的内容，加上微软当前的 ESU 文档。任何博客给出的日期都只是一个快照。
+</Aside>
+
+```powershell
+Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' | Select-Object ProductName,DisplayVersion
+```
+
+## LTSC：合法，但通常不是对的工具
+
+LTSC 不是「给玩家用的精简版 Windows」。它是面向**固定用途设备**的**长周期服务频道**——ATM、工控机、医疗设备。微软对此有明确表述，授权走批量/OEM 渠道，而非零售。
+
+| | Windows 10 企业版 LTSC 2021 | Windows 10 IoT 企业版 LTSC 2021 |
+|---|---|---|
+| 支持结束 | **2027-01-12** | **2032-01-13** |
+| 授权 | 批量 | OEM / 批量 |
+| 为谁而写 | 固定用途设备 | 固定用途设备 |
+| 商店/消费级应用 | 按设计极简 | 按设计极简 |
+| Edge | 包含 | 包含 |
+
+有两种流传很广的说法需要纠正：
+
+- **「LTSC 没有 Edge / 没有浏览器」**——它自带 Edge。它缺的是消费级应用集合和功能迭代。
+- **「LTSC 零遥测」**——它比消费版收集得少，但仍然会上报安全与诊断数据。「完全不追踪」不是任何受支持的配置。
+
+<Aside type="danger" title="不要买预装 LTSC 镜像的电脑">
+市场上的镜像经常被修改、预激活，或来自泄漏的介质。这既是授权问题，也是完整性问题——你无法知道还改了什么。LTSC 是正规授权的产品，不是一个下载链接。
+</Aside>
+
+## 硬件才是真正的瓶颈
+
+不太好听的部分：一台还在用机械硬盘、4GB 内存的机器，换系统改变不了体验。Windows 10 → LTSC 省的是后台开销，不会让 5400 转硬盘寻道更快。
+
+一台 2015 年前后的台式机，投入回报顺序是：
+
+1. **换 SSD**——单项提升最大，差距不是一点点。
+2. **内存加到 8GB**——止住换页抖动。
+3. **干净安装一个受支持的系统**——清掉多年积累的启动债。
+4. **换新机**——当 CPU 缺现代指令集、平台没有 TPM 2.0 时。
+
+同一台硬件上，SSD + Windows 11（硬件够格时）对多数人都胜过 LTSC。见[选购指南](/zh/windows/start/buying-guide/)与[什么时候该换机](/zh/hardware/diag/lifecycle-replace/)。
+
+## 为什么「绕过」安装是笔坏交易
+
+改注册表、打补丁的安装器能把 Windows 11 装到不受支持的 CPU 上。你保住了什么：一个能用的桌面。你失去了什么：
+
+- **更新资格**——微软不承诺在不支持的配置上提供功能更新或安全修复；
+- **支持**——没有 OEM 或微软的支持路径；
+- **稳定性**——不受支持平台的驱动没有针对新内核验证；
+- **诚实的升级故事**——这台机器距离某个更新后无法启动，只差一次，而没有人可以找。
+
+对实验虚拟机，绕过是个合理的实验。对有人依赖的机器，那是向未来借时间。
+
+## 一个可执行的判断顺序
+
+1. 跑 `winver` 记下版本号，确认是 22H2。
+2. 跑**电脑运行状况检查**，看清楚到底哪一项不合格（TPM 2.0、安全启动、CPU 世代）。
+3. 如果只缺 TPM 且主板有插针：TPM 2.0 模块很便宜，那是正当解法。
+4. 如果 CPU 低于支持列表：决定是 ESU（买一年）还是换机（买一台），不是绕过。
+5. 无论选哪条：**先备份**；机器加密过就先导出 BitLocker 恢复密钥。
+
+```powershell
+Get-Tpm | Select-Object TpmPresent,TpmReady,SpecVersion
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,MaxClockSpeed
+Confirm-SecureBootUEFI -ErrorAction SilentlyContinue
+```
+
+## 相关
+
+- [该用哪个 Windows 11：26H2、25H2、LTSC 与 ARM64](/zh/windows/start/versions/)
+- [Windows 11 LTSC 2024：给谁用、不是什么](/zh/windows/start/ltsc/)
+- [退役与数据擦除](/zh/hardware/diag/retire-wipe/)
+
+## 实验室边界
+
+E1。本页所有生命周期日期均于 2026-10-29 对照微软生命周期产品页核对。ESU 注册流程未在实验室验证：实验室虚拟机运行 Windows 11，不是 Windows 10。
+
+<PageSources />
