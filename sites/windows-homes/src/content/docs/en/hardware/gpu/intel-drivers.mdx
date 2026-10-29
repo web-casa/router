@@ -1,0 +1,121 @@
+---
+title: "Intel Arc and integrated graphics drivers on Windows"
+description: "DCH packaging, Arc Control versus the legacy control panel, hybrid graphics with a discrete GPU, and the update paths that actually work."
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['intel 显卡驱动', 'arc 驱动', '核显 驱动', 'intel dch']
+sources:
+  - label: Microsoft Learn — Display drivers
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/display/
+  - label: Microsoft Learn — Using Device Manager
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/install/using-device-manager
+  - label: Microsoft Learn — PnPUtil
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+Intel graphics on modern Windows means **DCH driver packages**: the driver is split into a base driver plus optional components (control panel, audio, display colour), delivered through Windows Update or Intel's installer.
+
+Two practical consequences:
+
+- The **control panel is a separate Store-style app** on newer packages — installing only the base driver leaves you without it.
+- **Integrated and discrete GPUs coexist**: the iGPU drives the desktop and video decode, the dGPU renders games. Both need working drivers, and the wrong one can cause stutter or a black screen.
+
+## Which package
+
+| Device | Package |
+|---|---|
+| Recent Core iGPU (UHD/Iris Xe/Arc integrated) | Intel's current graphics driver |
+| Arc discrete | Same installer family, different device IDs |
+| Older iGPU (pre-DCH era) | The last legacy package Intel lists for that product |
+| Laptop with OEM support | OEM build first |
+
+Intel's download pages are organised by product; use the **exact device ID** if you are unsure:
+
+```powershell
+Get-PnpDevice -Class Display | Select-Object FriendlyName,Status,InstanceId
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,DriverDate,VideoProcessor
+```
+
+`InstanceId` starts with `PCI\VEN_8086` for Intel display devices. Matching by name alone is unreliable across generations.
+
+## Hybrid graphics: what actually happens
+
+On a laptop with Intel iGPU + NVIDIA/AMD dGPU:
+
+- the **iGPU usually owns the panel** (or the MUX decides at boot);
+- the dGPU renders on request and copies frames over;
+- the display driver stack is therefore **two drivers plus a switching mechanism**.
+
+Failure modes follow from that:
+
+| Symptom | Likely cause |
+|---|---|
+| Game runs on the iGPU | wrong GPU preference, or the app is not recognised |
+| Stutter every few seconds | frame copy path / MUX state, or MPO interaction |
+| External monitor works, internal does not | panel is wired to the other GPU |
+| Black screen after driver update | one of the two drivers updated, the other did not |
+
+Set the preference per app in **Settings → System → Display → Graphics**, and check whether the laptop has a **MUX switch** — with the MUX in discrete mode, the iGPU no longer owns the panel and behaviour changes completely.
+
+<Aside type="caution" title="Do not install a desktop package on a laptop blindly">
+Desktop Intel packages often install on laptops and break OEM power/thermal behaviour. If the OEM ships a validated build, use it — and check whether the laptop's panel is wired through the iGPU before you replace anything.
+</Aside>
+
+## Updating without breaking things
+
+1. Note the current version (`Get-CimInstance Win32_VideoController`).
+2. Disconnect the network so Windows Update cannot interleave.
+3. Install the new package; reboot.
+4. Confirm the version changed and the control panel opens.
+5. Reconnect, then re-check after the next Windows Update — if the version reverts, Windows Update is overriding you.
+
+```powershell
+# installed display driver packages
+pnputil /enum-drivers | Select-String -Context 0,6 'Display'
+# rollback target, if any
+Get-PnpDevice -Class Display | Get-PnpDeviceProperty -KeyName 'DEVPKEY_Device_DriverVersion'
+```
+
+## Rollback
+
+Device Manager → **Display adapters → Properties → Driver → Roll Back Driver**. Greyed out means Windows has no previous package; then reinstall the older installer you kept.
+
+For a black screen after install: boot into safe mode (Shift + Restart), roll back there, reboot normally.
+
+## Integrated graphics are not "just for display"
+
+The iGPU also handles:
+
+- video decode (battery life on laptops),
+- some browser GPU work,
+- display output for every monitor wired to the board.
+
+Disabling it in Device Manager to "force" the dGPU is a common tip that breaks video decode and can black-screen laptops whose panel is wired to the iGPU.
+
+## Related
+
+- [AMD Radeon drivers](/en/hardware/gpu/amd-drivers/)
+- [WDDM, HAGS and MPO](/en/hardware/gpu/wddm-hags-mpo/)
+- [Driver rollback](/en/hardware/gpu/driver-rollback/)
+
+## Lab boundary
+
+E1. Packaging and hybrid-graphics behaviour are documented by Intel and Microsoft. Intel's download pages block automated requests, so this page cites Microsoft documentation and describes the vendor page rather than quoting version numbers. No Intel GPU was tested here.
+
+<PageSources />

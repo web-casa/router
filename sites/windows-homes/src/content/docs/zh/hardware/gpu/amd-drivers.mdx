@@ -1,0 +1,123 @@
+---
+title: "AMD Radeon 驱动：分支、干净安装与回滚"
+description: "该跑哪个 AMD 驱动分支、怎么让 Windows Update 不再抢驱动、以及不重装系统怎么回滚。"
+pageType: vendor
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['amd 显卡驱动', 'radeon 驱动', 'adrenalin', 'amd 驱动回滚']
+sources:
+  - label: AMD — Radeon 驱动与支持
+    url: https://www.amd.com/en/support/download/drivers.html
+  - label: Microsoft Learn — 使用设备管理器
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/install/using-device-manager
+  - label: Microsoft Learn — PnPUtil
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/devtest/pnputil
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+AMD 提供两样看着都像"驱动"的东西：
+
+- **驱动包**（显示驱动 + 音频 + 芯片组组件），Windows 需要的是它；
+- **Adrenalin**，随驱动捆绑的控制面板与功能套件。
+
+你需要驱动；不一定需要 Adrenalin 的每个功能。被归咎于"AMD 驱动"的问题，通常是三种：**装了一半**、**Windows Update 在背后把驱动换掉**、或者**笔记本 OEM 版本与 AMD 通用版不同**。
+
+## 该跑哪个分支
+
+| 情况 | 选择 |
+|---|---|
+| 台式机、当代显卡、游戏 | AMD 当前推荐驱动 |
+| 有 OEM 支持的笔记本 | 先 OEM 认证驱动；OEM 停更再用通用版 |
+| 专业/ISV 负载（CAD、DCC） | AMD Pro 分支，针对这些应用认证 |
+| 实验机上的老显卡 | AMD 为该产品列出的最后一个驱动，离线保存 |
+
+AMD 的页面按产品系列组织。输入**确切型号**而不是系列名——装错系列的驱动会装上，然后用很费解的方式报错。
+
+## 阻止 Windows Update 覆盖
+
+Windows Update 可能推送一个比你刚装的更旧的 **OEM 签名**显示驱动。表现是 Adrenalin 报告的版本对不上，或者重启后某些功能消失。
+
+按影响程度递增：
+
+1. 在 Windows Update 里**暂停驱动更新**。
+2. **组策略/注册表**：Windows 更新策略里的 `Do not include drivers with Windows Updates`，适合受管机器。
+3. 用微软的 `wushowhide` **隐藏**那一个更新。
+4. 功能更新后**重装驱动**，这经常会把图形栈回退。
+
+```powershell
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,DriverDate,Status
+Get-PnpDevice -Class Display | Select-Object FriendlyName,Status,InstanceId
+```
+
+WMI 里的 `DriverVersion` 是系统实际在用的；与 Adrenalin 显示的版本对比，不一致就是线索。
+
+## 干净安装，别信传说
+
+干净安装的意思是**把旧包正确移除**，不是手动删文件。
+
+1. 下载对应确切显卡的驱动包，离线保存。
+2. 断开网络（防止 Windows Update 抢跑）。
+3. 通过 **设置 → 应用** 卸载 AMD Software，重启。
+4. 运行安装程序，只勾选你要的组件。
+5. 重启，用 `Get-CimInstance Win32_VideoController` 核对，再连网。
+
+第三方"驱动卸载工具"存在是因为过去的卸载程序不可靠。只有在正常卸载后显示驱动仍处于损坏状态时才用，并优先使用厂商自带的清理选项。
+
+<Aside type="caution" title="笔记本驱动不能互换">
+笔记本上装 AMD 通用包可能能装，但会丢掉 OEM 特性：风扇曲线、MUX 切换、功耗模式，有时连内屏都不亮。替换能用的 OEM 驱动之前先看 OEM 支持页。
+</Aside>
+
+## 回滚
+
+Windows 会保留上一版驱动包一段时间：
+
+```powershell
+pnputil /enum-drivers | Select-String -Context 0,6 'Display'
+```
+
+设备管理器里：**显示适配器 → 属性 → 驱动程序 → 回退驱动程序**。没有上一版包时该按钮是灰的——通常是全新安装或功能更新之后。
+
+回滚不可用就重装你离线保存的旧包。这就是上面第 1 步的意义。
+
+## 哪些是驱动 bug，哪些不是
+
+| 现象 | 通常是 |
+|---|---|
+| 装完黑屏、进不了登录界面 | 驱动与面板握手失败——进安全模式回滚 |
+| 只有一个游戏卡顿 | 游戏引擎、覆盖层或 MPO 交互 |
+| 某个应用崩溃 | 该应用的 GPU 路径，不是整个驱动 |
+| 随机 TDR（显示驱动停止响应） | 供电、散热或内存不稳 |
+| 重启后版本对不上 | Windows Update 换掉了 |
+
+TDR 有事件记录，先看再怪版本：
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Display'} -MaxEvents 20 |
+  Select-Object TimeCreated,Id,LevelDisplayName,Message
+```
+
+## 相关
+
+- [WDDM、HAGS 与 MPO](/zh/hardware/gpu/wddm-hags-mpo/)
+- [驱动回滚与干净安装](/zh/hardware/gpu/driver-rollback/)
+- [Intel Arc 与核显驱动](/zh/hardware/gpu/intel-drivers/)
+
+## 实验室边界
+
+E1。安装顺序与更新行为有 AMD 与微软文档依据。实验室没有 AMD 显卡，未安装驱动，也没有做版本对比。
+
+<PageSources />

@@ -1,0 +1,114 @@
+---
+title: "USB4、雷电与扩展坞：一根线 Windows 能做和不能做的"
+description: "显示、数据与供电如何共用 USB-C 链路、扩展坞为什么会掉显示器或刷新率，以及怎么算你需要的线。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['扩展坞 推荐', 'usb4 是什么', '雷电 扩展坞', 'usb-c 显示器']
+sources:
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+  - label: Microsoft Learn — 监视器驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/monitor-drivers
+  - label: Microsoft Learn — HID 架构
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/hid/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+一根 USB-C 线同时承载**四样东西**：显示、USB 数据、PCIe（雷电/USB4 隧道）和供电。它们共享固定预算。
+
+这一个事实解释了几乎所有扩展坞问题：
+
+- 插上 USB 3 设备后显示器刷新率掉了；
+- 笔记本的 USB-C 口不是雷电，第二块屏点不亮；
+- 扩展坞同时驱动两块屏时充电变慢；
+- 同一个扩展坞在一台笔记本上能用，在接口外观相同的另一台上不能。
+
+## 先搞清这个口到底是什么
+
+| 接口 | 显示 | 数据 | PCIe |
+|---|---|---|---|
+| USB-C（仅 USB 3.2） | DP alt mode，通常 1 路 | 5–20 Gbps | 无 |
+| USB4 20/40 Gbps | DP 隧道，1–2 路 | 与 PCIe 共享至 40 Gbps | 有（隧道） |
+| 雷电 3/4 | DP + PCIe | 共享 40 Gbps | 有 |
+| 雷电 5 | 更高显示/数据预算 | 80/120 Gbps | 有 |
+
+USB-C 形状的口可能是其中任何一种。笔记本规格表与接口图标（雷电是闪电标志）是唯一可靠线索。Windows 本身没有受支持的 UI 暴露链路类型。
+
+## 带宽算术
+
+近似显示带宽（未压缩、8bit）：
+
+| 模式 | 码率 |
+|---|---|
+| 1080p 60 | ~3.2 Gbps |
+| 1440p 60 | ~5.6 Gbps |
+| 1440p 144 | ~14 Gbps |
+| 4K 60 | ~12.5 Gbps |
+| 4K 120 | ~25 Gbps |
+| 4K 120 10bit HDR | ~31 Gbps |
+
+从链路总带宽里减去 USB 数据与 PCIe 隧道，为什么扩展坞"只能 4K 30"就一目了然了。**DSC**（显示流压缩）让 4K 120+ 塞进 40 Gbps 链路——需要显卡、扩展坞、显示器三方都支持，否则不会启用。
+
+## 诊断扩展坞问题
+
+```powershell
+Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID |
+  Select-Object InstanceName,UserFriendlyName,Active
+Get-CimInstance Win32_VideoController | Select-Object Name,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
+Get-PnpDevice -Class Monitor | Select-Object FriendlyName,Status
+```
+
+然后：
+
+1. **与直连对比**。直连能满分辨率/刷新率，经由扩展坞不行 → 带宽或固件。
+2. **拔掉扩展坞上的 USB 设备**再看显示模式。刷新率跳回去就找到了带宽冲突。
+3. **看扩展坞供电**。总线供电的坞预算远小于自带电源的坞。
+4. **更新扩展坞固件**——很多坞出厂固件只在特定笔记本上暴露问题。
+
+<Aside type="caution" title="廉价 USB-C Hub 不是扩展坞">
+把一个 USB-C 口拆成 HDMI + USB-A 的 Hub，常常只支持 4K 30Hz，而且视频一开就把 USB 3 降到 USB 2。商品页没写 alt mode 显示能力，就按最差情况估计。
+</Aside>
+
+## 睡眠、唤醒与扩展坞
+
+扩展坞是"笔记本唤不醒""睡眠后外接屏一直黑"的常见原因：
+
+- 坞的 USB 控制器可能来不及重新枚举；
+- **Modern Standby** 笔记本会进入掉链路的低功耗状态；
+- 笔记本与坞的固件更新通常能解决；
+- 临时办法：重插线，或对坞的 Hub 关闭"USB 选择性暂停"。
+
+## 怎么挑扩展坞
+
+1. 数清你要的**显示模式**（分辨率 × 刷新率 × 屏数）。
+2. 加上这些显示工作时你需要的 **USB 带宽**。
+3. 核对**供电**（瓦数）是否满足笔记本。
+4. 需要两块 4K 或 PCIe 设备，就选雷电/USB4。
+5. 看该坞的**固件更新**情况——不提供更新的坞，是迟早要换的坞。
+
+## 相关
+
+- [显示器选择与 VRR](/zh/hardware/display/monitor-choice/)
+- [Windows HDR 链路](/zh/hardware/display/hdr-chain/)
+- [鼠标轮询率](/zh/hardware/display/input-polling/)
+
+## 实验室边界
+
+E1。链路预算与显示模式由 USB-IF/DisplayPort 标准定义，并在 Windows API 层有文档。实验室没有扩展坞和外接显示器，未做带宽测试。
+
+<PageSources />

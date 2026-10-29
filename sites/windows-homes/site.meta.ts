@@ -839,10 +839,72 @@ const meta = {
           ],
         },
         {
+          label: 'Graphics',
+          translations: zh('显卡与驱动'),
+          items: [
+            { label: 'NVIDIA', translations: zh('NVIDIA'), slug: 'hardware/nvidia' },
+            {
+              label: 'AMD Radeon',
+              translations: zh('AMD Radeon'),
+              slug: 'hardware/gpu/amd-drivers',
+            },
+            {
+              label: 'Intel Arc & iGPU',
+              translations: zh('Intel Arc 与核显'),
+              slug: 'hardware/gpu/intel-drivers',
+            },
+            {
+              label: 'WDDM, HAGS, MPO',
+              translations: zh('WDDM/HAGS/MPO'),
+              slug: 'hardware/gpu/wddm-hags-mpo',
+            },
+            {
+              label: 'Driver rollback',
+              translations: zh('驱动回滚'),
+              slug: 'hardware/gpu/driver-rollback',
+            },
+            {
+              label: 'GPU in a VM',
+              translations: zh('虚拟机显卡'),
+              slug: 'hardware/gpu/passthrough',
+            },
+          ],
+        },
+        {
+          label: 'Display & peripherals',
+          translations: zh('显示与外设'),
+          items: [
+            {
+              label: 'HDR chain',
+              translations: zh('HDR 链路'),
+              slug: 'hardware/display/hdr-chain',
+            },
+            {
+              label: 'High DPI and scaling',
+              translations: zh('高 DPI 与缩放'),
+              slug: 'hardware/display/dpi-scaling',
+            },
+            {
+              label: 'Monitor choice and VRR',
+              translations: zh('显示器与 VRR'),
+              slug: 'hardware/display/monitor-choice',
+            },
+            {
+              label: 'Input polling rates',
+              translations: zh('输入轮询率'),
+              slug: 'hardware/display/input-polling',
+            },
+            {
+              label: 'USB4 and docks',
+              translations: zh('USB4 与扩展坞'),
+              slug: 'hardware/display/usb4-dock',
+            },
+          ],
+        },
+        {
           label: 'Vendors',
           translations: zh('厂商'),
           items: [
-            { label: 'NVIDIA', translations: zh('NVIDIA'), slug: 'hardware/nvidia' },
             {
               label: 'Hygon & Moore Threads',
               translations: zh('海光与摩尔线程'),

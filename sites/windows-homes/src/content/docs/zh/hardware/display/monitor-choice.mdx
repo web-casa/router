@@ -1,0 +1,109 @@
+---
+title: "为 Windows 选显示器：面板、刷新率与 VRR"
+description: "办公与游戏真正重要的是什么：面板技术、分辨率与缩放、刷新率、VRR 行为，以及承载它的接口。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['显示器 怎么选', 'vrr 是什么', '高刷 显示器', 'monitor guide']
+sources:
+  - label: Microsoft Learn — 可变刷新率显示器
+    url: https://learn.microsoft.com/zh-cn/windows/win32/direct3ddxgi/variable-refresh-rate-displays
+  - label: Microsoft Learn — 监视器驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/monitor-drivers
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+对 Windows 办公，真正重要的顺序是：
+
+1. **分辨率与尺寸**（文字密度，不是"4K 更好"）；
+2. **面板类型**（视角、对比度、响应）；
+3. **刷新率**（动态清晰度、眼睛舒适度、输入延迟）；
+4. **VRR**（不撕裂也不因垂直同步卡顿——前提是整条链路都支持）；
+5. **接口与人体工学**。
+
+营销页的顺序正好相反。
+
+## 分辨率与缩放
+
+27 英寸 4K 开 150% 缩放，桌面空间大约相当于 27 英寸 1440p，但文字更锐利。对阅读型工作是划算的交换。
+
+- **24 英寸 1080p**——92 PPI，颗粒感明显。
+- **27 英寸 1440p**——109 PPI，100% 下舒服。
+- **27 英寸 4K**——163 PPI，需要 150% 缩放。
+- **32 英寸 4K**——138 PPI，125%–150% 舒服。
+
+高 PPI 面板在 100% 下字太小；用非整数缩放，老应用会糊（见 [DPI 缩放](/zh/hardware/display/dpi-scaling/)）。
+
+## 面板类型速览
+
+| 类型 | 优势 | 短板 |
+|---|---|---|
+| IPS | 色彩、视角 | 对比度、漏光 |
+| VA | 对比度（黑位深） | 动态下黑色拖影 |
+| OLED | 逐像素对比、响应 | 烧屏风险、亮度上限 |
+| TN | 便宜、快 | 色彩、视角 |
+
+以文字为主的 Windows 桌面，IPS 是安全默认。暗室看片选 VA/OLED。只打竞技 FPS，选高刷 IPS 或 OLED。
+
+## VRR 是一条链路，不是一个勾选框
+
+可变刷新率需要：
+
+- **显卡**在该输出上支持；
+- **显示器**在该输入上支持（OSD 里逐个输入设置）；
+- **线材/接口**带宽足够；
+- **Windows** 里为该显示器启用 VRR；
+- **应用**以兼容模式呈现（窗口化与全屏可能不同）。
+
+```powershell
+Get-CimInstance Win32_VideoController | Select-Object Name,CurrentRefreshRate,CurrentHorizontalResolution
+Get-PnpDevice -Class Monitor | Select-Object FriendlyName,Status
+```
+
+Windows 没有干净的"VRR 已生效"标志；显示器 OSD 的刷新率读数与显卡厂商覆盖层才是实用检查点。
+
+<Aside type="caution" title="VRR 加不同刷新率的第二块屏">
+不同刷新率混用在某些显卡世代上会导致闪烁和卡顿——桌面合成器要协调两个时钟。只在接两块屏时闪，先拔到一块再判断是不是面板的问题。
+</Aside>
+
+## 接口与线材
+
+- **DisplayPort** 是高刷新 + VRR + HDR 在 Windows 上更稳的选择。
+- **HDMI 2.1** 是 4K/120 HDR 的前提；线材质量有影响。
+- **USB-C/雷电**显示器能用，但与数据共享带宽——见 [USB4 与扩展坞](/zh/hardware/display/usb4-dock/)。
+- **转接头**经常丢掉 VRR 或 HDR；没有该接口时才用。
+
+## 比参数更耐用的人体工学
+
+- **可升降支架**或 VESA 臂——脖子角度比 60Hz 与 144Hz 的差别更重要。
+- **雾面 vs 镜面**——暗室好看，靠窗就没法用。
+- **内置 USB Hub 与 KVM**——少一堆线；确认 KVM 能透传你要的分辨率/刷新率。
+- **竖屏旋转**——看长文档时有用。
+
+## 相关
+
+- [高 DPI 与缩放](/zh/hardware/display/dpi-scaling/)
+- [Windows HDR 链路](/zh/hardware/display/hdr-chain/)
+- [鼠标轮询率](/zh/hardware/display/input-polling/)
+
+## 实验室边界
+
+E1。面板与 VRR 行为由显示器/显卡厂商定义，微软在 API 层有文档。实验室没有物理显示器，未测量任何面板，也不发布延迟数字。
+
+<PageSources />

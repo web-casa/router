@@ -1,0 +1,109 @@
+---
+title: "Choosing a monitor for Windows: panel, refresh rate and VRR"
+description: "What actually matters for Windows work and play: panel technology, resolution vs scaling, refresh rate, VRR behaviour and the ports that carry it."
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['显示器 怎么选', 'monitor buying guide', 'vrr 是什么', '高刷 显示器']
+sources:
+  - label: Microsoft Learn — Variable refresh rate displays
+    url: https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays
+  - label: Microsoft Learn — Monitor drivers
+    url: https://learn.microsoft.com/en-us/windows-hardware/drivers/display/monitor-drivers
+  - label: Microsoft Learn — DISPLAYCONFIG_VIDEO_SIGNAL_INFO
+    url: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_video_signal_info
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## The short answer
+
+For Windows work, the order that matters is:
+
+1. **resolution and physical size** (text density, not "4K is better");
+2. **panel type** (viewing angles, contrast, response);
+3. **refresh rate** (motion, eye comfort, input latency);
+4. **VRR** (removes tearing without vsync stutter — if the whole chain supports it);
+5. **ports and ergonomics**.
+
+Marketing puts them in the opposite order.
+
+## Resolution vs scaling
+
+A 27-inch 4K at 150% scaling gives roughly the desktop space of a 27-inch 1440p monitor, with sharper text. That is a good trade for reading-heavy work.
+
+- **24-inch 1080p** — 92 PPI, everything looks chunky.
+- **27-inch 1440p** — 109 PPI, comfortable at 100%.
+- **27-inch 4K** — 163 PPI, needs 150% scaling.
+- **32-inch 4K** — 138 PPI, comfortable at 125–150%.
+
+At 100% scaling on a high-PPI panel, text becomes too small; at fractional scaling, legacy apps blur (see [DPI scaling](/en/hardware/display/dpi-scaling/)).
+
+## Panel types, briefly
+
+| Type | Strength | Weakness |
+|---|---|---|
+| IPS | colour, viewing angles | contrast, backlight bleed |
+| VA | contrast (deep blacks) | black smearing in motion |
+| OLED | per-pixel contrast, response | burn-in risk, brightness limits |
+| TN | cheap, fast | colour, angles |
+
+For a Windows desktop used for text, IPS is the safe default. For dark-room media, VA/OLED. For competitive FPS only, high-refresh IPS or OLED.
+
+## VRR is a chain, not a checkbox
+
+Variable refresh rate needs:
+
+- a **GPU** that supports it on that output;
+- a **monitor** that supports it on that input (per-input setting in the OSD);
+- a **cable/port** with enough bandwidth;
+- **Windows** with VRR enabled for the display;
+- and **the app** presenting in a compatible mode (windowed vs fullscreen can differ).
+
+```powershell
+Get-CimInstance Win32_VideoController | Select-Object Name,CurrentRefreshRate,CurrentHorizontalResolution
+Get-PnpDevice -Class Monitor | Select-Object FriendlyName,Status
+```
+
+Windows does not expose a clean "VRR active" flag; the monitor's OSD refresh-rate readout and the GPU vendor overlay are the practical checks.
+
+<Aside type="caution" title="VRR plus a second monitor at a different refresh rate">
+Mixed refresh rates historically caused flicker and stutter on some GPU generations — the desktop compositor has to reconcile two clocks. If you see flicker only with two monitors attached, test with one before blaming the panel.
+</Aside>
+
+## Ports and cables
+
+- **DisplayPort** is the safer choice for high refresh + VRR + HDR on Windows.
+- **HDMI 2.1** is needed for 4K/120 HDR; cable quality matters.
+- **USB-C/Thunderbolt** displays work but share bandwidth with data — see [USB4 and docks](/en/hardware/display/usb4-dock/).
+- **Adapters** frequently drop VRR or HDR; use them only when the port is unavailable.
+
+## Ergonomics that outlast specs
+
+- **Height-adjustable stand** or a VESA arm — neck angle matters more than 60 Hz versus 144 Hz.
+- **Matte vs glossy** — glossy looks better in a dark room, unusable next to a window.
+- **USB hub and KVM** built in — reduces cable mess; check that the KVM passes the resolution/refresh you need.
+- **Pivot** for reading long documents.
+
+## Related
+
+- [High DPI and scaling](/en/hardware/display/dpi-scaling/)
+- [Windows HDR chain](/en/hardware/display/hdr-chain/)
+- [Input polling rates](/en/hardware/display/input-polling/)
+
+## Lab boundary
+
+E1. Panel and VRR behaviour is defined by the display/GPU vendors and documented by Microsoft at the API level. The lab has no physical monitor, so no panel was measured and no latency figures are published.
+
+<PageSources />
