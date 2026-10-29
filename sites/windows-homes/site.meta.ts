@@ -187,6 +187,11 @@ const meta = {
               translations: zh('回滚与恢复'),
               slug: 'windows/security/rollback',
             },
+            {
+              label: 'Activation',
+              translations: zh('激活'),
+              slug: 'windows/security/activation',
+            },
           ],
         },
         {
@@ -734,6 +739,7 @@ const meta = {
           label: 'Tools & tweaks',
           translations: zh('工具与定制'),
           items: [
+            { label: 'Screenshots', translations: zh('截图'), slug: 'windows/customise/screenshot' },
             { label: 'PowerToys', translations: zh('PowerToys'), slug: 'windows/customise/powertoys' },
             { label: 'Windows Sandbox', translations: zh('Windows 沙盒'), slug: 'windows/customise/sandbox' },
             { label: 'Time sync', translations: zh('时间同步'), slug: 'windows/customise/time-sync' },
@@ -1038,6 +1044,11 @@ const meta = {
           translations: zh('显示与外设'),
           items: [
             {
+              label: 'Display faults',
+              translations: zh('显示故障'),
+              slug: 'hardware/display/display-faults',
+            },
+            {
               label: 'HDR chain',
               translations: zh('HDR 链路'),
               slug: 'hardware/display/hdr-chain',
@@ -1128,6 +1139,11 @@ const meta = {
               label: 'Firmware by vendor',
               translations: zh('厂商固件更新'),
               slug: 'hardware/build/firmware-vendors',
+            },
+            {
+              label: 'Mini-ITX builds',
+              translations: zh('Mini-ITX 装机'),
+              slug: 'hardware/build/mini-itx',
             },
           ],
         },

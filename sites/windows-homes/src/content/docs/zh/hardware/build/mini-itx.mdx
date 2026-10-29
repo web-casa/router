@@ -1,0 +1,126 @@
+---
+title: "Mini-ITX 装机：钱花在哪，真正的限制是什么"
+description: "机箱容积、显卡长度、SFX 电源、散热器高度与 PCIe 延长线——决定一台 ITX 是安静、够快还是处处妥协的五个约束。"
+pageType: concept
+tested: false
+testedBuilds: ['26300.9457']
+edition: Pro (26H2)
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['itx 机箱', 'mini itx case', '小机箱 装机', 'sff 装机']
+sources:
+  - label: Microsoft Learn — Windows 11 处理器要求
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/design/minimum/windows-processor-requirements
+  - label: Microsoft Learn — Windows 11 新增功能
+    url: https://learn.microsoft.com/zh-cn/windows/whats-new/windows-11-overview
+  - label: Microsoft Learn — 启动与固件
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/bringup/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+Mini-ITX 不是「一台小电脑」，而是**五个硬数字的预算**，每个机箱花法不同：
+
+| 约束 | 它限制什么 | ITX 常见区间 |
+|---|---|---|
+| **机箱容积** | 其余一切 | 8–23 L |
+| **显卡长度** | 你能买哪张卡 | 170–330 mm |
+| **散热器高度** | CPU 散热，也就是噪音 | 37–70 mm |
+| **电源规格** | 瓦数与噪音 | SFX/SFX-L，450–850 W |
+| **延长线** | 显卡朝向、PCIe 世代 | 无，或 3.0/4.0 排线 |
+
+**先定机箱，再让它否决配件。** 反过来——先买显卡再找机箱——是 ITX 装机变成退货的标准流程。
+
+## 五个数字，按咬人顺序
+
+### 1. 容积决定级别
+
+| 级别 | 容积 | 得到什么 | 放弃什么 |
+|---|---|---|---|
+| 主机/A4 | 8–11 L | 主机形态、一张卡、一块盘 | 热气回流、走线空间 |
+| 经典 ITX | 12–17 L | 塔式散热或 240 水冷 | 显卡长度 |
+| 网孔/三明治 | 15–20 L | 大卡 + 尚可的散热 | 桌面占地 |
+| 装 mATX 的 ITX 箱 | 20–23 L | 便宜主板、更多空间 | 它其实不小 |
+
+10 L 以下，散热会变成设计问题，而不是选件问题。
+
+### 2. 显卡的长、高、厚
+
+三个数字必须同时满足：**长度**、**高度**（从 PCIe 槽算起）、**厚度**（2 / 2.5 / 3 槽）。
+
+330 mm 的卡需要机箱明确标注「该槽位支持 330 mm」；不少「支持 330 mm」是按低位电源接口算的。看厂商的尺寸图，别看营销文案。
+
+### 3. 散热器高度
+
+| 高度 | 能装什么 |
+|---|---|
+| 37–45 mm | 下压式，满载噪音大 |
+| 45–55 mm | 中号下压，65 W 可接受 |
+| 55–70 mm | 好的塔式，105–125 W 级 |
+| 70 mm 以上 | 只适合 15 L+ 或上水冷 |
+
+240 水冷要求机箱**同时**标注冷排支持与水路走向；12 L 里通常意味着显卡要挪到延长线上。
+
+### 4. 电源：SFX，以及瞬态尖峰
+
+SFX-L 用更大的风扇（更安静），代价是长约 10 mm。瓦数不如**瞬态响应**重要：现代显卡会瞬间冲到额定功率的 2 倍，OCP 激进的电源会直接关机。
+
+尖峰的算法见[电源选型](/zh/hardware/build/psu/)。ITX 建议 650 W 以上 SFX，且选线材短而软的型号——10 L 里，线的硬度是真的设计约束。
+
+### 5. 延长线会改变 PCIe 世代
+
+PCIe 3.0 延长线插在 4.0 槽上：要么降速训练（能用，慢一点），要么直接点不亮（很常见，也很让人困惑）。主板和显卡都是 4.0+ 时买**标称 4.0** 的延长线；只在排障时临时把槽设成 Gen 3。
+
+## 对 Windows 有什么影响
+
+系统层面没变化，但三件事值得知道：
+
+- **Windows 11 硬件门槛不变**：TPM 2.0、安全启动、受支持的 CPU。ITX 主板都带，但部分 AMD 板需要**插上 TPM 排针模块**。
+- **小机箱里温度是另一回事**：10 L 里的 65 W CPU 可能比 40 L 里的 125 W 更热。要测，不要猜——见[散热测量](/zh/hardware/diag/measurement-method/)。
+- **固件更新风险更高**：10 L 里电源余量本来就紧，刷写时断电是真实场景。先挂起 BitLocker（[演练](/zh/windows/hardening/bitlocker-recovery-drill/)）。
+
+<Aside type="tip" title="最省钱的一条 ITX 规则">
+先把**显卡**和**散热器**当成一对选好，再买能装下这两者、还留 5 mm 余量的最小机箱。机箱是最便宜的可换件，也是最贵的选错件。
+</Aside>
+
+## 一个算得出来的例子
+
+目标：1440p 游戏、安静、20 L 以内。
+
+| 部件 | 选择 | 理由 |
+|---|---|---|
+| 机箱 | 17–18 L 网孔，支持 330 mm 卡、70 mm 散热 | 给真散热器留空间 |
+| 显卡 | 2.5 槽、约 300 mm | 能盖上前面板 |
+| 散热 | 65 mm 塔式或 240 水冷 | 65–105 W 级 CPU |
+| 电源 | 750 W SFX，短线 | 扛得住瞬态尖峰 |
+| 主板 | ITX，带 TPM 排针或 fTPM 已开 | Windows 11 要求 |
+
+## 容易被忘掉的成本
+
+- **主板溢价**：ITX 板比 mATX 贵，接口还更少。
+- **SFX 电源溢价**：同瓦数比 ATX 贵 20–40%。
+- **延长线**：4.0 排线 30–60。
+- **定制线**：往往决定「盖得上」还是「鼓包」。
+- **时间**：ITX 装机大约是中了塔式机箱的 2–3 倍。
+
+## 相关
+
+- [风道与压力](/zh/hardware/build/airflow/)
+- [电源选型与瞬态尖峰](/zh/hardware/build/psu/)
+- [迷你主机或旧笔记本做 Proxmox 宿主](/zh/hardware/homelab/mini-pc-host/)
+
+## 实验室边界
+
+E1。约束是物理的、由厂商公布；Windows 要求有微软文档依据。实验室没有 ITX 硬件，因此未实际装机或测温。
+
+<PageSources />

@@ -1,0 +1,133 @@
+---
+title: "无信号、黑屏、横线：显示器故障怎么诊断"
+description: "按正确顺序分离线材、端口、面板、显卡与驱动故障，并判断哪些症状说明显示器在坏，而不是设置错了。"
+pageType: troubleshoot
+tested: false
+testedBuilds: ['26300.9457', '26100.33650']
+edition: Pro (26H2) / Server
+arch: x64
+evidenceLevel: E1
+lastVerifiedAt: '2026-10-29'
+aliases: ['显示器 无信号', 'monitor no signal', '屏幕 横线', '显示器 花屏']
+sources:
+  - label: Microsoft Learn — 显示驱动
+    url: https://learn.microsoft.com/zh-cn/windows-hardware/drivers/display/
+  - label: Microsoft Learn — 高 DPI 与显示
+    url: https://learn.microsoft.com/zh-cn/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows
+  - label: Microsoft Learn — DXGI
+    url: https://learn.microsoft.com/zh-cn/windows/win32/api/dxgi/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+
+<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="文档（E1）" verified="2026-10-29" />
+
+<EvidenceBadge level="E1" date="2026-10-29" />
+
+## 一句话结论
+
+显示故障只有五种可能。**按这个顺序测**，每一步都能消掉一层：
+
+| 层 | 测试 | 失败说明 |
+|---|---|---|
+| 1. **输入源** | 显示器 OSD 选对 HDMI/DP/USB-C 了吗 | 是选错源，不是故障 |
+| 2. **线材** | 换一根线，同样两个口 | 线的问题 |
+| 3. **端口** | 换显卡上的另一个口 / 显示器另一个口 | 端口或显卡 |
+| 4. **面板** | 显示器自己的 OSD 菜单能显示吗 | 面板/背光 |
+| 5. **显卡/驱动** | 安全模式或另一个系统里正常吗 | 驱动或显卡 |
+
+最有用的一句话：**显示器自己的菜单出得来吗？** OSD 能显示，说明面板和背光都好，故障在信号上游；OSD 都出不来，问题就在显示器本身。
+
+## 「无信号」的常见原因
+
+| 现象 | 多半是 |
+|---|---|
+| 无信号，指示灯变琥珀色/闪烁 | 没有有效信号：源、线或显卡没输出 |
+| 重新插拔才出画面 | 线或端口边缘劣化 |
+| 60Hz 正常，144Hz 失败 | 线材/端口带宽不足（见下） |
+| 加载显卡驱动前正常 | 驱动或分辨率/刷新率模式 |
+| 只有显卡某一个口能用 | 端口或线 |
+
+```powershell
+Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID |
+  Select-Object InstanceName, @{n='Name';e={[char[]]$_.UserFriendlyName -join ''}}
+Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
+```
+
+`WmiMonitorID` 为空但显示正常，说明 Windows 走的是没有 EDID 的路径（转接器、KVM）。
+
+## 带宽是高刷「闪屏」的隐藏原因
+
+一根跑 1080p60 没问题的线，在 1440p165 或 4K120 下可能就撑不住。限制的是总数据率，不是接口形状。
+
+| 链路 | 实际上限 |
+|---|---|
+| HDMI 2.0 | 4K60 8bit，没有 HDR 余量 |
+| HDMI 2.1 | 4K120+（配 DSC） |
+| DisplayPort 1.2 | 4K60 |
+| DisplayPort 1.4 | 4K120（DSC）、1440p240 |
+| USB-C DP alt-mode | 取决于通道数——常见只有 2 通道 |
+
+超带宽的症状：闪烁、黑屏闪断、显示器自动降到 60Hz，或者「无信号」但降低刷新率就好了。**把刷新率降到 60Hz 试一次**——故障消失就是带宽，不是面板要坏。
+
+## 横线与花屏
+
+| 形态 | 含义 |
+|---|---|
+| 横/竖线跟着 OSD 一起动 | 面板缺陷 |
+| 线条位置固定，OSD 上也有 | 面板缺陷 |
+| 只在 Windows 里有，BIOS 里没有 | 驱动或显存 |
+| 只在某个分辨率/刷新率下出现 | 带宽或缩放芯片 |
+| 彩色雪花点 | 线材，或显存将坏 |
+| 残影/烧屏 | OLED/IPS 残留，不是故障 |
+
+BIOS 测试是决定性的：固件画面干净、进 Windows 才有条纹，说明硬件传信号没问题，问题在系统侧——驱动、色深，或负载下的显存。
+
+<Aside type="caution" title="不要用重装驱动「修」一块将坏的显卡">
+负载下出现花屏、空闲时消失，或伴随显示超时崩溃，干净重装驱动往往只是把问题推后。先看 WHEA 事件与 GPU 温度——见 [WHEA 与蓝屏](/zh/hardware/diag/whea-bugcheck/)。
+</Aside>
+
+## 安全模式里正常，就是好消息
+
+进安全模式（或用一个 Linux 启动盘）：
+
+- **安全模式干净、正常启动就坏** → 驱动或后台程序（色彩配置、HDR 开关、OEM 工具）。
+- **安全模式也坏** → 硬件：线、端口、显卡、面板。
+
+```powershell
+Get-WinEvent -LogName System -MaxEvents 300 |
+  Where-Object { $_.ProviderName -match 'Display|nvlddmkm|amdkmdag|igfx' } |
+  Select-Object TimeCreated,Id,ProviderName,LevelDisplayName | Format-Table -AutoSize
+```
+
+`Display` 的 **4101**（「显示驱动已停止响应并已恢复」）指向驱动/显卡，不是显示器。
+
+## HDR 与颜色异常
+
+发灰或过饱和不是故障，是色彩管线问题，见[色彩管理](/zh/windows/media/colour-management/)与 [HDR 链路](/zh/hardware/display/hdr-chain/)。只有开 HDR 才闪，通常是带宽不够（HDR 更吃带宽）。
+
+## 什么时候该找售后
+
+这些情况别再折腾，走 RMA：
+
+- OSD 本身就是条纹或半黑。
+- 低亮度下背光闪烁。
+- 换输入、换线后线条仍在。
+- 热起来之后才掉信号（热故障）。
+
+开单前先用第二个信号源（笔记本、游戏机）测一遍——那是售后一定会问的证据。
+
+## 相关
+
+- [显示器怎么选](/zh/hardware/display/monitor-choice/)
+- [Windows HDR：整条链路](/zh/hardware/display/hdr-chain/)
+- [色彩管理与 ICC](/zh/windows/media/colour-management/)
+
+## 实验室边界
+
+E1。显示管线行为有微软文档依据。实验室没有物理显示器与显卡输出，因此未复现线材或面板故障。
+
+<PageSources />

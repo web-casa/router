@@ -71,13 +71,13 @@ Google 无中国区可靠量，因此**不按量选词，按结构对齐**：上
 | windows disk cleanup | `files/storage-sense`（标题已含 Disk Cleanup） | **补小节** | ✅ 已加 `cleanmgr` 双档说明、`/sageset`/`/sagerun`、两项需决策的条目 |
 | windows 11 iso | `install/iso`（E2，标题已含 ISO） | 已达标 | 不动 |
 | windows 11 update | `fixes/update-stuck` | 已达标（泛词，靠内链） | 不动 |
-| screenshot on windows | 无（`gaming/measure` 仅顺带提） | **必须新建** | 待做 |
-| monitor no signal / horizontal lines | `display/monitor-choice`（选购，非排障） | **必须新建** | 待做 |
-| windows 11 activation | 无（`security/*` 未覆盖激活） | **必须新建** | 待做 |
-| mini itx case / motherboard | `homelab/mini-pc-host` 是 PVE 选型，非 SFF 装机 | **必须新建（低优先）** | 待做 |
+| screenshot on windows | 无（`gaming/measure` 仅顺带提） | **必须新建** | ✅ `windows/customise/screenshot` |
+| monitor no signal / horizontal lines | `display/monitor-choice`（选购，非排障） | **必须新建** | ✅ `hardware/display/display-faults` |
+| windows 11 activation | 无（`security/*` 未覆盖激活） | **必须新建** | ✅ `windows/security/activation` |
+| mini itx case / motherboard | `homelab/mini-pc-host` 是 PVE 选型，非 SFF 装机 | **必须新建（低优先）** | ✅ `hardware/build/mini-itx` |
 | dell/asus/hp bios | 已由 `hardware/build/firmware-vendors` 落地 | 已完成 | — |
 
-结论：9 个簇里 **2 个只需补小节**（已做）、**2 个原本就达标**、**4 个确实要新页**。这也修正了第一轮的判断——`install/iso`、`fixes/update-stuck`、`ram/diagnostics` 三处都是「内容已有、标题没蹭词」的假 GAP，说明 token 匹配对标题相似度的依赖偏高。
+结论：9 个簇里 **2 个只需补小节**（已做）、**2 个原本就达标**、**4 个确实要新页**（已全部落地）。行情合计新增 8 页（4 篇 × 中英）。这也修正了第一轮的判断——`install/iso`、`fixes/update-stuck`、`ram/diagnostics` 三处都是「内容已有、标题没蹭词」的假 GAP，说明 token 匹配对标题相似度的依赖偏高。
 
 ## 7. 下一步（待批）
 
