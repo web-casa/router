@@ -1,0 +1,160 @@
+---
+title: TypeScript SDK 从 v1 升级到 v2
+description: 把 MCP Server 从 @modelcontextprotocol/sdk 1.x 迁移到 v2 的各个包：官方 codemod、实测过的改前改后示例，以及 zod 4 和 serveStdio 两个坑。
+pageType: migration
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-sdk-v1, ts-server, ts-client]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp typescript sdk v2 migration', '@modelcontextprotocol/sdk to @modelcontextprotocol/server', 'mcp codemod v1-to-v2', 'Schema appears to be from zod 3', 'mcp sdk v1 v2 区别', 'mcp typescript sdk 升级', 'StdioServerTransport serveStdio']
+sidebar:
+  order: 2
+  label: TypeScript SDK v1 → v2
+sources:
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+  - label: '@modelcontextprotocol/codemod on npm'
+    url: https://www.npmjs.com/package/@modelcontextprotocol/codemod
+    accessed: '2026-10-29'
+sourceHash: '696966960f0edf6c'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Version from '@components/Version.astro';
+import Step from '@components/Step.astro';
+
+TypeScript SDK 第 2 版把原来的单个包 `@modelcontextprotocol/sdk` 拆成了几个包，要求 zod 4，并新增了服务 2026-07-28 协议的入口。第 1 版（<Version stack="ts-sdk-v1" />）仍在发布，v1 和 v2 的客户端与 Server 之间可以用 2025-11-25 协议互通，所以可以一边一边地迁移。
+
+## 改了什么
+
+| | v1 | v2 |
+|---|---|---|
+| 包 | `@modelcontextprotocol/sdk` | `@modelcontextprotocol/server`、`@modelcontextprotocol/client`，以及 `@modelcontextprotocol/node`、`@modelcontextprotocol/express` 等适配器 |
+| 导入路径 | `…/sdk/server/mcp.js`、`…/sdk/server/stdio.js` | `@modelcontextprotocol/server`、`@modelcontextprotocol/server/stdio` |
+| Schema | zod 3 或 4；可以直接写 `{ a: z.number() }` 这样的原始形状 | zod **4.2 或更高**（或任何 Standard Schema 库）；要用 `z.object()` 包起来 |
+| 启动 stdio Server | `await server.connect(new StdioServerTransport())` | `serveStdio(() => createServer())` |
+| 启动 HTTP Server | `StreamableHTTPServerTransport` | `createMcpHandler(() => createServer())` |
+| 协议 | 最高 2025-11-25 | 2025-11-25 和 2026-07-28 |
+| Node.js | | 20 或更高 |
+
+## 实测示例
+
+我们基于 `@modelcontextprotocol/sdk` 1.32.2 写了一个小 Server，然后把它迁移过去。
+
+**改前（v1）：**
+
+```ts
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+
+const server = new McpServer({ name: 'notes', version: '1.0.0' });
+
+server.registerTool(
+  'add',
+  {
+    description: 'Add two numbers.',
+    inputSchema: { a: z.number(), b: z.number() },
+    outputSchema: { sum: z.number() },
+  },
+  async ({ a, b }) => {
+    const output = { sum: a + b };
+    return { content: [{ type: 'text', text: JSON.stringify(output) }], structuredContent: output };
+  },
+);
+
+const transport = new StdioServerTransport();
+await server.connect(transport);
+console.error('notes: ready on stdio');
+```
+
+**改后（v2）：**
+
+```ts
+import { McpServer } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import * as z from 'zod';
+
+serveStdio(() => {
+  const server = new McpServer({ name: 'notes', version: '2.0.0' });
+
+  server.registerTool(
+    'add',
+    {
+      description: 'Add two numbers.',
+      inputSchema: z.object({ a: z.number(), b: z.number() }),
+      outputSchema: z.object({ sum: z.number() }),
+    },
+    async ({ a, b }) => {
+      const output = { sum: a + b };
+      return { content: [{ type: 'text', text: JSON.stringify(output) }], structuredContent: output };
+    },
+  );
+
+  return server;
+});
+console.error('notes: ready on stdio');
+```
+
+改了三处：导入路径、schema 外面套上 `z.object()`、把 Server 放进传给 `serveStdio()` 的工厂函数里创建。工具本身的代码没有变。
+
+## 使用 codemod
+
+SDK 团队提供了一个 codemod。要在包的根目录运行，不要在 `src/` 里运行，因为它也会修改 `package.json`：
+
+<Step where="terminal" title="改写导入路径和 schema">
+
+```bash
+npx -y @modelcontextprotocol/codemod@2.4.0 v1-to-v2 .
+grep -rn '@mcp-codemod-error' .
+```
+
+</Step>
+
+在我们的 v1 示例上，它改写了导入路径，把两个原始 schema 都包进了 `z.object()`，把 `package.json` 里的 `@modelcontextprotocol/sdk` 换成了 `@modelcontextprotocol/server`，并打印了这条警告：
+
+```text
+Warning: zod range '3.25.76' cannot satisfy v2's floor: zod >=4.2.0 is required.
+```
+
+它**没有**改 `server.connect(transport)`。这是有意的，而且关系到下面两节。
+
+## 坑 1：zod 3 到很晚才报错
+
+如果无视 zod 警告，Server 能启动，甚至能应答 `tools/call`。它会在 `tools/list` 上失败，而这恰恰是客户端做的第一件事：
+
+```text
+Schema appears to be from zod 3, which the SDK cannot convert to JSON Schema. Upgrade to zod >=4.2.0, or wrap your JSON Schema with fromJsonSchema().
+```
+
+解决：`npm install zod@^4.2.0`。v2 的包自己依赖 zod 4，所以锁定 zod 3 的项目最后会装上两份 zod。
+
+## 坑 2：`connect()` 停留在旧协议
+
+v2 里 `StdioServerTransport` 仍然存在，`server.connect(new StdioServerTransport())` 也能运行。但它只会说 2025-11-25。我们用设置了 `versionNegotiation: { mode: 'auto' }` 的 TypeScript 客户端 2.4.0 分别连接各个版本的 Server：
+
+| Server | 协商结果 |
+|---|---|
+| v1，`connect()` | 2025-11-25 |
+| codemod 之后的 v2，`connect()` | 2025-11-25 |
+| v2，`serveStdio()` | **2026-07-28** |
+
+所以跑完 codemod 后，要自己把入口改成 `serveStdio()`。HTTP Server 对应的是 `createMcpHandler()`，见[从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)。
+
+<Aside title="迁移期间的兼容性">
+v1 和 v2 在 2025-11-25 上可以互通。在我们的测试里，v1 客户端能连上 v2 Server，v2 客户端也能连上 v1 Server。客户端和 Server 不必一起升级。
+</Aside>
+
+## 客户端
+
+客户端用的包是 `@modelcontextprotocol/client`。有两点要知道：
+
+- v2 客户端默认仍然用 2025-11-25 握手。设置 `versionNegotiation: { mode: 'auto' }`，Server 支持时就会用 2026-07-28。
+- 对规范定义的方法，`client.callTool()` 不再接受结果 schema 参数；codemod 会把它删掉。
+
+## 相关页面
+
+- [用 TypeScript 写第一个无状态 MCP Server](/zh/server/ts/first-server/)
+- [不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)

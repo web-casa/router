@@ -1,0 +1,19 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "linux",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "my server",
+    "target": "ftp://example.com/mcp",
+    "tokenVar": "1BAD"
+  },
+  "expected": {
+    "ok": false,
+    "errors": [
+      "name",
+      "url",
+      "token-name"
+    ]
+  }
+}

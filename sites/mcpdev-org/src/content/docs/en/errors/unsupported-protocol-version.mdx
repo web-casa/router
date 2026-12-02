@@ -1,0 +1,56 @@
+---
+title: 'Unsupported protocol version (-32022)'
+description: The server does not implement the protocol version in the request. Either the client asked for a version the server lacks, or a TypeScript server is wired with the old per-request transport that only knows 2025 versions.
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, ts-node, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Unsupported protocol version', '-32022', 'UnsupportedProtocolVersionError', 'supported versions: 2025-11-25', 'mcp 不支持的协议版本', 'mcp 2026-07-28 不支持']
+match:
+  patterns: ['Unsupported protocol version', '-32022']
+  regex: ['Unsupported protocol version: \d{4}-\d{2}-\d{2}', '"code":\s*-32022']
+causes:
+  - id: old-wiring
+    likelihood: high
+    anchor: '#a-typescript-server-uses-the-old-transport-wiring'
+  - id: unknown-version
+    likelihood: medium
+    anchor: '#the-client-asks-for-a-version-the-server-does-not-know'
+sidebar:
+  order: 21
+  label: Unsupported protocol version
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Protocol Version Header
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#protocol-version-header
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+The specification says a server that does not implement the requested version must answer `400 Bad Request` with an `UnsupportedProtocolVersionError` that lists the versions it does support. 2026-07-28 numbers this error `-32022`. We saw two forms:
+
+| Situation | Response |
+|---|---|
+| 2026-07-28 request to a TypeScript v2 server wired as `new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined })` per request | `400` `Bad Request: Unsupported protocol version: 2026-07-28 (supported versions: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07)` |
+| Request for `2099-01-01` to a TypeScript server built with `createMcpHandler` | `400` `{"code":-32022,"message":"Unsupported protocol version: 2099-01-01","data":{"supported":["2026-07-28"],"requested":"2099-01-01"}}` |
+| The same request to Python SDK 2.3.0 | `400` `{"code":-32022,"message":"Unsupported protocol version","data":{"supported":["2026-07-28"],…}}` |
+
+Read the supported list in the message: it tells you which side to change.
+
+## A TypeScript server uses the old transport wiring
+
+If the list stops at `2025-11-25`, the server is built the 2025 way. The pattern still shown in many examples, a `NodeStreamableHTTPServerTransport` with `sessionIdGenerator: undefined` created per request, only serves 2025-era requests. Current clients that try 2026-07-28 first then fall back: in our test the TypeScript v2 client with `versionNegotiation: 'auto'` connected at 2025-11-25, and only a client pinned to 2026-07-28 failed.
+
+To serve both generations, build the endpoint with `createMcpHandler` from `@modelcontextprotocol/server` and adapt it to Node.js with `toNodeHandler` from `@modelcontextprotocol/node`. It answers 2026-07-28 requests and serves 2025 clients statelessly from the same server factory. See [Build a Streamable HTTP server in TypeScript](/en/server/ts/http-server/).
+
+## The client asks for a version the server does not know
+
+If the list contains `2026-07-28` and the request named something else, the client is newer than the server or sends a wrong value. A client must send the same version in the `MCP-Protocol-Version` header and in `_meta`. Use a version from the `supported` list, or let the client negotiate with `server/discover`.
+
+## Related
+
+- [Version negotiation failed](/en/errors/version-negotiation-failed/)
+- [Headers and body disagree (-32020)](/en/errors/header-mismatch/)

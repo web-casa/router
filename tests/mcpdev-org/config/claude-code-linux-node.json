@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "claude-code",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "node",
+    "name": "hello-ts",
+    "target": "/home/me/hello-server/src/server.ts"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": ".mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"hello-ts\": {\n      \"type\": \"stdio\",\n      \"command\": \"node\",\n      \"args\": [\n        \"/home/me/hello-server/src/server.ts\"\n      ],\n      \"env\": {}\n    }\n  }\n}",
+    "command": "claude mcp add --scope project hello-ts -- node /home/me/hello-server/src/server.ts",
+    "notes": [
+      "claude-project-approval",
+      "absolute-path"
+    ]
+  }
+}

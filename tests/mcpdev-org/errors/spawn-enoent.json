@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "input": "Error: spawn no-such-command-xyz ENOENT",
+      "top": "spawn-enoent"
+    },
+    {
+      "input": "spawn npx -y some-mcp-server ENOENT",
+      "top": "spawn-enoent"
+    },
+    {
+      "input": "Error: spawn node ENOENT\n  errno: -2, code: 'ENOENT', syscall: 'spawn node'",
+      "top": "spawn-enoent"
+    },
+    {
+      "input": "✘ Failed to connect\nIssue: ENOENT: Executable not found in $PATH: \"no-such-command-xyz\"",
+      "top": "spawn-enoent"
+    }
+  ]
+}

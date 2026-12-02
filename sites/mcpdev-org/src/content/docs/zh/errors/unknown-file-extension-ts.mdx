@@ -1,0 +1,58 @@
+---
+title: 'ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension ".ts"'
+description: 让 Node.js 直接运行 TypeScript 文件，但类型剥离没有开启，通常是因为客户端用的 Node.js 版本低于 22.18。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['ERR_UNKNOWN_FILE_EXTENSION', 'Unknown file extension ".ts"', 'node run ts file', 'mcp server ts 文件 运行 报错', 'node 版本 太旧 ts', 'node 直接运行 ts 报错']
+match:
+  patterns: ['ERR_UNKNOWN_FILE_EXTENSION', 'Unknown file extension ".ts"']
+  regex: ['Unknown file extension "\.(ts|mts|cts)"']
+causes:
+  - id: old-node
+    likelihood: high
+    anchor: '#客户端用的是较旧的-nodejs'
+  - id: stripping-off
+    likelihood: low
+    anchor: '#类型剥离被关掉了'
+sidebar:
+  order: 6
+  label: Unknown file extension .ts
+sources:
+  - label: 'Node.js — Modules: TypeScript'
+    url: https://nodejs.org/api/typescript.html
+    accessed: '2026-10-29'
+sourceHash: 'ff84ec6cb344a626'
+---
+
+## 这个报错是什么意思
+
+命令大致是 `node /path/to/server.ts`。Node.js 22.18 及以后的版本会剥离 TypeScript 类型再运行文件；按 Node.js 文档，从 v22.18.0 和 v23.6.0 起类型剥离默认开启。不剥离类型的 Node.js 会拒绝这个文件：
+
+```text
+TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /path/to/server.ts
+```
+
+我们在 Node.js 24.21 上关掉类型剥离后复现了这条报错。进程会立即退出，所以客户端通常报的是 [Connection closed](/zh/errors/stdio-connection-closed/)，这一行只出现在 Server 的日志里。
+
+## 客户端用的是较旧的 Node.js
+
+你终端里的 `node --version` 可能显示 24，而客户端找到的是另一个 `node`：系统自带的旧版本，或者 PATH 里没有 nvm 时排在最前面的那个。任选一种办法解决：
+
+- 在 `command` 里写新版 Node.js 的完整路径，例如 `/Users/me/.nvm/versions/node/v24.21.0/bin/node`。
+- 编译成 JavaScript（`tsc`），让客户端运行 `.js` 文件。这在 SDK 支持的任何 Node.js 上都能用（TypeScript SDK v2 要求 20 或以上）。
+
+## 类型剥离被关掉了
+
+如果 Node.js 版本够新，就看命令里，或者客户端传入的 `NODE_OPTIONS` 环境变量里有没有 `--no-strip-types`。把它去掉，或者改为运行编译好的 `.js` 文件。
+
+类型剥离只是去掉类型。需要真正编译的 TypeScript 代码，比如 `enum` 或参数属性，仍然会失败，只是报错不同。这种情况用 `tsc` 或 `tsx` 来运行。
+
+## 相关页面
+
+- [用 TypeScript 写第一个 Server](/zh/server/ts/first-server/)
+- [spawn … ENOENT](/zh/errors/spawn-enoent/)：客户端根本找不到 `node` 时。

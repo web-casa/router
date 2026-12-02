@@ -1,0 +1,101 @@
+---
+title: Connect an MCP server to Cursor
+description: Where Cursor reads mcp.json, the JSON shape for local and remote servers, how to keep keys out of the file with ${env:NAME}, and where to find the MCP logs.
+pageType: client
+specVersion: '2026-07-28'
+clients: [cursor]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E1
+aliases: ['cursor mcp', 'cursor mcp.json', 'cursor mcp 配置', 'cursor 添加 mcp', 'cursor mcp 不显示', 'cursor mcp logs', '.cursor/mcp.json']
+sidebar:
+  order: 3
+  label: Cursor
+sources:
+  - label: Cursor documentation — Model Context Protocol (MCP)
+    url: https://cursor.com/docs/context/mcp
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not tested by us yet">
+This page is based on Cursor's documentation as of 2026-10-29. We have not run Cursor in our lab yet, so the steps have not been checked against a real installation.
+</Aside>
+
+## Where the configuration lives
+
+Cursor reads MCP servers from a file named `mcp.json` in two places:
+
+| File | Applies to |
+|---|---|
+| `.cursor/mcp.json` in the project root | That project only |
+| `~/.cursor/mcp.json` in your home directory | Every project |
+
+On Windows, `~` is your user folder, such as `C:\Users\you`. Cursor's documentation does not say what happens when both files define a server with the same name, so give servers distinct names.
+
+Both files use the same shape: a `mcpServers` object with one entry per server.
+
+## A local (stdio) server
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "hello-ts": {
+      "command": "node",
+      "args": ["/absolute/path/to/hello-server/src/server.ts"],
+      "env": { "API_KEY": "${env:API_KEY}" }
+    }
+  }
+}
+```
+
+- `command` must be on the system PATH or be a full path. Use absolute paths for script files, or build them from `${workspaceFolder}`. The documentation does not say which working directory the server starts in.
+- `env` sets variables for the server. `envFile` can point to a file of variables instead; it only works for stdio servers.
+
+## A remote (Streamable HTTP) server
+
+```json title="~/.cursor/mcp.json"
+{
+  "mcpServers": {
+    "my-remote": {
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${env:MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+The field is `url`, not `baseUrl`. Cursor accepts both Streamable HTTP and the deprecated SSE endpoints at this field. Remote servers that use OAuth are signed in by Cursor itself, with dynamic client registration when the server supports it. For a provider that needs a fixed client, the documentation describes an `auth` object with `CLIENT_ID`, an optional `CLIENT_SECRET` and optional `scopes`.
+
+## Keep keys out of the file
+
+Cursor replaces these variables in `command`, `args`, `env`, `url` and `headers`:
+
+| Variable | Value |
+|---|---|
+| `${env:NAME}` | The environment variable `NAME` |
+| `${userHome}` | Your home folder |
+| `${workspaceFolder}` | The project root, the folder that contains `.cursor/mcp.json` |
+| `${workspaceFolderBasename}` | The name of the project root |
+| `${pathSeparator}` or `${/}` | `/` or `\`, depending on the OS |
+
+With `${env:API_KEY}`, a project file can be committed without the key in it. The variable has to be set in the environment Cursor itself starts with. A variable exported in a terminal profile may not reach an app started from the Dock or Start menu; see [environment and PATH](/en/debug/stdio-checklist/#4-compare-the-environment).
+
+## Tool approval
+
+By default Cursor asks before it runs an MCP tool, and you can expand the call to see its arguments. In Auto-review run mode, tools on your allowlist run without asking.
+
+## When a server does not appear
+
+1. Open the Output panel (`Cmd+Shift+U` on macOS) and choose **MCP Logs** from the drop-down. The log shows startup, tool calls and errors.
+2. Run the exact `command` and `args` from `mcp.json` in a terminal. If it exits, the error it prints is the cause. See the [stdio checklist](/en/debug/stdio-checklist/).
+3. Test the server on its own with the [MCP Inspector](/en/debug/inspector/). If the Inspector works, the problem is in `mcp.json`.
+
+On Windows, `npx` is a batch file, so many guides wrap it in `cmd /c`. Cursor's documentation shows plain `npx` and does not mention this. If `npx` fails to start, try `"command": "cmd"` with `"args": ["/c", "npx", …]`.
+
+## Related
+
+- [Generate this configuration](/en/tools/config/)
+- [Where clients write MCP logs](/en/debug/logs/#cursor)
+- [`MCP error -32000: Connection closed`](/en/errors/stdio-connection-closed/)

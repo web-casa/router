@@ -1,0 +1,35 @@
+---
+title: MCPDev
+description: MCP Server 与 MCP Apps 的开发、调试与迁移文档。每页注明所依据的规范版本，代码来自能运行的示例工程。
+template: splash
+pageType: hub
+hero:
+  tagline: MCP Server 与 MCP Apps 的开发、调试与迁移。每页注明依据的规范版本，代码来自能跑通的示例工程。
+  actions:
+    - text: MCP 是什么
+      link: /zh/learn/what-is-mcp/
+      icon: right-arrow
+    - text: 查报错
+      link: /zh/errors/
+      variant: minimal
+sourceHash: 'ed842e4367e46ed4'
+---
+
+## 从你正在做的事开始
+
+<div class="task-grid">
+  <a href="/zh/server/"><strong>我要写一个 Server</strong><span>TypeScript、Python、Java 或 Go，新旧两代协议都测过。</span></a>
+  <a href="/zh/apps/first-app/"><strong>我要做一个 MCP App</strong><span>让工具返回一个交互界面，由宿主渲染。</span></a>
+  <a href="/zh/debug/stdio-checklist/"><strong>我的 Server 起不来</strong><span>原样运行启动命令，保持 stdout 干净，检查环境变量和 PATH。</span></a>
+  <a href="/zh/errors/"><strong>我手上有一条报错</strong><span>把客户端打印的原文贴进来，看最可能的原因。</span></a>
+  <a href="/zh/tools/config/"><strong>我在接入客户端</strong><span>为 Claude Code、Codex、Cursor 或 Cherry Studio 生成配置。</span></a>
+  <a href="/zh/migrate/"><strong>我照着旧教程写的</strong><span>SSE、会话和 initialize 握手之后都改了什么。</span></a>
+  <a href="/zh/deploy/"><strong>我要把 Server 放到线上</strong><span>Docker、不会打断流式响应的 nginx，以及 OAuth。</span></a>
+  <a href="/zh/spec/diff/"><strong>规范改了什么？</strong><span>从 2025-11-25 到 2026-07-28，每个变化的方法和类型。</span></a>
+</div>
+
+## 本站的写法
+
+- **每页一个规范版本。** 除非另有说明，页面都以 MCP **2026-07-28** 为准。旧行为只出现在迁移页和明确标注的提示里。
+- **代码能运行。** 代码片段来自[源码仓库](https://github.com/web-casa/router)中 `examples/mcp/` 下的工程，版本锁定为每页顶部显示的版本。
+- **证据等级。** E1 表示依据官方文档整理；E2 表示在记录在案的环境中复现；E3 表示在真实客户端中实测。

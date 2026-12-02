@@ -1,0 +1,59 @@
+---
+title: 'Error POSTing to endpoint (HTTP 404)'
+description: 客户端连到了一个 Web 服务，但没连到 MCP 端点。URL 路径不对，通常是少了 /mcp，或者还是旧的 /sse 地址。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Error POSTing to endpoint', 'Streamable HTTP error', 'Cannot POST /', '404 Not Found mcp', 'mcp url 404', 'mcp 地址 404', 'mcp endpoint 路径', 'mcp 地址 填错']
+match:
+  patterns: ['Error POSTing to endpoint', 'Cannot POST']
+  regex: ['Streamable HTTP error.*404', 'Cannot POST /\S*']
+causes:
+  - id: wrong-path
+    likelihood: high
+    anchor: '#url-路径不对'
+  - id: auth-body
+    likelihood: low
+    anchor: '#其他-http-错误也用同样的说法'
+sidebar:
+  order: 17
+  label: Error POSTing to endpoint
+sourceHash: '2e5f4b926c3f2b10'
+---
+
+## 这个报错是什么意思
+
+这个主机和端口上有服务在回应，但那个路径上没有。我们让客户端连接 `http://127.0.0.1:8501/`，而 Express Server 只提供 `/mcp`。Express 用一个 HTML 页面回答了 `404`，客户端把这个页面放进了报错：
+
+| 客户端 SDK | 报错 |
+|---|---|
+| TypeScript v1 | `Streamable HTTP error: Error POSTing to endpoint: <!DOCTYPE html> … <pre>Cannot POST /</pre> …`（错误码 `404`） |
+| TypeScript v2 | `Error POSTing to endpoint: <!DOCTYPE html> … <pre>Cannot POST /</pre> …` |
+
+`Error POSTing to endpoint:` 后面是 Server 返回的内容，所以随框架而变。`Cannot POST /` 是 Express 的说法。
+
+## URL 路径不对
+
+- 大多数 Server 把 MCP 放在 `/mcp`。只写到端口的 URL，比如 `http://localhost:8000`，就漏了它。
+- Server 已经迁到 Streamable HTTP，客户端还用旧的 SSE 地址（`/sse`），或者反过来。见 [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)。
+- 反向代理把 Server 挂在了某个前缀下，比如 `/api/mcp`。
+
+从 Server 的启动日志或代码里查出准确路径，再用 [Inspector CLI](/zh/debug/inspector/) 测试。
+
+## 其他 HTTP 错误也用同样的说法
+
+客户端对其他 HTTP 失败也用 `Error POSTing to endpoint`，后面跟着 Server 的响应体。一个要求令牌的 Server 返回 401 时，在 TypeScript v1 客户端里是这样的：
+
+```text
+Streamable HTTP error: Error POSTing to endpoint: {"error":"invalid_token","error_description":"Missing or invalid access token"}
+```
+
+看响应体：`invalid_token` 说明是 [401 Unauthorized](/zh/errors/unauthorized-401/)，不是路径错了。
+
+## 相关页面
+
+- [fetch failed](/zh/errors/fetch-failed/)：那个主机和端口上根本没有任何回应。

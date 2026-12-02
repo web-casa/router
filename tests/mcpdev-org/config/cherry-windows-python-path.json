@@ -1,0 +1,24 @@
+{
+  "input": {
+    "client": "cherry-studio",
+    "os": "windows",
+    "transport": "stdio",
+    "runtime": "python",
+    "name": "hello-py",
+    "target": "C:\\mcp\\hello\\server.py"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": null,
+    "snippet": "{\n  \"mcpServers\": {\n    \"hello-py\": {\n      \"type\": \"stdio\",\n      \"command\": \"python\",\n      \"args\": [\n        \"C:\\\\mcp\\\\hello\\\\server.py\"\n      ]\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cherry-dialog",
+      "absolute-path",
+      "python-venv",
+      "windows-json-backslash",
+      "not-tested"
+    ]
+  }
+}

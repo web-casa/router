@@ -13,13 +13,21 @@
     "build:windows": "pnpm build:kit && pnpm --filter @fleet/site-windows-homes build",
     "dev": "pnpm --filter @fleet/site-router-homes dev",
     "dev:windows": "pnpm --filter @fleet/site-windows-homes dev",
-    "check:windows": "pnpm validate && pnpm --filter @fleet/site-windows-homes check && pnpm --filter @fleet/site-windows-homes build",
+    "build:mcp": "pnpm build:kit && pnpm --filter @fleet/site-mcpdev-org build",
+    "dev:mcp": "pnpm --filter @fleet/site-mcpdev-org dev",
+    "check:mcp": "pnpm validate && pnpm --filter @fleet/site-mcpdev-org check && pnpm --filter @fleet/site-mcpdev-org build && FLEET_SITE=mcpdev-org tsx scripts/checks/i18n.ts && FLEET_SITE=mcpdev-org tsx scripts/checks/translations.ts && tsx scripts/checks/mcp-glossary.ts && tsx scripts/checks/mcp-spec-diff.ts && tsx scripts/checks/mcp-config.ts && tsx scripts/checks/mcp-errors.ts && tsx scripts/checks/mcp-spec-version.ts",
+    "test:examples": "bash examples/mcp/test.sh",
+    "i18n:mcp": "FLEET_SITE=mcpdev-org tsx scripts/i18n.ts",
+    "check:windows": "pnpm validate && tsx scripts/checks/windows-downloads.ts && pnpm --filter @fleet/site-windows-homes check && pnpm --filter @fleet/site-windows-homes build",
+    "check:windows:links": "tsx scripts/checks/windows-downloads.ts --links",
     "validate": "pnpm build:kit && tsx scripts/validate.ts",
     "check": "pnpm validate && pnpm --filter @fleet/site-router-homes check && pnpm --filter @fleet/site-router-homes build && tsx scripts/checks/i18n.ts && tsx scripts/checks/translations.ts",
     "fleet": "tsx scripts/fleet.ts",
     "i18n": "tsx scripts/i18n.ts",
     "test:search": "pnpm --filter @fleet/site-router-homes build && tsx scripts/checks/search.ts",
-    "test:search:only": "tsx scripts/checks/search.ts"
+    "test:search:only": "tsx scripts/checks/search.ts",
+    "test:mcp-errors": "tsx scripts/checks/mcp-errors.ts",
+    "test:search:mcp": "pnpm --filter @fleet/site-mcpdev-org build && FLEET_SITE=mcpdev-org tsx scripts/checks/search.ts"
   },
   "devDependencies": {
     "@emnapi/core": "^1.11.3",

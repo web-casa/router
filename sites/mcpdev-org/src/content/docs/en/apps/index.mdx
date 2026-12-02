@@ -1,0 +1,17 @@
+---
+title: MCP Apps
+description: Build interactive interfaces that an MCP server returns and a host renders, with the ext-apps SDK.
+pageType: hub
+sidebar:
+  order: 0
+  label: Overview
+---
+
+MCP Apps let a tool return a small web interface instead of plain text. The host renders it in a sandbox next to the conversation.
+
+An App is two things on your server: a tool whose `_meta.ui.resourceUri` points at a `ui://` resource, and that resource, an HTML page served as `text/html;profile=mcp-app`. Hosts that do not support Apps still show the tool's text result.
+
+## Guides
+
+- [Your first MCP App](/en/apps/first-app/): a dice roller built with the ext-apps SDK, tested in the reference basic-host.
+- [Run an MCP App in Claude, ChatGPT and VS Code](/en/apps/hosts/): Content Security Policy rules, Claude's `ui.domain` format, and what each host documents.

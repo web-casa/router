@@ -1,0 +1,24 @@
+{
+  "input": {
+    "client": "cherry-studio",
+    "os": "windows",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "my-remote",
+    "target": "https://mcp.example.com/api",
+    "tokenVar": "MCP_TOKEN"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": null,
+    "snippet": "{\n  \"mcpServers\": {\n    \"my-remote\": {\n      \"type\": \"streamableHttp\",\n      \"url\": \"https://mcp.example.com/api\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <YOUR_MCP_TOKEN>\"\n      }\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cherry-dialog",
+      "cherry-placeholder",
+      "cherry-type",
+      "not-tested"
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+---
+title: "No module named 'mcp.server.fastmcp'"
+description: 为 Python SDK 1.x 写的代码跑在了 SDK 2.x 上，而 2.x 里 FastMCP 已改名为 MCPServer。要么更新导入，要么把 mcp 锁定在 2 以下。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp.server.fastmcp', 'FastMCP', 'cannot import name FastMCP', 'fastmcp renamed MCPServer', 'mcp python 2.0 FastMCP', 'FastMCP 找不到', 'mcp python sdk 升级 报错', 'FastMCP 改名 MCPServer']
+match:
+  patterns: ["No module named 'mcp.server.fastmcp'", "cannot import name 'FastMCP'", 'FastMCP was renamed to MCPServer']
+  regex: ['mcp\.server\.fastmcp', "cannot import name 'FastMCP' from 'mcp"]
+causes:
+  - id: v2-installed
+    likelihood: high
+    anchor: '#装的是-sdk-2x代码是为-1x-写的'
+  - id: unpinned
+    likelihood: medium
+    anchor: '#依赖没有锁定版本'
+sidebar:
+  order: 30
+  label: No module named mcp.server.fastmcp
+sources:
+  - label: MCP Python SDK — Migration guide (v2)
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+sourceHash: 'fc1970a3e04ee9f6'
+---
+
+## 这个报错是什么意思
+
+Python SDK 2.x 把 `FastMCP` 改名为 `MCPServer`。装着 `mcp` 2.3.0 时，几乎所有 1.x 教程里的导入都会失败：
+
+```text
+ModuleNotFoundError: No module named 'mcp.server.fastmcp'. This is mcp 2.x, where FastMCP was renamed to MCPServer (from mcp.server.mcpserver import MCPServer) and other APIs changed; see the migration guide at https://py.sdk.modelcontextprotocol.io/v2/migration/#fastmcp-renamed-to-mcpserver or pin 'mcp<2' to keep running v1 code.
+```
+
+从新的包里导入旧名字，报错不一样：
+
+```text
+ImportError: cannot import name 'FastMCP' from 'mcp.server'
+```
+
+Server 停在导入这一步，所以客户端通常显示 [Connection closed](/zh/errors/stdio-connection-closed/)，上面的文字在 Server 的日志里。
+
+## 装的是 SDK 2.x，代码是为 1.x 写的
+
+更新代码。迁移指南给出的新导入：
+
+```python
+# SDK 1.x
+from mcp.server.fastmcp import FastMCP
+mcp = FastMCP("Demo")
+
+# SDK 2.x
+from mcp.server.mcpserver import MCPServer
+mcp = MCPServer("Demo")
+```
+
+我们的示例 Server 用的是 `from mcp.server import MCPServer`，在 2.3.0 里同样可用。改名不是唯一的变化：指南还列出 `ctx.fastmcp` 改为 `ctx.mcp_server`，`FastMCPError` 改为 `MCPServerError`。见 [把 Python Server 升级到 SDK 2.x](/zh/server/python/upgrade-to-v2/)。
+
+## 依赖没有锁定版本
+
+如果代码昨天还好好的，也没人改过，那就是一次全新安装装上了 2.x。迁移完成之前，按报错里的建议锁定旧版本：
+
+```bash
+uv add "mcp<2"        # 或在 requirements.txt 里写：mcp<2
+```
+
+## 相关页面
+
+- [ModuleNotFoundError: No module named 'mcp'](/zh/errors/no-module-named-mcp/)：SDK 根本没装。

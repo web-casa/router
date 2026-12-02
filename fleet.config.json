@@ -30,6 +30,21 @@
       "approvalMode": "solo",
       "theme": "windows",
       "deploy": { "enabled": false, "project": "windows-homes", "domainStatus": "unbound" }
+    },
+    {
+      "id": "mcpdev-org",
+      "domain": "mcpdev.org",
+      "title": "MCPDev",
+      "description": "MCP Server 与 MCP Apps 开发、调试、迁移的中英文档",
+      "defaultLocale": "en",
+      "locales": ["en", "zh"],
+      "i18n": { "planned": [], "hashExempt": [] },
+      "audience": "构建 MCP Server、MCP Apps 并接入各类客户端的开发者，以中文读者为主",
+      "angle": "按规范版本与可运行示例验证的 MCP 开发与排错文档",
+      "minPages": 12,
+      "approvalMode": "solo",
+      "theme": "mcp",
+      "deploy": { "enabled": false, "project": "mcpdev-org", "domainStatus": "unbound" }
     }
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "windows",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "everything",
+    "target": "@modelcontextprotocol/server-everything"
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "%USERPROFILE%\\.codex\\config.toml",
+    "snippet": "[mcp_servers.everything]\ncommand = \"cmd\"\nargs = [\"/c\", \"npx\", \"-y\", \"@modelcontextprotocol/server-everything\"]",
+    "command": "codex mcp add everything -- cmd /c npx -y @modelcontextprotocol/server-everything",
+    "notes": [
+      "windows-npx-cmd",
+      "windows-shell"
+    ]
+  }
+}

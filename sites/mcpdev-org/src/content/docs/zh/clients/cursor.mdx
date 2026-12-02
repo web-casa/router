@@ -1,0 +1,102 @@
+---
+title: Cursor 配置 MCP Server
+description: Cursor 从哪里读 mcp.json，本地和远程 Server 的 JSON 写法，怎么用 ${env:NAME} 不把密钥写进文件，以及 MCP 日志在哪看。
+pageType: client
+specVersion: '2026-07-28'
+clients: [cursor]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E1
+aliases: ['cursor mcp', 'cursor mcp.json', 'cursor mcp 配置', 'cursor 添加 mcp', 'cursor mcp 不显示', 'cursor mcp logs', '.cursor/mcp.json', 'cursor mcp 环境变量']
+sidebar:
+  order: 3
+  label: Cursor
+sources:
+  - label: Cursor documentation — Model Context Protocol (MCP)
+    url: https://cursor.com/docs/context/mcp
+    accessed: '2026-10-29'
+sourceHash: 'dfc60453c90666ce'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="我们还没有实测">
+本页依据 Cursor 2026-10-29 的官方文档。我们的实验室里还没有运行过 Cursor，下面的步骤没有在真实安装上核对过。
+</Aside>
+
+## 配置文件在哪
+
+Cursor 从两个位置的 `mcp.json` 读取 MCP Server：
+
+| 文件 | 作用范围 |
+|---|---|
+| 项目根目录的 `.cursor/mcp.json` | 仅该项目 |
+| 用户主目录的 `~/.cursor/mcp.json` | 所有项目 |
+
+在 Windows 上，`~` 指你的用户目录，比如 `C:\Users\you`。两个文件里有同名 Server 时谁生效，Cursor 文档没有说明，所以 Server 名字不要重复。
+
+两个文件格式相同：一个 `mcpServers` 对象，每个 Server 一项。
+
+## 本地（stdio）Server
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "hello-ts": {
+      "command": "node",
+      "args": ["/absolute/path/to/hello-server/src/server.ts"],
+      "env": { "API_KEY": "${env:API_KEY}" }
+    }
+  }
+}
+```
+
+- `command` 必须在系统 PATH 里，或者写完整路径。脚本文件用绝对路径，或者用 `${workspaceFolder}` 拼出来。文档没有说明 Server 在哪个工作目录下启动。
+- `env` 给 Server 设置变量。也可以用 `envFile` 指向一个变量文件，它只对 stdio Server 有效。
+
+## 远程（Streamable HTTP）Server
+
+```json title="~/.cursor/mcp.json"
+{
+  "mcpServers": {
+    "my-remote": {
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${env:MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+字段名是 `url`，不是 `baseUrl`。这个字段既可以填 Streamable HTTP 端点，也可以填已弃用的 SSE 端点。使用 OAuth 的远程 Server 由 Cursor 自己完成登录，Server 支持时会走动态客户端注册。需要固定客户端的服务商，文档里有一个 `auth` 对象，包含 `CLIENT_ID`，以及可选的 `CLIENT_SECRET` 和 `scopes`。
+
+## 不把密钥写进文件
+
+Cursor 会在 `command`、`args`、`env`、`url` 和 `headers` 里替换这些变量：
+
+| 变量 | 值 |
+|---|---|
+| `${env:NAME}` | 环境变量 `NAME` |
+| `${userHome}` | 你的主目录 |
+| `${workspaceFolder}` | 项目根目录，也就是包含 `.cursor/mcp.json` 的目录 |
+| `${workspaceFolderBasename}` | 项目根目录的名字 |
+| `${pathSeparator}` 或 `${/}` | `/` 或 `\`，取决于操作系统 |
+
+用了 `${env:API_KEY}`，项目里的配置文件就可以提交，里面不含密钥。变量必须存在于 Cursor 自己启动时的环境里。终端配置文件里导出的变量，未必能传给从 Dock 或开始菜单启动的应用，见[对比环境](/zh/debug/stdio-checklist/#4-对比环境)。
+
+## 工具批准
+
+Cursor 默认在运行 MCP 工具前询问，你可以展开调用查看参数。在 Auto-review 运行模式下，允许列表里的工具不再询问，直接运行。
+
+## Server 没出现时
+
+1. 打开 Output 面板（macOS 上是 `Cmd+Shift+U`），在下拉框里选 **MCP Logs**。日志里有启动、工具调用和错误信息。
+2. 把 `mcp.json` 里的 `command` 和 `args` 原样放到终端里运行。如果进程退出，打印出来的就是原因，见 [stdio 排查清单](/zh/debug/stdio-checklist/)。
+3. 用 [MCP Inspector](/zh/debug/inspector/) 单独测试 Server。Inspector 能用，问题就出在 `mcp.json`。
+
+Windows 上的 `npx` 是批处理文件，所以很多教程会套一层 `cmd /c`。Cursor 文档里写的是直接用 `npx`，没有提这一点。如果 `npx` 启动不了，试试 `"command": "cmd"`，`"args": ["/c", "npx", …]`。
+
+## 相关页面
+
+- [生成这份配置](/zh/tools/config/)
+- [各客户端的 MCP 日志位置](/zh/debug/logs/#cursor)
+- [`MCP error -32000: Connection closed`](/zh/errors/stdio-connection-closed/)

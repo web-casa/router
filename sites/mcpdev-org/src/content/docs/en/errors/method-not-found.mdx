@@ -1,0 +1,59 @@
+---
+title: 'Method not found (-32601)'
+description: The server does not implement the JSON-RPC method the client called. Usually a capability the server never declared, a typo in a hand-written request, or a method that 2026-07-28 removed.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['-32601', 'Method not found', 'MCP error -32601', 'mcp 方法不存在', 'mcp method not found ping']
+match:
+  patterns: ['Method not found', '-32601']
+  regex: ['"code":\s*-32601', 'MCP error -32601']
+causes:
+  - id: not-declared
+    likelihood: high
+    anchor: '#the-server-does-not-offer-that-feature'
+  - id: removed
+    likelihood: medium
+    anchor: '#the-method-was-removed-in-2026-07-28'
+  - id: typo
+    likelihood: low
+    anchor: '#the-method-name-is-misspelled'
+sidebar:
+  order: 23
+  label: -32601 Method not found
+sources:
+  - label: MCP specification 2026-07-28 — Changelog
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+`-32601` is the standard JSON-RPC code for a method the receiver does not implement. Over Streamable HTTP, the 2026-07-28 specification also requires HTTP `404`. We called `foo/bar`:
+
+| Server | Response |
+|---|---|
+| TypeScript SDK v2 | `404` `{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}` |
+| Python SDK 2.3.0 | `404` `{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found","data":"foo/bar"}}` |
+
+We also called `prompts/list` on a server that has no prompts. The TypeScript v1 client sent it and reported `MCP error -32601: Method not found`. The v2 client did not send it at all: it logged `Client.listPrompts() called but server does not advertise prompts capability - returning empty list` and returned an empty list.
+
+## The server does not offer that feature
+
+A server answers `prompts/list` only if it has prompts, `resources/read` only if it has resources, and so on. If the client calls something the server did not declare in its capabilities, `-32601` is the correct answer. Check the capabilities in the server's `server/discover` result (2026-07-28) or `initialize` result (2025), for example with the [Inspector](/en/debug/inspector/). Clients should not call features the server did not declare, so this usually points at the client.
+
+## The method was removed in 2026-07-28
+
+The 2026-07-28 changelog removes `ping`, `logging/setLevel` and `notifications/roots/list_changed`, and replaces `resources/subscribe` and `resources/unsubscribe` with `subscriptions/listen`. Old client code that calls them against a 2026-07-28 connection can get `-32601`. See [Migrating from 2025-11-25 to 2026-07-28](/en/migrate/2025-11-25-to-2026-07-28/).
+
+## The method name is misspelled
+
+In hand-written requests: `tools/call`, not `tool/call` or `tools.call`. Over HTTP the `Mcp-Method` header must carry the same name.
+
+## Related
+
+- [Tool … not found](/en/errors/tool-not-found/): the method exists, the tool name does not.

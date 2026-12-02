@@ -1,0 +1,65 @@
+---
+title: "Cannot find package '@modelcontextprotocol/sdk'"
+description: TypeScript code written for SDK v1 imports paths that the v2 packages do not have. The three Node.js errors this causes, and how to fix the imports or stay on v1.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-sdk-v1]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk', 'ERR_PACKAGE_PATH_NOT_EXPORTED', 'does not provide an export named', 'StdioServerTransport', 'server/mcp.js', 'mcp sdk v2 导入 报错', 'mcp typescript sdk 升级 报错']
+match:
+  patterns: ["Cannot find package '@modelcontextprotocol/sdk'", 'ERR_PACKAGE_PATH_NOT_EXPORTED', "does not provide an export named 'StdioServerTransport'", "does not provide an export named 'SSEServerTransport'"]
+  regex: ["@modelcontextprotocol/(server|client)[^\\s]*package\\.json", "module '@modelcontextprotocol/(server|client)' does not provide an export named"]
+causes:
+  - id: v1-path
+    likelihood: high
+    anchor: '#v1-import-paths-with-v2-installed'
+  - id: v1-names
+    likelihood: medium
+    anchor: '#v1-names-that-v2-removed'
+sidebar:
+  order: 31
+  label: Cannot find package …/sdk
+sources:
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+The TypeScript SDK v2 split `@modelcontextprotocol/sdk` into `@modelcontextprotocol/server`, `@modelcontextprotocol/client` and adapter packages. Code from a v1 tutorial fails at import time. We installed only `@modelcontextprotocol/server` 2.4.0 and ran three typical v1 imports:
+
+| v1 import | Error |
+|---|---|
+| `from '@modelcontextprotocol/sdk/server/mcp.js'` | `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@modelcontextprotocol/sdk' imported from …` |
+| `from '@modelcontextprotocol/server/mcp.js'` | `Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: Package subpath './mcp.js' is not defined by "exports" in …/@modelcontextprotocol/server/package.json` |
+| `import { StdioServerTransport } from '@modelcontextprotocol/server'` | `SyntaxError: The requested module '@modelcontextprotocol/server' does not provide an export named 'StdioServerTransport'` |
+
+The process exits before it can answer, so a client shows [Connection closed](/en/errors/stdio-connection-closed/).
+
+## v1 import paths with v2 installed
+
+v2 has no deep paths such as `/server/mcp.js` or `/server/stdio.js`. Import from the package root, or from the few subpaths it exports:
+
+```ts
+// v1
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+// v2
+import { McpServer } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+```
+
+If you are not ready to migrate, install v1 on purpose: `npm install @modelcontextprotocol/sdk@1`. It is still published (1.32.2 at the time of writing) and its clients talk to v2 servers.
+
+## v1 names that v2 removed
+
+Some v1 classes are gone, so the name is missing even from the right package. `StdioServerTransport` with `server.connect()` became `serveStdio(factory)`; the Node.js HTTP transport moved to `@modelcontextprotocol/node`. Follow [Upgrade from TypeScript SDK v1 to v2](/en/migrate/ts-sdk-v1-to-v2/) rather than renaming imports one by one.
+
+## Related
+
+- [Your first server in TypeScript](/en/server/ts/first-server/): a complete v2 server.

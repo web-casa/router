@@ -1,0 +1,115 @@
+---
+title: 'MCP error -32000: Connection closed'
+description: Server 进程退出了，客户端失去 stdio 连接。按可能性排列的原因，以及怎么确定是哪一个。
+pageType: error
+specVersion: '2026-07-28'
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['-32000', 'connection closed', 'mcp connection closed', 'CONNECTION_CLOSED', 'mcp server 连接断开', 'mcp 报错 -32000', 'mcp server 启动失败', 'mcp 连接关闭']
+match:
+  patterns: ['MCP error -32000', 'Connection closed', 'CONNECTION_CLOSED']
+  regex: ['-32000.*[Cc]onnection closed']
+causes:
+  - id: crash-on-start
+    likelihood: high
+    anchor: '#server-启动时崩溃'
+  - id: wrong-command
+    likelihood: high
+    anchor: '#命令或路径在客户端里不对'
+  - id: windows-npx
+    likelihood: medium
+    anchor: '#windowsnpx-不是可执行文件'
+sidebar:
+  order: 1
+  label: '-32000 Connection closed'
+sources:
+  - label: MCP documentation — Debugging
+    url: https://modelcontextprotocol.io/docs/tools/debugging
+    accessed: '2026-10-29'
+  - label: 'AgentCat — Fix MCP error -32000: Connection closed'
+    url: https://agentcat.com/guides/fixing-mcp-error-32000-connection-closed/
+    accessed: '2026-10-29'
+sourceHash: '0b945adda9cdab74'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+
+## 这个报错是什么意思
+
+客户端把你的 Server 作为子进程启动，而这个进程**退出了**。客户端和它之间的管道断开，正在等待的请求随之失败。
+
+我们写了一个启动时打印错误后立即退出的 Server，复现了这个报错：
+
+| 客户端 SDK | 报错内容 |
+|---|---|
+| TypeScript v1（`@modelcontextprotocol/sdk` 1.32.2），很多现有客户端在用 | `MCP error -32000: Connection closed` |
+| TypeScript v2（`@modelcontextprotocol/client` 2.4.0） | `Connection closed`（错误码 `CONNECTION_CLOSED`） |
+
+两种报错都在进程启动后 15 毫秒内出现：Server 不是卡住了，而是已经退出。
+
+<Aside title="和超时不是一回事">
+如果客户端等了一会儿才报 `MCP error -32001: Request timed out`，说明进程还在运行，只是一直没有应答。我们测试时，这是 Server 往 stdout 打了启动横幅（来自 `console.log` 或 `print`）、又始终不回应造成的。也有客户端会把 stdout 被污染报成连接关闭，所以下面几步都查不出崩溃时，也检查一下 stdout。
+</Aside>
+
+## 按这个顺序查原因
+
+<Step where="terminal" title="1. 原样运行客户端配置里的命令" expected="进程启动后安静地等待。stderr 上有输出没关系。如果它退出了，打印出来的错误就是原因。">
+
+把客户端配置里的 `command` 和 `args` 原样复制出来，在终端里运行：
+
+```bash
+node /absolute/path/to/server.js
+```
+
+</Step>
+
+<Step where="client" title="2. 看客户端日志">
+
+Server 的 stderr 通常会进入客户端日志。比如 Claude Desktop 会写名为 `mcp*.log` 的文件，Windows 上在 `%APPDATA%\Claude\logs` 下。其他客户端见[各客户端的 MCP 日志位置](/zh/debug/logs/)。
+
+</Step>
+
+<Step where="terminal" title="3. 用 Inspector 启动它" expected="Inspector 列出了工具。能列出来，就说明 Server 没问题，问题在客户端配置。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node /absolute/path/to/server.js --protocol-era auto --method tools/list
+```
+
+</Step>
+
+## Server 启动时崩溃
+
+最常见的原因。典型情况：
+
+- **缺少必需的环境变量。** 你的终端里有 API key，客户端却没传给 Server。在客户端配置里这个 Server 的 `env` 部分补上。
+- **客户端用的环境里缺依赖**，比如用的是另一个 Python 虚拟环境。
+- **SDK 大版本和代码对不上。** 按旧 SDK 写的代码可能在导入时就失败。Python SDK 2.x 下，`from mcp.server.fastmcp import FastMCP` 会报 `ModuleNotFoundError: No module named 'mcp.server.fastmcp'`，因为 2.x 把 `FastMCP` 改名为 `MCPServer`。TypeScript SDK 也一样，v1 从 `@modelcontextprotocol/sdk` 导入的路径在 v2 的包里不存在。
+- **运行时版本太旧。** 例如 TypeScript SDK v2 需要 Node.js 20 或更高。
+
+## 命令或路径在客户端里不对
+
+在你终端里能跑的命令，在客户端里可能跑不起来：
+
+- **相对路径。** 客户端不会在你的项目目录里启动 Server。`args` 里写绝对路径；客户端有工作目录选项的话，也可以设置它。
+- **`PATH` 不一样。** 桌面应用不是从你的 shell 启动的，所以不会读 `.zshrc`、`.bashrc` 或 nvm 的初始化脚本。`node`、`python`、`uv`、`npx` 都写完整路径。如果连命令本身都找不到，很多客户端报的是 `spawn … ENOENT`，而不是这个错误。
+
+## Windows：`npx` 不是可执行文件
+
+在 Windows 上，`npx` 是一个批处理脚本（`npx.cmd`），不是 `.exe`。有些客户端没法直接启动它。两种常见改法：
+
+```json
+{ "command": "cmd", "args": ["/c", "npx", "-y", "your-mcp-server"] }
+```
+
+或者把 `command` 写成 `npx.cmd` 的完整路径。我们还没有在 Windows 实验机上测过，请把它当作社区里通行的做法来参考。
+
+## 相关页面
+
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)
+- [用 TypeScript 写第一个 Server](/zh/server/ts/first-server/)
+- [spawn … ENOENT](/zh/errors/spawn-enoent/)：程序根本没有启动。
+- [Request timed out](/zh/errors/request-timed-out/)：Server 在运行，但不回答。

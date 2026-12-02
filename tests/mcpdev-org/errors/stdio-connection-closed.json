@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "input": "MCP error -32000: Connection closed",
+      "top": "stdio-connection-closed"
+    },
+    {
+      "input": "McpError: MCP error -32000: Connection closed\n    at Client._onclose",
+      "top": "stdio-connection-closed"
+    },
+    {
+      "input": "handshaking with MCP server failed: connection closed: initialize response",
+      "top": "stdio-connection-closed"
+    }
+  ],
+  "note": "Codex handshake wording points to the connection-closed entry"
+}

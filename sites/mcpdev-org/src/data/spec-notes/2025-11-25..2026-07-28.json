@@ -1,0 +1,85 @@
+{
+  "$comment": "Hand-written notes for the spec diff page. Keys under `methods` must be methods that were added or removed between the two revisions (checked by scripts/checks/mcp-spec-diff.ts). Sources: the 2026-07-28 changelog and deprecated registry, read 2026-10-29.",
+  "methods": {
+    "server/discover": {
+      "en": "Returns supported protocol versions, capabilities and server info. Servers must implement it; clients may call it first, and dual-era stdio clients should use it as the probe before falling back to initialize.",
+      "zh": "返回支持的协议版本、能力和 Server 信息。Server 必须实现；客户端可以先调用它，同时支持新旧两代的 stdio 客户端应该先用它探测，失败再回退到 initialize。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/server/discover"
+    },
+    "subscriptions/listen": {
+      "en": "One long-lived request whose response stream carries the change notifications the client opted in to. Replaces the HTTP GET stream and resources/subscribe.",
+      "zh": "一个长期挂着的请求，它的响应流只推送客户端订阅了的变更通知。取代 HTTP GET 流和 resources/subscribe。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"
+    },
+    "notifications/subscriptions/acknowledged": {
+      "en": "First message on a subscriptions/listen stream: the subset of requested notification types the server will actually send.",
+      "zh": "subscriptions/listen 流上的第一条消息，列出 Server 实际会推送的那部分通知类型。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"
+    },
+    "initialize": {
+      "en": "There is no handshake: every request carries the protocol version and client capabilities in _meta.",
+      "zh": "不再握手：每个请求在 _meta 里自带协议版本和客户端能力。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "notifications/initialized": {
+      "en": "Went away with initialize.",
+      "zh": "随 initialize 一起删除。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "ping": {
+      "en": "A 2026-07-28 server answers it with -32601 Method not found.",
+      "zh": "2026-07-28 的 Server 对它返回 -32601 Method not found。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "logging/setLevel": {
+      "en": "The log level is now set per request with io.modelcontextprotocol/logLevel in _meta. Logging itself is deprecated, not removed.",
+      "zh": "日志级别改为每个请求在 _meta 里用 io.modelcontextprotocol/logLevel 指定。日志功能本身是已弃用，不是已删除。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/logging"
+    },
+    "notifications/roots/list_changed": {
+      "en": "Roots itself is deprecated; a server asks for roots through an input request instead.",
+      "zh": "Roots 本身是已弃用；Server 改用输入请求来获取根目录。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "resources/subscribe": {
+      "en": "List the resource URIs in the resourceSubscriptions filter of subscriptions/listen.",
+      "zh": "改为在 subscriptions/listen 的 resourceSubscriptions 里列出资源 URI。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"
+    },
+    "resources/unsubscribe": {
+      "en": "Close or cancel the subscriptions/listen request instead.",
+      "zh": "改为关闭或取消 subscriptions/listen 请求。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"
+    },
+    "notifications/elicitation/complete": {
+      "en": "Dropped along with the elicitationId of URL-mode elicitation. The client learns the outcome by retrying the original request.",
+      "zh": "URL 模式信息征询的 elicitationId 也一起去掉了。客户端通过重试原请求得知结果。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "tasks/get": {
+      "en": "Moved out of the core protocol into the official extension io.modelcontextprotocol/tasks, which was redesigned.",
+      "zh": "移出核心协议，放进重新设计过的官方扩展 io.modelcontextprotocol/tasks。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "tasks/result": {
+      "en": "Gone from the core protocol. The tasks extension polls with tasks/get instead of blocking on tasks/result.",
+      "zh": "从核心协议中去掉。tasks 扩展改用 tasks/get 轮询，不再用阻塞的 tasks/result。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "tasks/list": {
+      "en": "Gone from the core protocol, and the tasks extension has no tasks/list.",
+      "zh": "从核心协议中去掉，tasks 扩展里也没有 tasks/list。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "tasks/cancel": {
+      "en": "Gone from the core protocol with the rest of tasks. Check the io.modelcontextprotocol/tasks extension for what it offers now.",
+      "zh": "随 tasks 的其他部分一起移出核心协议。现在有哪些方法，以 io.modelcontextprotocol/tasks 扩展为准。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    "notifications/tasks/status": {
+      "en": "Gone from the core protocol with the rest of tasks. Check the io.modelcontextprotocol/tasks extension for what it offers now.",
+      "zh": "随 tasks 的其他部分一起移出核心协议。现在有哪些方法，以 io.modelcontextprotocol/tasks 扩展为准。",
+      "spec": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    }
+  }
+}

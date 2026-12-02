@@ -1,0 +1,74 @@
+---
+title: 'Invalid Host header (403 or 421)'
+description: A local MCP server's DNS-rebinding protection rejected the request because the Host header is not localhost. Happens behind reverse proxies, in containers, and when you reach the server by IP or domain.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-node, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Invalid Host header', 'Invalid Host', '421 Misdirected Request', 'DNS rebinding', 'mcp 反向代理 403', 'mcp docker 访问 403', 'mcp host header']
+match:
+  patterns: ['Invalid Host header', 'Invalid Host:', '421 Misdirected Request']
+  regex: ['Invalid Host\b', '\b421\b']
+causes:
+  - id: proxy-host
+    likelihood: high
+    anchor: '#a-proxy-or-container-changes-the-host'
+  - id: remote-access
+    likelihood: medium
+    anchor: '#you-reach-a-local-only-server-by-ip-or-domain'
+sidebar:
+  order: 14
+  label: Invalid Host header
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Security & Endpoint
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## What it means
+
+A website you visit can make your browser send requests to `127.0.0.1` through a domain it controls. This is DNS rebinding, and the specification asks local servers to defend against it. The official SDKs do so by default for servers bound to localhost: they only accept requests whose `Host` header is a localhost name. We sent `Host: evil.example.com`:
+
+| Server | Response |
+|---|---|
+| TypeScript SDK v2 with `localhostHostValidation()` from `@modelcontextprotocol/node` (also the default of `createMcpExpressApp()`) | `403` `{"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example.com"},"id":null}` |
+| Python SDK 2.3.0, `mcp.run("streamable-http", host="127.0.0.1")` | `421 Misdirected Request` `Invalid Host header` |
+
+The request never reaches your tools.
+
+## A proxy or container changes the Host
+
+Behind nginx, Caddy, a tunnel or Docker port mapping, the request arrives with the public name (`mcp.example.com`) or the container's address in `Host`. Two fixes, depending on what you want:
+
+- **Keep the protection and allow your real hostnames.** In the TypeScript SDK, use `hostHeaderValidation(['mcp.example.com'])` from `@modelcontextprotocol/node` instead of the localhost variant. In the Python SDK, pass the allowed hosts to `run()`; `host:*` allows any port. With this setting our server accepted `Host: mcp.example.com` and still rejected other names:
+
+  ```python
+  from mcp.server.transport_security import TransportSecuritySettings
+
+  mcp.run(
+      "streamable-http",
+      host="127.0.0.1",
+      port=8000,
+      transport_security=TransportSecuritySettings(
+          allowed_hosts=["mcp.example.com", "127.0.0.1:*"],
+      ),
+  )
+  ```
+
+- **Make the proxy send `Host: 127.0.0.1:<port>`**, for example `proxy_set_header Host $proxy_host;` in nginx, if the server only needs to accept the proxy.
+
+<Aside type="caution">Do not just turn the check off on a server that listens on a public address. Put authentication in front of it: see [OAuth basics](/en/deploy/oauth-basics/).</Aside>
+
+## You reach a local-only server by IP or domain
+
+If you call `http://192.168.1.20:8000/mcp` from another machine, the `Host` is that IP and a localhost-only server rejects it. Decide whether the server should be reachable on the network at all. If yes, bind to the right interface, allow that hostname, and add authentication.
+
+## Related
+
+- [Invalid Origin](/en/errors/invalid-origin/): the browser-side half of the same protection.
+- [Run a server behind Docker and a reverse proxy](/en/deploy/docker-reverse-proxy/)

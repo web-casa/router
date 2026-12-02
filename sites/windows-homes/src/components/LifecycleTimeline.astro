@@ -1,0 +1,165 @@
+---
+import { buildDate, lifecycle } from '../data/downloads';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const c = {
+  en: { today: 'Today', mainstream: 'Mainstream or standard updates', extended: 'Extended support', ended: 'until', title: 'Support timeline from 2024 to 2035' },
+  zh: { today: '今天', mainstream: '主流支持或常规更新', extended: '扩展支持', ended: '至', title: '2024 到 2035 年的支持时间线' },
+}[lang];
+const from = Date.parse('2024-01-01');
+const to = Date.parse('2036-01-01');
+const pct = (date: string) => Math.min(100, Math.max(0, ((Date.parse(date) - from) / (to - from)) * 100));
+const years = Array.from({ length: 12 }, (_, i) => 2024 + i);
+const today = pct(buildDate);
+---
+
+<figure class="tl not-content" aria-label={c.title}>
+  <div class="tl-legend">
+    <span><i class="a"></i>{c.mainstream}</span>
+    <span><i class="b"></i>{c.extended}</span>
+  </div>
+  <div class="tl-axis" aria-hidden="true">
+    {years.filter((y) => y % 2 === 0).map((y) => <span style={{ left: `${pct(`${y}-01-01`)}%` }}>{y}</span>)}
+  </div>
+  <ul style={{ '--today': `${today}%` }}>
+    {
+      lifecycle.map((row) => {
+        const start = pct(row.start);
+        const main = pct(row.mainstream);
+        const end = row.extended ? pct(row.extended) : main;
+        return (
+          <li class:list={{ past: row.state === 'ended' }}>
+            <span class="tl-name">{row.product[lang]}</span>
+            <span class="tl-track" title={`${row.start} → ${row.extended ?? row.mainstream}`}>
+              <i class="a" style={{ left: `${start}%`, width: `${Math.max(main - start, 0.5)}%` }} />
+              {row.extended && <i class="b" style={{ left: `${main}%`, width: `${end - main}%` }} />}
+            </span>
+            <span class="tl-end">{c.ended} {row.extended ?? row.mainstream}</span>
+          </li>
+        );
+      })
+    }
+  </ul>
+  <figcaption>{c.today}: {buildDate}</figcaption>
+</figure>
+
+<style>
+  .tl {
+    margin: 20px 0 16px;
+    padding: 16px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
+    font: 13px/18px var(--f-sans);
+    --name: 16rem;
+    --end: 7.5rem;
+  }
+  .tl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-bottom: 8px;
+    color: var(--f-fg3);
+    font-size: 12px;
+  }
+  .tl-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tl i {
+    display: inline-block;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .tl-legend i {
+    width: 14px;
+  }
+  .tl .a {
+    background: var(--f-brand-fg);
+  }
+  .tl .b {
+    background: color-mix(in srgb, var(--f-brand-fg) 35%, transparent);
+  }
+  .tl-axis {
+    position: relative;
+    height: 18px;
+    margin-inline: var(--name) var(--end);
+    color: var(--f-fg3);
+    font-size: 11px;
+  }
+  .tl-axis span {
+    position: absolute;
+    translate: -50% 0;
+  }
+  .tl ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tl li {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr) var(--end);
+    align-items: center;
+    min-height: 26px;
+    margin: 0;
+    color: var(--f-fg2);
+  }
+  .tl li.past {
+    color: var(--f-fg4);
+  }
+  .tl li.past .tl-track i {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  .tl-name {
+    padding-inline-end: 8px;
+  }
+  .tl-track {
+    position: relative;
+    display: block;
+    height: 26px;
+    background: linear-gradient(var(--f-brand-fg), var(--f-brand-fg)) var(--today) 0 / 1px 100% no-repeat;
+  }
+  .tl-track i {
+    position: absolute;
+    top: 9px;
+  }
+  .tl-end {
+    padding-inline-start: 8px;
+    color: var(--f-fg3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+  figcaption {
+    margin-top: 8px;
+    color: var(--f-fg3);
+    font-size: 12px;
+  }
+  @media (max-width: 52rem) {
+    .tl-axis {
+      margin-inline: 0;
+    }
+    .tl li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-top: 6px;
+    }
+    .tl-track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      height: 16px;
+    }
+    .tl-track i {
+      top: 4px;
+    }
+    .tl-end {
+      padding: 0;
+    }
+  }
+</style>

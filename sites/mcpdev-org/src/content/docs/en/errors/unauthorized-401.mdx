@@ -1,0 +1,61 @@
+---
+title: '401 Unauthorized / invalid_token from an MCP server'
+description: The server requires authorization and the client sent no valid token. What the official clients and the Inspector print, and how to supply a token or complete the OAuth flow.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1, inspector]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['401 Unauthorized', 'invalid_token', 'requires authorization', 'auth_required', 'WWW-Authenticate', 'mcp 401', 'mcp 鉴权 失败', 'mcp oauth 报错', 'mcp token 无效']
+match:
+  patterns: ['invalid_token', 'requires authorization (HTTP 401)', 'auth_required', 'Interactive OAuth requires a TTY']
+  regex: ['\b401\b', 'Unauthorized', 'invalid_token']
+causes:
+  - id: no-token
+    likelihood: high
+    anchor: '#the-client-sends-no-token'
+  - id: bad-token
+    likelihood: medium
+    anchor: '#the-token-is-wrong-or-expired'
+  - id: non-interactive
+    likelihood: medium
+    anchor: '#oauth-cannot-run-without-a-terminal'
+sidebar:
+  order: 50
+  label: 401 Unauthorized
+---
+
+## What it means
+
+A protected MCP server answers requests without valid credentials with HTTP `401` and a `WWW-Authenticate` header that tells the client where to find the authorization details. We ran a server that answers every request that way:
+
+| Client | Message |
+|---|---|
+| TypeScript SDK v1 | `Streamable HTTP error: Error POSTing to endpoint: {"error":"invalid_token","error_description":"Missing or invalid access token"}` (code `401`) |
+| TypeScript SDK v2, default | `Error POSTing to endpoint: {"error":"invalid_token",…}` |
+| TypeScript SDK v2, `versionNegotiation: 'auto'` | `Version negotiation failed: the server requires authorization (HTTP 401)` (code `CLIENT_HTTP_AUTHENTICATION`) |
+| MCP Inspector 2.12.0 `--cli` | `{"error":{"code":"auth_required","message":"Interactive OAuth requires a TTY on stdin or stderr (or MCP_AUTO_OPEN_ENABLED=true). For CI/non-interactive runs use --stored-auth-only."}}` |
+
+The body after `Error POSTing to endpoint:` is whatever the server sent, so the wording varies.
+
+## The client sends no token
+
+Either configure a token, or let the client run the server's OAuth flow:
+
+- **Static token.** Many clients have a header or token setting for HTTP servers. In Codex, `bearer_token_env_var` names an environment variable that holds the token; see [Codex](/en/clients/codex/).
+- **OAuth.** Clients that support MCP authorization read the `WWW-Authenticate` header, open a browser for you to sign in, and store the token. In the client SDKs this needs an auth provider; without one you get the errors above.
+
+## The token is wrong or expired
+
+A token for a different server, a different environment (staging vs production), or one that has expired gets the same `401`. Some servers say `invalid_token` in the body or in `WWW-Authenticate`; read both. Get a new token, or sign in again so the client refreshes it.
+
+## OAuth cannot run without a terminal
+
+The Inspector's CLI refuses to start an interactive sign-in when it has no terminal, as in CI. Sign in once interactively, then use `--stored-auth-only` in scripts, as the message says.
+
+## Related
+
+- [OAuth basics for MCP servers](/en/deploy/oauth-basics/)
+- [Error POSTing to endpoint](/en/errors/endpoint-404/)

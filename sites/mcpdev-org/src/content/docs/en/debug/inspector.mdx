@@ -1,0 +1,130 @@
+---
+title: Test a server with the MCP Inspector
+description: Use MCP Inspector 2.12 in the browser or the terminal to call your server directly, see the raw messages, and check which protocol version it speaks.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [inspector]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp inspector', 'mcp inspector cli', 'mcp inspector 2', 'mcp 调试工具', 'mcp inspector 使用']
+sidebar:
+  order: 1
+sources:
+  - label: MCP documentation — Inspector
+    url: https://modelcontextprotocol.io/docs/tools/inspector
+    accessed: '2026-10-29'
+  - label: MCP Inspector on npm
+    url: https://www.npmjs.com/package/@modelcontextprotocol/inspector
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import Step from '@components/Step.astro';
+import connected from '../../../../assets/lab/inspector-2.12-connected-modern.webp';
+
+When a client says a server failed, you cannot tell whether the server is broken or the client is misconfigured. The Inspector removes the client: it starts or calls your server directly and shows every message.
+
+## Install and run
+
+You do not install it. Run it with `npx`, pinned to a version:
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --help
+```
+
+Version 2.12.0 declares **Node.js 22.19 or later** in its package metadata. We tested it on Node 24.21 only.
+
+It has three front ends, chosen with the first argument:
+
+| Flag | What you get |
+|---|---|
+| `--web` (default) | A browser UI with a message log |
+| `--cli` | One command, one result. Good for scripts and CI |
+| `--tui` | An interactive terminal UI |
+
+The mode flag must come **before** everything else; the rest of the arguments are passed through unchanged.
+
+<Aside type="caution" title="Pick the protocol era">
+When you give the Inspector a command or URL directly, it connects with the **2025-11-25 handshake by default** (`--protocol-era legacy`). To test the 2026-07-28 protocol, add `--protocol-era auto` (try the new protocol, fall back if needed) or `--protocol-era modern` (new protocol only).
+</Aside>
+
+## In the terminal
+
+Use the CLI for quick checks. These commands work against any stdio server; replace `node src/server.ts` with your own command.
+
+<Step where="terminal" title="List tools">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method tools/list
+```
+
+</Step>
+
+<Step where="terminal" title="Call a tool with arguments">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+<Step where="terminal" title="Test a server over HTTP">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8931/mcp --protocol-era auto --method tools/list
+```
+
+</Step>
+
+The transport is detected from the target: a command means stdio, a URL ending in `/mcp` means Streamable HTTP, and `/sse` means the old HTTP+SSE transport. Use `--transport` to override it.
+
+If the call fails, the CLI prints `{"error": …}` and exits with a non-zero code, so you can use it in scripts.
+
+## In the browser
+
+<Step where="terminal" title="Start the web UI">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --web \
+  --protocol-era auto node src/server.ts
+```
+
+</Step>
+
+It prints a local address with a one-time token, for example `http://127.0.0.1:6274?MCP_INSPECTOR_API_TOKEN=…`. Open that exact address, token included. It listens on 127.0.0.1 only, and MCP Apps are rendered in a separate sandbox on port 6275.
+
+Because you started it with a command, the page says **Read-only session**: the server list cannot be edited. Turn on the switch on the server card to connect.
+
+<figure>
+  <Image src={connected} alt="MCP Inspector 2.12.0 connected to the hello-ts example over stdio. The server card shows MCP 2026-07-28, and the message panel is labeled MODERN with tools/list and subscriptions/listen messages." />
+  <figcaption>Inspector 2.12.0 connected to the TypeScript example with <code>--protocol-era auto</code>.</figcaption>
+</figure>
+
+Two things to read in the screenshot:
+
+- The server card shows the negotiated version, here **MCP 2026-07-28**.
+- The message panel is labeled **MODERN**, and you can see `subscriptions/listen`, the 2026-07-28 way of receiving change notifications.
+
+Open **Tools** at the top to call tools from a form.
+
+## Which protocol did I get?
+
+- In the CLI output, a result that carries `_meta` with `io.modelcontextprotocol/serverInfo` came over **2026-07-28**. Without it, the connection used the older handshake.
+- If `--protocol-era modern` fails with `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28`, the server only supports older versions. In our tests this happens with the Java SDK 2.1.0.
+
+## On Linux without a keychain
+
+On a Linux machine with no desktop keychain, the Inspector warns that it stores secrets, such as OAuth tokens, unencrypted in `~/.mcp-inspector/secrets.json` with file mode 0600. That is expected on servers and containers. Set `MCP_INSPECTOR_SECRET_STORE` to choose another store.
+
+## Next
+
+- [`MCP error -32000: Connection closed`](/en/errors/stdio-connection-closed/)
+- [Codex: connect a server](/en/clients/codex/)
+- [Checklist for a stdio server that will not start](/en/debug/stdio-checklist/)
+- [Where clients write MCP logs](/en/debug/logs/)

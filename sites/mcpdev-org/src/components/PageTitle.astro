@@ -1,0 +1,85 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { pick } from '../lib/i18n';
+import { currentSpec, getStack, isOutdated, newestSpec, verifiedAt } from '../lib/site';
+
+const route = Astro.locals.starlightRoute;
+const locale = route.locale ?? 'en';
+const data = route.entry.data;
+const spec = Array.isArray(data.specVersion) ? data.specVersion.join(' → ') : data.specVersion;
+const stacks = (data.stacks ?? []).map(getStack);
+const verified = verifiedAt(route.id);
+const show = data.pageType !== 'hub' && (spec || data.evidenceLevel || stacks.length);
+// Pages written for an older revision say so up front, and link to what changed.
+const outdated = data.pageType !== 'hub' && isOutdated(data.specVersion);
+const pageSpec = newestSpec(data.specVersion);
+
+const t = pick(locale, {
+  en: {
+    spec: 'Spec',
+    evidence: 'Evidence',
+    verified: 'Verified',
+    levels: { E1: 'From official docs', E2: 'Reproduced', E3: 'Tested in a real client' },
+    outdatedTitle: 'Written for an older spec',
+    outdated: (page: string, current: string) =>
+      `This page covers MCP ${page}. The current specification is ${current}, so clients and SDKs may behave differently from what is described here.`,
+    changes: 'What changed between versions',
+  },
+  zh: {
+    spec: '规范',
+    evidence: '证据',
+    verified: '核验',
+    levels: { E1: '依据官方文档', E2: '固定环境复现', E3: '真实客户端实测' },
+    outdatedTitle: '本页按旧版规范编写',
+    outdated: (page: string, current: string) =>
+      `本页内容对应 MCP ${page}。当前规范是 ${current}，客户端和 SDK 的实际行为可能与这里描述的不同。`,
+    changes: '各版本之间改了什么',
+  },
+});
+---
+
+<Default />
+{
+  show && (
+    <dl class="page-facts">
+      {spec && (
+        <div>
+          <dt>{t.spec}</dt>
+          <dd><code>{spec}</code></dd>
+        </div>
+      )}
+      {data.evidenceLevel && (
+        <div>
+          <dt>{t.evidence}</dt>
+          <dd>
+            <strong class="evidence" data-level={data.evidenceLevel}>{data.evidenceLevel}</strong>
+            {t.levels[data.evidenceLevel as 'E1' | 'E2' | 'E3']}
+            {data.evidenceArch && <span class="arch">{data.evidenceArch}</span>}
+          </dd>
+        </div>
+      )}
+      {stacks.map((stack: ReturnType<typeof getStack>) => (
+        <div>
+          <dt>{stack.label}</dt>
+          <dd><code>{stack.package}@{stack.version}</code></dd>
+        </div>
+      ))}
+      {verified && (
+        <div>
+          <dt>{t.verified}</dt>
+          <dd><time datetime={verified}>{verified}</time></dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+{
+  outdated && pageSpec && (
+    <aside class="spec-notice" role="note">
+      <strong>{t.outdatedTitle}</strong>
+      <p>
+        {t.outdated(pageSpec, currentSpec)} <a href={`/${locale}/migrate/`}>{t.changes}</a>
+      </p>
+    </aside>
+  )
+}

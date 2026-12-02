@@ -1,0 +1,51 @@
+---
+title: MCP 客户端配置生成器
+description: 为 Claude Code、Codex、Cursor 或 Cherry Studio 生成对应操作系统的 MCP Server 配置，密钥不写进文件。
+pageType: reference
+specVersion: '2026-07-28'
+clients: [claude-code, codex, cursor, cherry-studio]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+aliases: ['mcp 配置生成', 'mcp 配置生成器', 'mcp config generator', 'mcp json 配置', 'mcpServers 配置', 'mcp_servers toml', 'mcp 配置 windows npx', 'mcp 配置怎么写']
+sidebar:
+  order: 1
+  label: 配置生成器
+sources:
+  - label: Claude Code documentation — MCP
+    url: https://code.claude.com/docs/en/mcp
+    accessed: '2026-10-29'
+  - label: Codex documentation — MCP
+    url: https://learn.chatgpt.com/docs/extend/mcp
+    accessed: '2026-10-29'
+  - label: Cursor documentation — MCP
+    url: https://cursor.com/docs/context/mcp
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — JSON import schema
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/renderer/types/mcp.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+sourceHash: '8560cbdeb161a562'
+---
+
+import ConfigGenerator from '@components/tools/ConfigGenerator.astro';
+
+选择客户端、操作系统和 Server 的启动方式，配置和对应的命令会随输入实时更新。
+
+生成器在你的浏览器里运行，不发任何网络请求，不保存任何内容，也从不要求你填密钥或令牌。Server 需要密钥的地方，输出里引用的是环境变量，或者留一个 `<YOUR_…>` 占位符。
+
+<ConfigGenerator />
+
+## 输出是怎么验证的
+
+- **Claude Code 和 Codex：** 我们在 Linux 上用 Claude Code 2.1.312 和 Codex 0.164.0 运行了生成的命令。两个 CLI 写出的配置和生成器显示的完全一致，配置好的 Server 也都连上了。
+- **Cursor 和 Cherry Studio：** 输出依据它们的文档，Cherry Studio 还参考了源码。这两个客户端我们还没有运行过。
+- **Windows：** `npx` 外面的 `cmd /c`、TOML 的引号写法和 PowerShell 的引号写法，依据文档说明和社区通行做法，我们还没有在 Windows 上运行过。
+
+上面每种组合都有测试固定住输出，生成器的改动只要改变了输出，构建就会失败。
+
+## 各客户端的说明
+
+- [Claude Code](/zh/clients/claude-code/)
+- [Codex](/zh/clients/codex/)
+- [Cursor](/zh/clients/cursor/)
+- [Cherry Studio](/zh/clients/cherry-studio/)

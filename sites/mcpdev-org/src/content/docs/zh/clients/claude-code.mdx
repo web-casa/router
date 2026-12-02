@@ -1,0 +1,142 @@
+---
+title: Claude Code 配置 MCP Server
+description: 用 claude mcp add 添加 stdio 和 HTTP Server，选对作用域，用 .mcp.json 和团队共享，不把令牌写进文件，以及 Server 连不上时怎么查。
+pageType: client
+specVersion: '2026-07-28'
+clients: [claude-code]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+example: ts/hello-server
+aliases: ['claude code mcp', 'claude mcp add', '.mcp.json', 'claude code 添加 mcp', 'claude code mcp 配置', 'claude code mcp 不生效', 'Pending approval', 'MCP_TIMEOUT', 'claude code mcp 作用域']
+sidebar:
+  order: 2
+  label: Claude Code
+sources:
+  - label: Claude Code documentation — Connect Claude Code to tools via MCP
+    url: https://code.claude.com/docs/en/mcp
+    accessed: '2026-10-29'
+sourceHash: '4daa9e39952aeccc'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+
+测试环境：**Claude Code 2.1.312**，Linux（arm64），配合我们的 [TypeScript 示例 Server](/zh/server/ts/first-server/)。为了不影响真实配置，测试时把 `CLAUDE_CONFIG_DIR` 指向了一个空目录。
+
+## 三种作用域
+
+Claude Code 把每个 Server 存在三种作用域之一。先选作用域，因为它决定了配置写进哪个文件。
+
+| 作用域 | 参数 | 存在哪里 | 谁能看到 |
+|---|---|---|---|
+| local（默认） | `--scope local` | `~/.claude.json`，归在当前项目下 | 你自己，仅当前项目 |
+| project | `--scope project` | 项目根目录的 `.mcp.json` | 所有克隆这个项目的人 |
+| user | `--scope user` | `~/.claude.json` | 你自己，所有项目 |
+
+团队都要用的 Server 用 **project**，并提交 `.mcp.json`。带你个人凭据的，用 **local** 或 **user**。
+
+## 添加本地（stdio）Server
+
+<Step where="terminal" title="把 Server 加到项目里" expected="Added stdio MCP server hello-ts with command: node … to project config">
+
+```bash
+claude mcp add --scope project hello-ts -- node /absolute/path/to/hello-server/src/server.ts
+```
+
+</Step>
+
+`--` 后面的全部内容是启动 Server 的命令，原样传下去。Claude Code 写入：
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "hello-ts": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/hello-server/src/server.ts"],
+      "env": {}
+    }
+  }
+}
+```
+
+### 用环境变量，但不把密钥写进文件
+
+`.mcp.json` 是要提交的，所以不要把 API key 写进去。Claude Code 启动 Server 时，会用它自己环境里的变量替换 `${NAME}`：
+
+```bash
+claude mcp add -e 'API_KEY=${API_KEY}' --scope project my-server -- npx -y my-mcp-server
+```
+
+单引号让 shell 不去展开 `${API_KEY}`，文件里存的是引用，不是密钥本身。我们用一个“变量值不对就拒绝启动”的 Server 验证过：启动 Claude Code 时设置了变量，Server 就能连上；没设置时，Server 收到的是字面量 `${API_KEY}`，随即退出。`${NAME:-默认值}` 可以提供默认值。
+
+<Aside type="caution" title="-e 后面紧跟名字会失败">
+`-e` 可以接多个 `KEY=value`，所以紧跟在它后面的 Server 名会被当成又一个键值对。`claude mcp add -e KEY=value my-server -- …` 会报 `Invalid environment variable format: my-server, environment variables should be added as: -e KEY1=value1 -e KEY2=value2`。在最后一个 `-e` 和名字之间放一个别的参数，比如 `--scope project`。
+</Aside>
+
+## 添加远程（Streamable HTTP）Server
+
+```bash
+claude mcp add --scope project --transport http my-remote https://mcp.example.com/mcp \
+  --header 'Authorization: Bearer ${MCP_TOKEN}'
+```
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "my-remote": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+如果没有设置 `MCP_TOKEN`，`claude mcp list` 会提示 `Missing environment variables: MCP_TOKEN`。用 OAuth 而不是固定令牌的远程 Server，在会话里用 `/mcp` 登录，或者运行 `claude mcp login <name>`。`--transport sse` 仍然可以连旧 Server，但已弃用。
+
+## 批准项目级 Server
+
+`.mcp.json` 里的 Server 要先批准才会启动。批准前显示：
+
+```text
+Status: ⏸ Pending approval (run `claude` to approve)
+```
+
+在项目目录运行 `claude`，同意提示即可。想撤销之前的选择，运行 `claude mcp reset-project-choices`。仓库不能自己批准自己的 Server：提交在项目 `.claude/settings.json` 里的批准设置，在你信任这个目录之前都不生效。
+
+## 看 Claude Code 读到了什么
+
+```bash
+claude mcp list          # 所有 Server 及其健康状态
+claude mcp get hello-ts  # 单个 Server，失败时附带原因
+```
+
+对已批准的 Server，这两条命令会真的启动它并报告状态。我们测试时见到的状态：
+
+| 状态 | 在我们的测试里是什么情况 |
+|---|---|
+| `✔ Connected` | Server 启动并应答 |
+| `✘ Failed to connect`，`Issue: ENOENT: Executable not found in $PATH: "…"` | 在 Claude Code 用的 PATH 里找不到这个命令 |
+| `✘ Failed to connect`，`Issue: CONNECTION_CLOSED: Connection closed` | Server 启动后又退出了，这里是因为缺少必需的变量。见 [Connection closed](/zh/errors/stdio-connection-closed/) |
+| `⏸ Pending approval` | 还没批准的项目级 Server |
+
+在会话里，`/mcp` 显示同样的状态，可以重连或停用某个 Server，也可以给远程 Server 发起 OAuth 登录。Server 自己的错误输出写在日志文件里，见[各客户端的 MCP 日志位置](/zh/debug/logs/#claude-code)。
+
+## 超时和大结果
+
+- **启动：** 启动 Claude Code 时用 `MCP_TIMEOUT` 设置毫秒数，比如 `MCP_TIMEOUT=30000 claude`，适合 JVM 这类启动慢的 Server。我们的日志显示默认连接超时是 30 秒。
+- **工具调用：** 在 Server 条目里加 `"timeout"`（毫秒），限制每次调用的时长。
+- **输出大小：** 工具结果超过 10,000 token 时 Claude Code 会警告，默认在 25,000 token 处截断；用 `MAX_MCP_OUTPUT_TOKENS` 修改上限。
+
+## Windows
+
+我们还没在 Windows 上测过 Claude Code。Claude Code 的文档目前没有提到 `npx` 的特殊规则。如果用 `npx` 启动的 Server 在原生 Windows 上起不来，按 [Connection closed](/zh/errors/stdio-connection-closed/#windowsnpx-不是可执行文件) 里的办法套一层 `cmd /c`。[配置生成器](/zh/tools/config/)在选 Windows 时会自动这样做。
+
+## 相关页面
+
+- [生成这份配置](/zh/tools/config/)
+- [各客户端的 MCP 日志位置](/zh/debug/logs/)
+- [stdio Server 启动不了的排查清单](/zh/debug/stdio-checklist/)

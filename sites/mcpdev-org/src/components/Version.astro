@@ -1,0 +1,14 @@
+---
+import { getStack } from '../lib/site';
+
+interface Props {
+  stack: string;
+  /** `full` prints `package@version`; `version` prints the version only. */
+  show?: 'full' | 'version';
+}
+
+const { stack: id, show = 'full' } = Astro.props;
+const stack = getStack(id);
+---
+
+<code class="mcp-version">{show === 'version' ? stack.version : `${stack.package}@${stack.version}`}</code>

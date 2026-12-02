@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "claude-code",
+    "os": "linux",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "lan-server",
+    "target": "http://192.168.1.20:8080/mcp"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": ".mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"lan-server\": {\n      \"type\": \"http\",\n      \"url\": \"http://192.168.1.20:8080/mcp\"\n    }\n  }\n}",
+    "command": "claude mcp add --scope project --transport http lan-server http://192.168.1.20:8080/mcp",
+    "notes": [
+      "claude-project-approval",
+      "http-local-only"
+    ]
+  }
+}

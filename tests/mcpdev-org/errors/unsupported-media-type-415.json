@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Unsupported Media Type: Content-Type must be application/json",
+      "top": "unsupported-media-type-415"
+    },
+    {
+      "input": "Invalid Content-Type header",
+      "top": "unsupported-media-type-415"
+    }
+  ]
+}

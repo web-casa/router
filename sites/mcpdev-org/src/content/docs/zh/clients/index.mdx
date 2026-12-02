@@ -1,0 +1,31 @@
+---
+title: 客户端接入
+description: 把 MCP Server 接入 Claude Code、Codex、Cursor、Cherry Studio 等客户端，包括 Windows 上特有的问题。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: '74d3e19c2d54584f'
+---
+
+每个客户端都用自己的文件和格式保存 MCP 配置。这里每一页都写明：配置文件在各系统中的位置、要求的确切字段名，以及会导致 Server 加载失败的常见错误。
+
+## 客户端
+
+| 客户端 | 配置方式 | 我们实测过 |
+|---|---|---|
+| [Claude Code](/zh/clients/claude-code/) | `.mcp.json` 或 `~/.claude.json`，用 `claude mcp add` | 是，Linux |
+| [Codex](/zh/clients/codex/) | `~/.codex/config.toml`，用 `codex mcp add` | 是，Linux |
+| [Cursor](/zh/clients/cursor/) | `~/.cursor/mcp.json` 或 `.cursor/mcp.json` | 还没有 |
+| [Cherry Studio](/zh/clients/cherry-studio/) | 【设置】→【MCP】，从 JSON 导入 | 还没有 |
+
+不想看说明的话，[配置生成器](/zh/tools/config/)可以直接为这些客户端写好配置。
+
+## 同一个 Server，不同的字段
+
+| | Claude Code | Codex | Cursor | Cherry Studio |
+|---|---|---|---|---|
+| 格式 | JSON | TOML | JSON | JSON |
+| 根键 | `mcpServers` | `mcp_servers` | `mcpServers` | `mcpServers` |
+| 远程地址 | `url`，配 `"type": "http"` | `url` | `url` | `url` 或 `baseUrl`，配 `"type": "streamableHttp"` |
+| 从环境变量取密钥 | `${NAME}` | `env_vars`、`bearer_token_env_var` | `${env:NAME}` | 据我们所知不支持 |

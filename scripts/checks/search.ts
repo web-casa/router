@@ -2,12 +2,14 @@ import { createServer } from 'node:http';
 import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { exists, loadSite } from '../lib/i18n.ts';
+import { SITE_ID, distDir, exists, loadSite } from '../lib/i18n.ts';
 
-const root = path.resolve('sites/router-homes/dist');
-const contractPath = path.resolve('tests/search/queries.json');
-const negativePath = path.resolve('tests/search/negative.json');
-const reportPath = path.resolve('tests/search/last-run.json');
+const root = path.resolve(distDir);
+// Router.Homes keeps its contract at the top of tests/search/; other sites use tests/search/<site>/.
+const searchDir = path.resolve(SITE_ID === 'router-homes' ? 'tests/search' : path.join('tests/search', SITE_ID));
+const contractPath = path.join(searchDir, 'queries.json');
+const negativePath = path.join(searchDir, 'negative.json');
+const reportPath = path.join(searchDir, 'last-run.json');
 const executablePath = process.env.CHROME_PATH || '/usr/bin/chromium';
 
 interface QueryCase {
@@ -51,7 +53,7 @@ const localeSet = new Set(site.locales);
 const contract = JSON.parse(await readFile(contractPath, 'utf8')) as Contract;
 // Locales beyond the base en/zh contract bring their own file (ADR-019); a published locale without one fails.
 for (const locale of site.locales.filter((item) => item !== 'en' && item !== 'zh')) {
-  const file = path.resolve(`tests/search/queries.${locale}.json`);
+  const file = path.join(searchDir, `queries.${locale}.json`);
   if (!(await exists(file))) throw new Error(`published locale ${locale} has no ${path.relative('.', file)}`);
   const extra = JSON.parse(await readFile(file, 'utf8')) as Contract;
   if (extra.queries.length < 15) throw new Error(`${locale}: expected at least 15 queries, got ${extra.queries.length}`);

@@ -1,0 +1,14 @@
+server:
+  address: 127.0.0.1
+  port: 8332
+
+spring:
+  main:
+    banner-mode: off
+  ai:
+    mcp:
+      server:
+        name: hello-spring
+        version: 1.0.0
+        # STATELESS: no Mcp-Session-Id; any instance can answer any request.
+        protocol: STATELESS

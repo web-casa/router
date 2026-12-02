@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Input validation error: Invalid arguments for tool add: a: Invalid input: expected number, received string",
+      "top": "tool-input-validation-error"
+    },
+    {
+      "input": "Error executing tool add: 1 validation error for addArguments\nb\n  Input should be a valid number, unable to parse string as a number [type=float_parsing",
+      "top": "tool-input-validation-error"
+    }
+  ]
+}

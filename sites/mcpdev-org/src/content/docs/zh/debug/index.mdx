@@ -1,0 +1,19 @@
+---
+title: 调试
+description: 从 MCP Inspector 入手，查清 MCP Server 为什么不出现、不响应。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: 'c96f77dd6f6e441e'
+---
+
+客户端不给有用的信息时，先把客户端排除在外：直接连上 Server，看原始消息，确认 Server 没问题之后，再回头查客户端的配置。
+
+## 从这里开始
+
+1. [用 MCP Inspector 测试 Server](/zh/debug/inspector/)：不经过任何客户端，直接调用 Server。
+2. [stdio Server 启动不了的排查清单](/zh/debug/stdio-checklist/)：按固定顺序查 stdout、环境变量、PATH 和路径。
+3. [各客户端的 MCP 日志位置](/zh/debug/logs/)：找到 Server 自己的报错输出。
+
+已经有报错信息的话，直接按原文在[错误大全](/zh/errors/)里查。

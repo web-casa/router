@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Invalid Origin: evil.example.com",
+      "top": "invalid-origin"
+    },
+    {
+      "input": "403 Forbidden Invalid Origin header",
+      "top": "invalid-origin"
+    }
+  ]
+}

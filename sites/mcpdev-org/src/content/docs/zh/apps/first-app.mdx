@@ -1,0 +1,159 @@
+---
+title: 你的第一个 MCP App
+description: 用 ext-apps SDK 做一个 MCP App：一个关联到 ui:// 资源的工具和一个小型 HTML View，并在官方参考宿主 basic-host 里运行。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ext-apps, ts-server, ts-node, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: apps/dice-app
+aliases: ['mcp apps', 'mcp app tutorial', 'registerAppTool', 'registerAppResource', 'ui:// resource', 'text/html;profile=mcp-app', 'basic-host', 'mcp apps 教程', 'mcp app 是什么', 'mcp ui', 'mcp app 开发', 'mcp 交互界面', 'mcp app 入门']
+sidebar:
+  order: 1
+  label: 第一个 App
+sources:
+  - label: MCP Apps specification 2026-01-26 (stable)
+    url: https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx
+    license: Apache-2.0
+    accessed: '2026-10-29'
+  - label: MCP Apps — Quickstart
+    url: https://apps.extensions.modelcontextprotocol.io/api/documents/quickstart.html
+    accessed: '2026-10-29'
+  - label: ext-apps repository — basic-host example
+    url: https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host
+    accessed: '2026-10-29'
+sourceHash: '14aaa5d6dc302221'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/apps/dice-app/server.ts?raw';
+import viewHtml from '@examples/apps/dice-app/mcp-app.html?raw';
+import viewSource from '@examples/apps/dice-app/src/mcp-app.ts?raw';
+import viteConfig from '@examples/apps/dice-app/vite.config.ts?raw';
+import diceShot from '../../../../assets/lab/apps-dice-basic-host.webp';
+
+普通工具返回文本和数据。**MCP App** 还会返回一个小网页，叫 **View**，由宿主显示在对话里。用户可以点它，View 也可以再次调用你的工具。
+
+MCP Apps 是 MCP 的官方扩展，标识为 `io.modelcontextprotocol/ui`，稳定版规范的日期是 2026-01-26。本篇做一个掷骰子 App：一个工具 `roll_dice`，加一个显示结果、带 **Roll again** 按钮的 View。
+
+## 各部分怎么配合
+
+1. Server 注册一个**工具**，它的 `_meta.ui.resourceUri` 指向一个 `ui://` URI。
+2. Server 在这个 URI 上注册一个**资源**，内容是一个 HTML 文档，MIME 类型为 `text/html;profile=mcp-app`。
+3. 模型调用这个工具时，支持 MCP Apps 的宿主读取该资源，并在沙箱 iframe 里渲染它。
+4. 宿主把工具结果发给 View。View 可以通过宿主调用同一个 Server 上的工具。
+
+不支持 MCP Apps 的宿主会忽略界面，只显示工具的普通文本结果，所以一定要返回有用的 `content`。
+
+<Aside title="用哪个 MIME 类型？">
+一些旧文章写的是 `text/html+mcp`。稳定版规范要求 `text/html;profile=mcp-app`，SDK 把它导出为 `RESOURCE_MIME_TYPE`。直接用这个常量。
+</Aside>
+
+## 建项目
+
+<Step where="terminal" title="安装 SDK 和打包工具">
+
+```bash
+mkdir dice-app && cd dice-app
+npm init -y && npm pkg set type=module
+npm install --save-exact @modelcontextprotocol/ext-apps@2.0.4 @modelcontextprotocol/server@2.4.0 \
+  @modelcontextprotocol/node@2.1.2 zod@4.6.7
+npm install --save-exact --save-dev vite@6.4.5 vite-plugin-singlefile@2.3.4
+```
+
+</Step>
+
+宿主从一个 HTML 字符串加载 View，所以脚本和样式都得放进这一个文件里。Vite 加 `vite-plugin-singlefile` 负责把它们打包进去，官方快速入门用的也是这套。SDK 版本为 <Version stack="ext-apps" />。
+
+## View
+
+<Code code={viewHtml} lang="html" title="mcp-app.html" />
+
+<Code code={viewSource} lang="ts" title="src/mcp-app.ts" />
+
+- **`new App(...)`** 和 **`app.connect()`** 打开与宿主之间的通道（基于 `postMessage` 的 JSON-RPC）。
+- **在 `connect()` 之前设置 `app.ontoolresult`。** 宿主可能马上就把第一个结果发过来。
+- **`app.callServerTool(...)`** 请宿主调用你 Server 上的一个工具。允不允许由宿主决定。
+
+<Code code={viteConfig} lang="ts" title="vite.config.ts" />
+
+<Step where="terminal" title="构建 View" expected="生成 dist/mcp-app.html，内联 SDK 后约 240 kB。">
+
+```bash
+npx vite build
+```
+
+</Step>
+
+## Server
+
+<Code code={serverSource} lang="ts" title="server.ts" />
+
+- **`registerAppTool`** 用法和 `registerTool` 一样，但必须写 `_meta.ui`。它还会写入旧的扁平键 `_meta["ui/resourceUri"]`，给仍然读这个键的宿主用；我们在 `tools/list` 里看到了两个键。
+- **`registerAppResource`** 注册 `ui://` 资源，读取回调返回构建好的 HTML。
+- **CORS 那段代码**是给在浏览器标签页里运行的宿主用的，比如下面的 basic-host：浏览器从另一个源调用你的 Server。我们第一次没加，结果报 `blocked by CORS policy: Response to preflight request doesn't pass access control check`。从自己后端调用你 Server 的宿主不需要它。
+
+<Step where="terminal" title="启动 Server" expected="dice-app: listening on http://127.0.0.1:3001/mcp">
+
+```bash
+node server.ts
+```
+
+</Step>
+
+<Step where="terminal" title="用 Inspector 检查界面元数据" expected="hasApp 为 true，resourceMimeType 为 text/html;profile=mcp-app。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli http://127.0.0.1:3001/mcp \
+  --protocol-era auto --method tools/call --tool-name roll_dice --app-info
+```
+
+</Step>
+
+`--app-info` 只读取工具的界面元数据，不会真的调用工具。输出为：
+
+```json
+{"hasApp":true,"toolName":"roll_dice","resourceUri":"ui://dice/mcp-app.html","resourceMimeType":"text/html;profile=mcp-app"}
+```
+
+## 在 basic-host 里运行
+
+ext-apps 仓库里带有 **basic-host**，一个用于测试的最小参考宿主。它默认连接 `http://localhost:3001/mcp`，所以示例用的是 3001 端口。
+
+<Step where="terminal" title="在第二个终端启动 basic-host" expected="宿主服务在 http://localhost:8080，沙箱服务在 http://localhost:8081。">
+
+```bash
+git clone https://github.com/modelcontextprotocol/ext-apps.git
+cd ext-apps
+npm install
+cd examples/basic-host
+npm start
+```
+
+</Step>
+
+<Step where="browser" title="调用工具" expected="View 出现在 Tool Input 和 Tool Result 之间。">
+
+打开 `http://localhost:8080`，选择 **roll_dice**，点击 **Call Tool**。然后点 View 里的 **Roll again**。
+
+</Step>
+
+<figure>
+  <Image src={diceShot} alt="basic-host 显示 dice-app 的 View。Tool Input 为 { sides: 6 }；View 显示 Rolled a 6-sided die: 5 和 Roll again 按钮；Tool Result 显示文本 Rolled 3 on a d6。" />
+  <figcaption>点击 <strong>Roll again</strong> 之后的 View：显示 5，而下面原来的 Tool Result 仍然是 3。</figcaption>
+</figure>
+
+View 套在两层 iframe 里：外层是独立源（8081 端口）上的沙箱页面，内层 iframe 装着 View 的 HTML。这就是规范要求 Web 宿主使用的沙箱代理模式。想让 basic-host 连别的 URL，用 `SERVERS='["http://localhost:3002/mcp"]'`。仓库里的 `npm start` 用 Bun 提供这些页面。
+
+<Aside type="caution" title="修改 basic-host 的端口">
+`HOST_PORT` 和 `SANDBOX_PORT` 可以改 basic-host 监听的端口，但在我们测试的版本里，宿主页面仍然从 `http://localhost:8081/sandbox.html` 加载沙箱。要么保持默认端口，要么同时改 `src/implementation.ts` 里的这个 URL。
+</Aside>
+
+## 下一步
+
+- [在 Claude、ChatGPT 和 VS Code 里运行 App](/zh/apps/hosts/)
+- [用 HTTP 提供 TypeScript Server](/zh/server/ts/http-server/)

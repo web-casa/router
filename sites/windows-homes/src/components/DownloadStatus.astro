@@ -1,0 +1,51 @@
+---
+import type { ItemStatus } from '../data/downloads';
+
+interface Props {
+  status: ItemStatus;
+  lang: 'en' | 'zh';
+}
+
+const { status, lang } = Astro.props;
+const label = {
+  current: { en: 'Current', zh: '当前' },
+  evaluation: { en: 'Evaluation', zh: '评估' },
+  preview: { en: 'Preview', zh: '预览' },
+  legacy: { en: 'Legacy', zh: '遗留' },
+  ended: { en: 'End of support', zh: '已停止支持' },
+}[status][lang];
+---
+
+<span class:list={['dl-status', status]}>{label}</span>
+
+<style>
+  .dl-status {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-m);
+    color: var(--f-fg2);
+    font: 600 12px/18px var(--f-sans);
+    white-space: nowrap;
+  }
+  .current {
+    border-color: var(--f-ok-st);
+    background: var(--f-ok-bg);
+    color: var(--f-ok-fg);
+  }
+  .evaluation {
+    border-color: var(--f-brand-tint-st);
+    background: var(--f-brand-tint);
+    color: var(--f-brand-fg);
+  }
+  .preview {
+    border-color: var(--f-warn-st);
+    background: var(--f-warn-bg);
+    color: var(--f-warn-fg);
+  }
+  .ended {
+    border-color: var(--f-danger-st);
+    background: var(--f-danger-bg);
+    color: var(--f-danger-fg);
+  }
+</style>

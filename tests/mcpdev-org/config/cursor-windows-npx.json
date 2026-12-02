@@ -1,0 +1,22 @@
+{
+  "input": {
+    "client": "cursor",
+    "os": "windows",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "everything",
+    "target": "@modelcontextprotocol/server-everything"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": "%USERPROFILE%\\.cursor\\mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"everything\": {\n      \"command\": \"cmd\",\n      \"args\": [\n        \"/c\",\n        \"npx\",\n        \"-y\",\n        \"@modelcontextprotocol/server-everything\"\n      ]\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cursor-scope",
+      "windows-npx-cmd",
+      "not-tested"
+    ]
+  }
+}

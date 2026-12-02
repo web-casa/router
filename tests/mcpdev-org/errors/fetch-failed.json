@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "input": "TypeError: fetch failed\n  [cause]: Error: connect ECONNREFUSED 127.0.0.1:8599",
+      "top": "fetch-failed"
+    },
+    {
+      "input": "Version negotiation probe failed: fetch failed",
+      "top": "fetch-failed"
+    }
+  ],
+  "note": "Probe failure is a network error, not a version mismatch"
+}

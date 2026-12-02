@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "Bad Request: Missing session ID",
+      "top": "missing-session-id"
+    }
+  ]
+}

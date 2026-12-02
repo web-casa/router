@@ -1,0 +1,19 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "format": "toml",
+  "configFile": {
+    "macos": "~/.codex/config.toml",
+    "linux": "~/.codex/config.toml",
+    "windows": "%USERPROFILE%\\.codex\\config.toml"
+  },
+  "configFileNote": "user",
+  "rootKey": "mcp_servers",
+  "transports": ["stdio", "http"],
+  "secrets": "env-vars-forward",
+  "windowsNpx": "cmd-c",
+  "cli": true,
+  "verified": { "version": "0.164.0", "date": "2026-10-29", "os": "linux", "arch": "arm64" },
+  "page": "clients/codex",
+  "sources": ["https://learn.chatgpt.com/docs/extend/mcp"]
+}

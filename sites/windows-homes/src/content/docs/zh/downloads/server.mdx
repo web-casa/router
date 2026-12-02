@@ -7,7 +7,7 @@ testedBuilds: ['26100.33650']
 edition: Standard / Datacenter
 arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['windows server 2025 下载', 'windows server 2022 iso', 'windows server 评估版', 'hyper-v server 2019']
 sources:
   - label: Microsoft 评估中心 — Windows Server 2025
@@ -23,13 +23,16 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { windowsServerDownloads } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="zh" current="server" />
 
 ## 现在应该从 Server 2025 开始
 
 Windows Server 2025（LTSC，build 26100）主流支持到 **2029-11-13**，扩展支持到 **2034-11-14**。如果现在新建实验环境且没有外部约束，从这里开始。
 
-<DownloadGrid items={windowsServerDownloads} lang="zh" />
+<DownloadGrid items={windowsServerDownloads} lang="zh" explore />
 
 ## 评估版到底给了你什么
 
@@ -48,7 +51,7 @@ Windows Server 2025（LTSC，build 26100）主流支持到 **2029-11-13**，扩�
 | 版本 | 什么时候用 | 注意 |
 |---|---|---|
 | **2025** | 新实验、新应用、想要当前角色集 | 部分第三方 agent 仍先认证 2022 |
-| **2022** | 厂商要求，或需要一个已验证的基线 | 主流支持 2026-10-13 结束 |
+| **2022** | 厂商要求，或需要一个已验证的基线 | 主流支持已于 2026-10-13 结束，扩展支持到 2031-10-14 |
 | **2019** | 复现遗留应用或旧 IIS/AD 布局 | 2024-01-09 起无主流支持 |
 | **2016** | 很老的应用，或固定在 1607 的考试环境 | 扩展支持 2027-01-12 结束 |
 
@@ -60,13 +63,13 @@ Windows Server 2025（LTSC，build 26100）主流支持到 **2029-11-13**，扩�
 
 ## 部署套件
 
-**Windows ADK + WinPE 附加组件**是做 WinPE 启动镜像、DISM 脚本和 MDT 任务序列需要的。WinPE 附加组件是单独下载，且 ADK 版本要与目标 Windows 版本匹配——用 2022 的 ADK 产出 2025 镜像，是混乱来源，不是受支持的部署方式。
+**Windows ADK + WinPE 附加组件**用来做 WinPE 启动镜像、Sysprep 和镜像定制。WinPE 附加组件要单独下载。ADK 10.1.26100.9457 支持 Windows 11 26H2、25H2、24H2 和 Server 2025、2022；Windows 11 26H1 有自己的 ADK 10.1.28000.3481。微软建议用与环境中最新 Windows 对应的 ADK，并打上最新的 ADK 服务补丁。
 
 **MDT** 仍可用于本地 LiteTouch 镜像，但微软当前指引把新项目指向 Windows Autopilot 或 Configuration Manager 任务序列。继承来的环境用它，新选型别用它。
 
 ## Server 预览版
 
-Server 预览体验页面与客户端预览页是分开的。这些是 vNext 预发布构建：虚拟化行为、驱动和角色特性在 build 之间会变，某个 build 还可能被撤下。当一次性虚拟机加快照用，绝不要作为要长期保留的实验基础。
+Server 预览体验页面与客户端预览页是分开的，要加入 Windows 预览体验计划并登录才能打开。这些是 vNext 预发布构建：虚拟化行为、驱动和角色特性在 build 之间会变，某个 build 还可能被撤下。当一次性虚拟机加快照用，绝不要作为要长期保留的实验基础。
 
 ## 下载之后
 

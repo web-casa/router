@@ -1,0 +1,43 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { indexable, verifiedAt } from '../lib/site';
+
+const route = Astro.locals.starlightRoute;
+const data = route.entry?.data ?? {};
+const pageType = typeof data.pageType === 'string' ? data.pageType : undefined;
+const clients = Array.isArray(data.clients) ? data.clients : [];
+const lang = route.locale === 'zh' ? 'zh' : 'en';
+const site = Astro.site ?? new URL('https://mcpdev.org/');
+const ogImage = new URL(`/og/default-${lang}.png`, site).href;
+const pageUrl = new URL(Astro.url.pathname, site).href;
+
+// Article pages get TechArticle data; hubs and the home page are navigation, not articles.
+const verified = route.entry ? verifiedAt(route.entry.id) : undefined;
+const jsonLd =
+  pageType && pageType !== 'hub'
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: data.title,
+        description: data.description,
+        inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+        url: pageUrl,
+        image: ogImage,
+        ...(verified ? { dateModified: verified } : {}),
+        ...(typeof data.specVersion === 'string' ? { about: `Model Context Protocol ${data.specVersion}` } : {}),
+        author: { '@type': 'Organization', name: 'MCPDev', url: site.href },
+        publisher: { '@type': 'Organization', name: 'MCPDev', url: site.href },
+        isPartOf: { '@type': 'WebSite', name: 'MCPDev', url: site.href },
+      }
+    : undefined;
+---
+
+<Default />
+{!indexable && <meta name="robots" content="noindex, nofollow" />}
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:image" content={ogImage} />
+{pageType && <meta data-pagefind-filter="type[content]" content={pageType} />}
+{clients.map((client: string) => <meta data-pagefind-filter="client[content]" content={client} />)}
+{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}

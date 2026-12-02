@@ -1,0 +1,433 @@
+---
+// Client config generator (MCP_DOCS_PLAN.md §3.6). Everything runs in the browser from
+// src/lib/config-gen.ts: no network requests, nothing stored, no field asks for a secret value.
+import { pick } from '../../lib/i18n';
+import { CLIENTS } from '../../lib/config-gen';
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const lang = locale === 'zh' ? 'zh' : 'en';
+const t = pick(locale, {
+  en: {
+    legend: 'Generate a client configuration',
+    client: 'Client',
+    os: 'Operating system',
+    transport: 'Transport',
+    stdio: 'stdio (local process)',
+    http: 'Streamable HTTP (URL)',
+    runtime: 'How the server starts',
+    name: 'Server name',
+    nameHint: 'Letters, digits, - and _ only.',
+    args: 'Extra arguments (optional)',
+    argsHint: 'Separated by spaces.',
+    env: 'Environment variables the server needs (optional)',
+    envHint: 'Names only, separated by commas. Never type the values here.',
+    token: 'Bearer token variable (optional)',
+    tokenHint: 'Name of the environment variable that holds the token.',
+  },
+  zh: {
+    legend: '生成客户端配置',
+    client: '客户端',
+    os: '操作系统',
+    transport: '传输方式',
+    stdio: 'stdio（本地进程）',
+    http: 'Streamable HTTP（URL）',
+    runtime: 'Server 的启动方式',
+    name: 'Server 名称',
+    nameHint: '只能用字母、数字、- 和 _。',
+    args: '额外参数（可选）',
+    argsHint: '用空格分隔。',
+    env: 'Server 需要的环境变量（可选）',
+    envHint: '只填变量名，用逗号分隔。不要在这里填值。',
+    token: 'Bearer 令牌变量（可选）',
+    tokenHint: '存放令牌的环境变量名。',
+  },
+});
+
+const runtimes = ['npx', 'uvx', 'node', 'python', 'java', 'binary'] as const;
+const runtimeLabel: Record<(typeof runtimes)[number], string> = {
+  npx: 'npx (npm package)',
+  uvx: 'uvx (PyPI package)',
+  node: 'node script.js',
+  python: 'python server.py',
+  java: 'java -jar server.jar',
+  binary: lang === 'zh' ? '可执行文件' : 'Executable',
+};
+---
+
+<div class="cfg not-content" data-lang={lang}>
+  <form class="cfg-form" aria-describedby="cfg-privacy">
+    <fieldset class="cfg-choice">
+      <legend>{t.client}</legend>
+      {
+        Object.values(CLIENTS).map((client, index) => (
+          <label>
+            <input type="radio" name="client" value={client.id} checked={index === 0} />
+            <span>{client.name}</span>
+          </label>
+        ))
+      }
+    </fieldset>
+
+    <fieldset class="cfg-choice">
+      <legend>{t.os}</legend>
+      <label><input type="radio" name="os" value="macos" checked /><span>macOS</span></label>
+      <label><input type="radio" name="os" value="windows" /><span>Windows</span></label>
+      <label><input type="radio" name="os" value="linux" /><span>Linux</span></label>
+    </fieldset>
+
+    <fieldset class="cfg-choice">
+      <legend>{t.transport}</legend>
+      <label><input type="radio" name="transport" value="stdio" checked /><span>{t.stdio}</span></label>
+      <label><input type="radio" name="transport" value="http" /><span>{t.http}</span></label>
+    </fieldset>
+
+    <div class="cfg-fields">
+      <label class="cfg-field" data-for="stdio">
+        <span>{t.runtime}</span>
+        <select name="runtime">
+          {runtimes.map((runtime) => <option value={runtime}>{runtimeLabel[runtime]}</option>)}
+        </select>
+      </label>
+      <label class="cfg-field">
+        <span>{t.name}</span>
+        <input name="name" value="my-server" autocomplete="off" spellcheck="false" aria-describedby="cfg-name-hint" />
+        <small id="cfg-name-hint">{t.nameHint}</small>
+      </label>
+      <label class="cfg-field cfg-wide">
+        <span data-target-label></span>
+        <input name="target" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="cfg-field" data-for="stdio">
+        <span>{t.args}</span>
+        <input name="args" autocomplete="off" spellcheck="false" aria-describedby="cfg-args-hint" />
+        <small id="cfg-args-hint">{t.argsHint}</small>
+      </label>
+      <label class="cfg-field" data-for="stdio">
+        <span>{t.env}</span>
+        <input name="env" placeholder="API_KEY, REGION" autocomplete="off" spellcheck="false" aria-describedby="cfg-env-hint" />
+        <small id="cfg-env-hint">{t.envHint}</small>
+      </label>
+      <label class="cfg-field" data-for="http" hidden>
+        <span>{t.token}</span>
+        <input name="token" placeholder="MCP_TOKEN" autocomplete="off" spellcheck="false" aria-describedby="cfg-token-hint" />
+        <small id="cfg-token-hint">{t.tokenHint}</small>
+      </label>
+    </div>
+  </form>
+
+  <div class="cfg-result" aria-live="polite"></div>
+</div>
+
+<script>
+  import { CLIENTS, ERROR_TEXT, NOTE_TEXT, generate, type Input, type Lang } from '../../lib/config-gen';
+
+  const UI = {
+    en: {
+      file: 'Put it in',
+      dialog: 'Paste it into the import dialog',
+      cli: 'Or run',
+      copy: 'Copy',
+      copied: 'Copied',
+      notes: 'Before you use it',
+      tested: (name: string, version: string, os: string, date: string) => `Generated output tested with ${name} ${version} on ${os}, ${date}.`,
+      untested: 'Generated from documentation and source code. Not tested by us.',
+      windowsUntested: 'The Windows variant has not been run on Windows yet.',
+      targets: {
+        npx: ['npm package', '@scope/mcp-server'],
+        uvx: ['PyPI package', 'mcp-server-fetch'],
+        node: ['Absolute path to the script', '/home/me/my-server/build/index.js'],
+        python: ['Absolute path to the script', '/home/me/my-server/server.py'],
+        java: ['Absolute path to the .jar', '/opt/mcp/my-server.jar'],
+        binary: ['Absolute path to the executable', '/usr/local/bin/my-server'],
+        http: ['Server URL', 'https://mcp.example.com/mcp'],
+      },
+    },
+    zh: {
+      file: '写入文件',
+      dialog: '粘贴到导入对话框',
+      cli: '或者运行',
+      copy: '复制',
+      copied: '已复制',
+      notes: '使用前请注意',
+      tested: (name: string, version: string, os: string, date: string) => `生成结果已用 ${name} ${version}（${os}）实测，${date}。`,
+      untested: '根据文档和源码生成，我们尚未实测。',
+      windowsUntested: 'Windows 版本的输出还没有在 Windows 上运行过。',
+      targets: {
+        npx: ['npm 包名', '@scope/mcp-server'],
+        uvx: ['PyPI 包名', 'mcp-server-fetch'],
+        node: ['脚本的绝对路径', '/home/me/my-server/build/index.js'],
+        python: ['脚本的绝对路径', '/home/me/my-server/server.py'],
+        java: ['.jar 的绝对路径', '/opt/mcp/my-server.jar'],
+        binary: ['可执行文件的绝对路径', '/usr/local/bin/my-server'],
+        http: ['Server URL', 'https://mcp.example.com/mcp'],
+      },
+    },
+  } as const;
+
+  const escapeHtml = (text: string) =>
+    text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  // Note texts use `backticks` for code; everything else is escaped.
+  const inline = (text: string) => escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const list = (value: string, separator: RegExp) => value.split(separator).map((s) => s.trim()).filter(Boolean);
+
+  function codeBlock(text: string, label: string, copyLabel: string) {
+    return `<div class="cfg-code"><div class="cfg-code-head"><span>${escapeHtml(label)}</span><button type="button" class="cfg-copy">${copyLabel}</button></div><pre><code>${escapeHtml(text)}</code></pre></div>`;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cfg')) {
+    const lang = (root.dataset.lang === 'zh' ? 'zh' : 'en') as Lang;
+    const ui = UI[lang];
+    const form = root.querySelector('form')!;
+    const result = root.querySelector<HTMLElement>('.cfg-result')!;
+    const targetLabel = root.querySelector<HTMLElement>('[data-target-label]')!;
+    const targetInput = form.elements.namedItem('target') as HTMLInputElement;
+
+    // Start on the visitor's own OS; it is only a default and never leaves the page.
+    const ua = navigator.userAgent;
+    const os = /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'macos' : /Linux/.test(ua) ? 'linux' : 'macos';
+    (form.querySelector(`input[name="os"][value="${os}"]`) as HTMLInputElement).checked = true;
+
+    let lastKey = '';
+    function render() {
+      const data = new FormData(form);
+      const transport = data.get('transport') as Input['transport'];
+      const runtime = data.get('runtime') as Input['runtime'];
+      for (const field of root.querySelectorAll<HTMLElement>('[data-for]')) field.hidden = field.dataset.for !== transport;
+      const key = transport === 'http' ? 'http' : runtime;
+      const [label, placeholder] = ui.targets[key];
+      targetLabel.textContent = label;
+      targetInput.placeholder = placeholder;
+      // Switching kind of target clears a value that no longer fits.
+      if (lastKey && lastKey !== key) targetInput.value = '';
+      lastKey = key;
+
+      const input: Input = {
+        client: data.get('client') as Input['client'],
+        os: data.get('os') as Input['os'],
+        transport,
+        runtime,
+        name: String(data.get('name') ?? '').trim(),
+        target: String(data.get('target') ?? '').trim() || placeholder,
+        args: list(String(data.get('args') ?? ''), /\s+/),
+        envVars: list(String(data.get('env') ?? ''), /[,\s]+/),
+        tokenVar: String(data.get('token') ?? '').trim(),
+      };
+      const output = generate(input);
+      if (!output.ok) {
+        result.innerHTML = `<ul class="cfg-errors" role="alert">${output.errors.map((id) => `<li>${inline(ERROR_TEXT[id][lang])}</li>`).join('')}</ul>`;
+        return;
+      }
+      const client = CLIENTS[input.client];
+      const status = client.verified
+        ? ui.tested(client.name, client.verified.version, client.verified.os === 'linux' ? 'Linux' : client.verified.os, client.verified.date)
+        : ui.untested;
+      const statusText = client.verified && input.os === 'windows' ? `${status} ${ui.windowsUntested}` : status;
+      const where = output.file ?? ui.dialog;
+      const parts = [
+        `<p class="cfg-status" data-tested="${client.verified ? 'yes' : 'no'}">${escapeHtml(statusText)}</p>`,
+        codeBlock(output.snippet, output.file ? `${ui.file} ${where}` : where, ui.copy),
+      ];
+      if (output.command) parts.push(codeBlock(output.command, ui.cli, ui.copy));
+      if (output.notes.length) {
+        parts.push(`<h3 class="cfg-notes-title">${ui.notes}</h3><ul class="cfg-notes">${output.notes.map((id) => `<li>${inline(NOTE_TEXT[id][lang])}</li>`).join('')}</ul>`);
+      }
+      result.innerHTML = parts.join('');
+    }
+
+    result.addEventListener('click', async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.cfg-copy');
+      if (!button) return;
+      const text = button.closest('.cfg-code')?.querySelector('code')?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = ui.copied;
+        setTimeout(() => (button.textContent = ui.copy), 1500);
+      } catch {
+        // Clipboard access can be refused; the text is still selectable.
+      }
+    });
+    form.addEventListener('input', render);
+    form.addEventListener('change', render);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    render();
+  }
+</script>
+
+<style is:global>
+  .cfg {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .cfg-form {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--md-line);
+    border-radius: var(--md-radius);
+    background: var(--md-surface);
+  }
+  .cfg-choice {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .cfg-choice legend {
+    width: 100%;
+    margin-bottom: 0.4rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .cfg-choice label {
+    position: relative;
+    cursor: pointer;
+  }
+  .cfg-choice input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+  }
+  .cfg-choice span {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--md-line);
+    border-radius: 999px;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-bg);
+  }
+  .cfg-choice input:checked + span {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-white);
+    background: var(--md-good-low);
+  }
+  .cfg-choice input:focus-visible + span {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  .cfg-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.9rem 1rem;
+  }
+  .cfg-field {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    font-size: var(--sl-text-sm);
+  }
+  .cfg-field[hidden] {
+    display: none;
+  }
+  .cfg-field > span {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .cfg-field small {
+    color: var(--sl-color-gray-3);
+  }
+  .cfg-wide {
+    grid-column: 1 / -1;
+  }
+  .cfg-field input,
+  .cfg-field select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--md-line);
+    border-radius: 0.4rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+  }
+  .cfg-field input:focus-visible,
+  .cfg-field select:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 1px;
+  }
+  .cfg-result {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .cfg-status {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .cfg-status[data-tested='no'] {
+    color: var(--md-warn);
+  }
+  .cfg-code {
+    min-width: 0;
+    border: 1px solid var(--md-line);
+    border-radius: var(--md-radius);
+    overflow: hidden;
+  }
+  .cfg-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0.4rem 0.4rem 0.8rem;
+    background: var(--md-surface);
+    border-bottom: 1px solid var(--md-line);
+    font-size: var(--sl-text-xs);
+    font-family: var(--sl-font-mono);
+    color: var(--sl-color-gray-2);
+    overflow-wrap: anywhere;
+  }
+  .cfg-copy {
+    flex: none;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--md-line);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  .cfg-copy:hover {
+    border-color: var(--sl-color-accent);
+  }
+  .cfg-code pre {
+    margin: 0;
+    padding: 0.8rem;
+    overflow-x: auto;
+    background: var(--sl-color-bg);
+    font-size: var(--sl-text-sm);
+    line-height: 1.55;
+  }
+  .cfg-notes-title {
+    margin: 0;
+    font-size: var(--sl-text-base);
+    color: var(--sl-color-white);
+  }
+  .cfg-notes,
+  .cfg-errors {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .cfg-errors {
+    color: var(--md-warn);
+  }
+  .cfg-notes code,
+  .cfg-errors code {
+    font-size: 0.92em;
+    padding: 0.05rem 0.3rem;
+    border-radius: 0.25rem;
+    background: var(--md-muted-low);
+    overflow-wrap: anywhere;
+  }
+</style>

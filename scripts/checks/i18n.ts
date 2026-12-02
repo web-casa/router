@@ -1,9 +1,20 @@
 import { readFile, readdir, access } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { getLocaleInfo } from '@fleet/docs-kit';
-import { collectMarkdown, docsDir, loadSite } from '../lib/i18n.ts';
+import { SITE_ID, collectMarkdown, distDir, docsDir, loadSite } from '../lib/i18n.ts';
 
-const dist = path.resolve('sites/router-homes/dist');
+const dist = path.resolve(distDir);
+
+// Per-site expectations: a page every locale must build, and where the root redirect lives.
+const PROFILES: Record<string, { sample: string; root: 'redirects' | 'worker' }> = {
+  'router-homes': { sample: 'network/dns', root: 'redirects' },
+  'mcpdev-org': { sample: 'learn', root: 'worker' },
+};
+const profile = PROFILES[SITE_ID];
+if (!profile) throw new Error(`no i18n check profile for ${SITE_ID}; add one to scripts/checks/i18n.ts`);
+// Until the domain serves the site, every page must stay out of search indexes.
+const INDEXABLE_STATUSES = ['verified', 'live', 'redirected-hosts'];
 const errors: string[] = [];
 const notes: string[] = [];
 
@@ -22,10 +33,11 @@ async function mustNotExist(file: string, label: string) {
 const site = await loadSite();
 const sourcePages = (await collectMarkdown(path.join(docsDir, site.defaultLocale)))
   .map((file) => file.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, ''));
-const sample = 'network/dns';
+const sample = profile.sample;
+const indexable = INDEXABLE_STATUSES.includes(site.deploy.domainStatus);
 
 await mustNotExist(path.join(dist, 'index.html'), 'root index.html');
-await mustExist(path.join(dist, '_redirects'), '_redirects');
+await mustExist(path.join(dist, profile.root === 'worker' ? '_worker.js' : '_redirects'), profile.root === 'worker' ? '_worker.js' : '_redirects');
 // Every published locale must build every source page (ADR-019: no partial locales).
 for (const locale of site.locales) {
   for (const slug of sourcePages) {
@@ -43,7 +55,31 @@ await mustNotExist(path.join(dist, 'zh/only-en/index.html'), '/zh/only-en/ fallb
 await mustExist(path.join(dist, '404.html'), '404 page');
 await mustExist(path.join(dist, 'pagefind'), 'Pagefind directory');
 
-if (await exists(path.join(dist, '_redirects'))) {
+if (profile.root === 'worker' && (await exists(path.join(dist, '_worker.js')))) {
+  // Exercise the built worker with stub requests instead of reading its source.
+  const { default: worker } = await import(pathToFileURL(path.join(dist, '_worker.js')).href);
+  const env = { ASSETS: { fetch: async () => new Response('asset', { headers: { 'content-type': 'text/html' } }) } };
+  const call = (pathname: string, headers: Record<string, string> = {}) =>
+    worker.fetch(new Request(`https://${site.domain}${pathname}`, { headers }), env) as Promise<Response>;
+  const expectRedirect = async (pathname: string, headers: Record<string, string>, status: number, location: string) => {
+    const res = await call(pathname, headers);
+    const actual = res.headers.get('location');
+    if (res.status !== status || actual !== `https://${site.domain}${location}`) {
+      errors.push(`worker ${pathname} ${JSON.stringify(headers)}: expected ${status} ${location}, got ${res.status} ${actual}`);
+    } else notes.push(`✓ worker ${pathname} → ${status} ${location}`);
+  };
+  await expectRedirect('/', { 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8' }, 302, '/zh/');
+  await expectRedirect('/', { 'accept-language': 'en-US,en;q=0.9' }, 302, '/en/');
+  await expectRedirect('/', {}, 302, '/en/');
+  await expectRedirect('/zh-hans/learn/', {}, 301, '/zh/learn/');
+  const asset = await call(`/en/${sample}/`);
+  const robots = asset.headers.get('x-robots-tag');
+  if (!indexable && robots !== 'noindex') errors.push(`worker must send X-Robots-Tag: noindex while domainStatus=${site.deploy.domainStatus}`);
+  else if (indexable && robots) errors.push(`worker sends X-Robots-Tag: ${robots} although domainStatus=${site.deploy.domainStatus}`);
+  else notes.push(`✓ worker X-Robots-Tag ${robots ?? 'absent'}`);
+}
+
+if (profile.root === 'redirects' && (await exists(path.join(dist, '_redirects')))) {
   const redirects = await readFile(path.join(dist, '_redirects'), 'utf8');
   if (!/^\/\s+\/en\/\s+301$/m.test(redirects)) errors.push('_redirects must contain: / /en/ 301');
   else notes.push('✓ root redirect rule');
@@ -63,6 +99,9 @@ for (const { locale, html } of samplePages) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (canonical !== `https://${site.domain}/${locale}/${sample}/`) errors.push(`bad ${locale} canonical: ${canonical}`);
   else notes.push(`✓ ${locale} canonical`);
+  const noindex = /<meta name="robots" content="noindex/.test(html);
+  if (!indexable && !noindex) errors.push(`${locale}: missing robots noindex while domainStatus=${site.deploy.domainStatus}`);
+  if (indexable && noindex) errors.push(`${locale}: robots noindex although domainStatus=${site.deploy.domainStatus}`);
 
   const alternates = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
   for (const other of site.locales) {

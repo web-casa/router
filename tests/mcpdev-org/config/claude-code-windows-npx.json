@@ -1,0 +1,22 @@
+{
+  "input": {
+    "client": "claude-code",
+    "os": "windows",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "everything",
+    "target": "@modelcontextprotocol/server-everything"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": ".mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"everything\": {\n      \"type\": \"stdio\",\n      \"command\": \"cmd\",\n      \"args\": [\n        \"/c\",\n        \"npx\",\n        \"-y\",\n        \"@modelcontextprotocol/server-everything\"\n      ],\n      \"env\": {}\n    }\n  }\n}",
+    "command": "claude mcp add --scope project everything -- cmd /c npx -y @modelcontextprotocol/server-everything",
+    "notes": [
+      "claude-project-approval",
+      "windows-npx-cmd",
+      "windows-shell"
+    ]
+  }
+}

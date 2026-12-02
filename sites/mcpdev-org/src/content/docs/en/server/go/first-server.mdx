@@ -1,0 +1,130 @@
+---
+title: Your first MCP server in Go
+description: Build an MCP server with the official Go SDK, serve it over stdio and stateless Streamable HTTP, and check both protocol generations.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [go, inspector]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: go/hello-server
+aliases: ['go mcp server', 'golang mcp server', 'mcp go sdk', 'go-sdk mcp', 'NewStreamableHTTPHandler', 'mcp.AddTool', 'go 语言 mcp server', 'golang mcp 开发']
+sidebar:
+  order: 1
+  label: First server (Go)
+sources:
+  - label: Go SDK — github.com/modelcontextprotocol/go-sdk
+    url: https://github.com/modelcontextprotocol/go-sdk
+    accessed: '2026-10-29'
+  - label: Go SDK API reference (pkg.go.dev)
+    url: https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import stdioSource from '@examples/go/hello-server/main.go?raw';
+import httpSource from '@examples/go/http-server/main.go?raw';
+
+The official Go SDK compiles to a single binary, which makes it a good fit for MCP servers you hand to other people: there is no runtime to install. This guide builds the `add` tool over stdio, then serves it over HTTP with progress updates.
+
+## Before you start
+
+- **Go 1.25 or later.** <Version stack="go" /> declares `go 1.25.0` in its `go.mod`. With an older Go, the `go` command downloads the 1.25 toolchain automatically, as it did on our machine with Go 1.24.4.
+- Node.js 22.19 or later, for the MCP Inspector used to test.
+
+## A stdio server
+
+<Step where="terminal" title="Create the module">
+
+```bash
+mkdir hello-server && cd hello-server
+go mod init example.com/hello-server
+go get github.com/modelcontextprotocol/go-sdk@v1.8.0
+```
+
+</Step>
+
+<Step where="editor" title="main.go">
+
+<Code code={stdioSource} lang="go" title="main.go" />
+
+</Step>
+
+- **`mcp.AddTool`** is generic: the input and output types of your handler become the tool's input and output JSON schemas. The `jsonschema` struct tag becomes the property description.
+- **Returning `nil` as the result** tells the SDK to fill in both `structuredContent` and a text copy of it from your output value.
+- **`server.Run` with `mcp.StdioTransport`** serves JSON-RPC on stdin and stdout. The `log` package writes to stderr, so it does not interfere with the protocol on stdout.
+
+<Step where="terminal" title="Build and call it" expected="structuredContent is {&quot;sum&quot;: 5}, and _meta names the server hello-go.">
+
+```bash
+go build -o hello-server .
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  ./hello-server --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+A client starts the binary directly. Use the absolute path to `hello-server` as the command, with no arguments.
+
+## Over Streamable HTTP
+
+<Step where="editor" title="main.go for the HTTP server">
+
+<Code code={httpSource} lang="go" title="main.go" />
+
+</Step>
+
+- **`mcp.NewStreamableHTTPHandler`** is an ordinary `http.Handler`, so it mounts on any mux or router. It receives a function that picks the `*mcp.Server` per request.
+- **`Stateless: true`** drops `Mcp-Session-Id`. Any instance can answer any request, and `GET /mcp` returns `405`. That matches the 2026-07-28 spec, which has no protocol sessions.
+- **`http.NewCrossOriginProtection()`** comes from the Go standard library (1.25). It rejects cross-site browser requests. The SDK's own `CrossOriginProtection` option is deprecated in favor of wrapping the handler like this.
+- **`count`** shows progress. When the request carries a `progressToken`, each `NotifyProgress` call is sent as its own event in the response stream before the result.
+
+<Step where="terminal" title="Run it and list the tools" expected="Two tools, add and count.">
+
+```bash
+go build -o http-server . && ./http-server
+# in another terminal
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8331/mcp --protocol-era auto --method tools/list
+```
+
+</Step>
+
+## Both protocol generations
+
+We connected both servers with the TypeScript client SDK in its three negotiation modes:
+
+| Client setting | stdio server | HTTP server |
+|---|---|---|
+| Default (2025 handshake) | 2025-11-25 | 2025-11-25 |
+| `auto` | 2026-07-28 | 2026-07-28 |
+| Pinned to 2026-07-28 | 2026-07-28 | 2026-07-28 |
+
+The SDK handles both generations; you write nothing extra.
+
+## What the HTTP handler checks
+
+Sending requests by hand with `curl` is a good way to learn the 2026-07-28 headers. Against the HTTP server above, we got:
+
+| Request | Response |
+|---|---|
+| 2026-07-28 request without the `MCP-Protocol-Version` header | `400`, `Mcp-Protocol-Version header is required for requests carrying "io.modelcontextprotocol/protocolVersion"` (code `-32020`) |
+| Without the `Mcp-Method` header | `400`, `missing required Mcp-Method header` (code `-32020`) |
+| `GET /mcp` | `405 Method Not Allowed` |
+| `Host: evil.example.com` on a connection to 127.0.0.1 | `403`, `Forbidden: invalid Host header "evil.example.com"` |
+| `Origin: https://evil.example.com` | `403` with `CrossOriginProtection`; `200` without it |
+
+The `Host` check is the SDK's DNS rebinding protection: requests that arrive on a localhost address must name localhost. It matters when you put a proxy on the same machine; see [Deploy behind a reverse proxy](/en/deploy/docker-reverse-proxy/#the-proxy-is-on-the-same-machine).
+
+<Aside title="List results are cacheable">
+A 2026-07-28 `tools/list` result from this server carried `"ttlMs":0` and `"cacheScope":"public"`. Our Python example returned `"cacheScope":"private"` for the same request, so the default differs between SDKs.
+</Aside>
+
+## Related
+
+- [Test a server with the MCP Inspector](/en/debug/inspector/)
+- [Deploy behind a reverse proxy](/en/deploy/docker-reverse-proxy/)
+- [Spring AI server](/en/server/java/spring-ai/)

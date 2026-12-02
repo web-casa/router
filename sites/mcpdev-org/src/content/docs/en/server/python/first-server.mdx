@@ -1,0 +1,110 @@
+---
+title: Your first MCP server in Python
+description: Build an MCP server with the Python SDK 2.x and MCPServer, manage it with uv, test it with the MCP Inspector, and connect it to a client.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [python, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: python/hello-server
+aliases: ['mcp server python', 'MCPServer', 'mcp python sdk 2', 'mcp python 教程', 'python 写 mcp server', 'mcp server uv', 'fastmcp python']
+sidebar:
+  order: 1
+  label: First server (Python)
+sources:
+  - label: MCP Python SDK v2 documentation
+    url: https://py.sdk.modelcontextprotocol.io/v2/
+    accessed: '2026-10-29'
+  - label: MCP Python SDK v2 — Migration guide
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/python/hello-server/server.py?raw';
+
+This guide builds the same one-tool server as the [TypeScript guide](/en/server/ts/first-server/), in Python: a tool `add` that returns the sum of two numbers as structured data.
+
+## Before you start
+
+- **Python 3.10 or later.** We tested on 3.13.
+- **[uv](https://docs.astral.sh/uv/)** to manage the project and its virtual environment. Plain `pip` and `venv` work too; the commands below use uv.
+- Node.js 22.19 or later, only for the MCP Inspector used in testing.
+
+## Build it
+
+<Step where="terminal" title="Create the project and add the SDK">
+
+```bash
+uv init --bare hello-server && cd hello-server
+uv add mcp==2.3.0
+```
+
+</Step>
+
+The package on PyPI is called `mcp`; this guide uses <Version stack="python" />. Version 2 renamed the main class: tutorials that import `FastMCP` from `mcp.server.fastmcp` were written for version 1. See [Upgrade from SDK 1.x](/en/server/python/upgrade-to-v2/).
+
+<Step where="editor" title="Write server.py">
+
+<Code code={serverSource} lang="python" title="server.py" />
+
+</Step>
+
+What each part does:
+
+- **`MCPServer("hello-python", version="1.0.0")`** creates the server. Set `version` yourself: without it, the server reports an empty string.
+- **`@mcp.tool()`** turns the function into a tool. The name comes from the function, the description from the docstring, and the input schema from the type hints.
+- **The return type** decides whether there is structured output. A `TypedDict` (here `Sum`), a Pydantic model or a dataclass gave the tool an output schema and a `structuredContent` result in our tests. With a plain `-> dict` we got only a text result.
+- **`mcp.run()`** uses stdio by default. Anything you print for people must go to `sys.stderr`; stdout carries the protocol.
+
+## Test it
+
+<Step where="terminal" title="Call the tool through the Inspector" expected="structuredContent is {&quot;sum&quot;: 5} and _meta names hello-python 1.0.0.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  uv run server.py --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+```json
+{"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"hello-python","version":"1.0.0"}},
+ "content":[{"type":"text","text":"{\n  \"sum\": 5.0\n}"}],"structuredContent":{"sum":5},"isError":false}}
+```
+
+Run the same command with `--protocol-era legacy` and the `_meta` field disappears: the Inspector then uses the 2025-11-25 handshake. The server handles both without any extra code. In our tests with the TypeScript client SDK, the default setting negotiated 2025-11-25, and `auto` or a pin negotiated 2026-07-28.
+
+`--method tools/list` shows the schemas the SDK generated from your type hints: `a` and `b` as numbers, and an output schema titled `Sum`.
+
+## Connect it to a client
+
+A client needs a command that works from any directory. uv's `--directory` option runs the project in place:
+
+```bash
+uv --directory /absolute/path/to/hello-server run server.py
+```
+
+In a JSON-based client configuration that becomes:
+
+```json
+{
+  "command": "uv",
+  "args": ["--directory", "/absolute/path/to/hello-server", "run", "server.py"]
+}
+```
+
+<Aside type="caution" title="The client may not find uv">
+Desktop applications do not read your shell profile, so `uv` may not be on their `PATH`. If the client reports `spawn uv ENOENT` or [Connection closed](/en/errors/stdio-connection-closed/), use the full path to `uv` (`which uv` prints it).
+</Aside>
+
+See [Codex](/en/clients/codex/) for a full client example.
+
+## Next
+
+- [Serve it over HTTP](/en/server/python/http-server/)
+- [Test a server with the MCP Inspector](/en/debug/inspector/)

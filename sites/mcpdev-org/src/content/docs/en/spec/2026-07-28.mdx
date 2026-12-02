@@ -1,0 +1,127 @@
+---
+title: MCP 2026-07-28 in plain language
+description: A guided tour of the current MCP specification, method by method, with what each part is for and a link to the original section.
+pageType: reference
+specVersion: '2026-07-28'
+aliases: ['mcp specification 2026-07-28', 'mcp spec overview', 'mcp methods list', 'mcp error codes', 'mcp 规范 中文', 'mcp 规范 解读', 'mcp 方法 列表', 'mcp 错误码']
+sidebar:
+  order: 1
+  label: 2026-07-28 overview
+sources:
+  - label: MCP specification 2026-07-28
+    url: https://modelcontextprotocol.io/specification/2026-07-28
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Base protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Cancellation
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Deprecated features
+    url: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`2026-07-28` is the current revision of the Model Context Protocol. The previous one was `2025-11-25`. This page walks through what the specification contains, in the order you meet it when building a server. It is a guide, not a replacement: when you need the exact rule, follow the link to the original section.
+
+<Aside title="Words the spec uses">
+**MUST**, **SHOULD** and **MAY** have their RFC 2119 meanings: required, recommended, optional. **Deprecated** means still in the spec but scheduled for removal; **removed** means gone.
+</Aside>
+
+## Every message
+
+All messages are JSON-RPC 2.0: requests with an `id`, responses with the same `id`, and notifications without one. Since 2026-07-28 each request also carries `_meta` with the protocol version and client capabilities, and each result carries `resultType`. → [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic)
+
+Error codes:
+
+| Code | Meaning |
+|---|---|
+| `-32700`, `-32600` to `-32603` | Standard JSON-RPC: parse error, invalid request, method not found, invalid params, internal error |
+| `-32602` | Also used for “resource not found” (was `-32002` before) |
+| `-32020` | Header mismatch: HTTP headers do not match the body |
+| `-32021` | Missing required client capability |
+| `-32022` | Unsupported protocol version |
+| `-32000` to `-32019` | Left to implementations. SDKs use them for their own errors, so the meaning depends on the SDK |
+
+The range `-32020` to `-32099` is reserved for the specification. If you define your own error codes, pick numbers outside `-32768` to `-32000`.
+
+## Methods a client calls
+
+| Method | What it does | Section |
+|---|---|---|
+| `server/discover` | Supported versions, capabilities, server info. Servers must implement it | [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) |
+| `tools/list` | List tools with their input and output schemas | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |
+| `tools/call` | Run a tool | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |
+| `resources/list` | List fixed resources | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `resources/templates/list` | List URI templates such as `notes://{id}` | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `resources/read` | Read one resource by URI | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `prompts/list` | List prompt templates and their arguments | [Prompts](https://modelcontextprotocol.io/specification/2026-07-28/server/prompts) |
+| `prompts/get` | Fill in a prompt template | [Prompts](https://modelcontextprotocol.io/specification/2026-07-28/server/prompts) |
+| `completion/complete` | Suggest values for a prompt argument or URI template variable | [Completion](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/completion) |
+| `subscriptions/listen` | Open a stream of the change notifications the client opts in to | [Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions) |
+
+There are no methods a server calls on the client any more. When a server needs input during `tools/call`, `prompts/get` or `resources/read`, it returns `resultType: "input_required"` and the client retries with the answers. → [Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr). Explained on [How 2026-07-28 works](/en/learn/stateless-and-mrtr/).
+
+## Notifications a server sends
+
+| Notification | When | Delivered on |
+|---|---|---|
+| `notifications/progress` | Progress of a long request | That request's response |
+| `notifications/message` | A log line, only if the request set a log level | That request's response |
+| `notifications/subscriptions/acknowledged` | First message of a subscription: which types it will send | The `subscriptions/listen` stream |
+| `notifications/tools/list_changed`, `…/prompts/list_changed`, `…/resources/list_changed` | A list changed | The `subscriptions/listen` stream |
+| `notifications/resources/updated` | A subscribed resource changed | The `subscriptions/listen` stream |
+| `notifications/cancelled` | The server ends a subscription stream | The `subscriptions/listen` stream |
+
+Cancelling a request depends on the transport: over Streamable HTTP the client closes the response stream; over stdio it sends `notifications/cancelled` with the request id. → [Cancellation](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+
+## Input the server can ask for
+
+These are the request types a server can embed in an `input_required` result. The client must declare the matching capability.
+
+| Request | Purpose | Status |
+|---|---|---|
+| `elicitation/create` | Ask the user for structured input (form mode) or send them to a URL (URL mode) | Active → [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation) |
+| `sampling/createMessage` | Ask the client's LLM for a completion | **Deprecated** → [Sampling](https://modelcontextprotocol.io/specification/2026-07-28/client/sampling) |
+| `roots/list` | Ask which directories the user shared | **Deprecated** → [Roots](https://modelcontextprotocol.io/specification/2026-07-28/client/roots) |
+
+## Transports
+
+- **stdio**: the client starts the server; one JSON message per line; logs on stderr. → [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+- **Streamable HTTP**: one POST per message to a single endpoint; `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers; no GET, no sessions. → [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- **HTTP+SSE** (from 2024-11-05): deprecated. → [Migration guide](/en/migrate/sse-to-streamable-http/)
+
+Details and tested examples: [Transports](/en/learn/transports/).
+
+## Server utilities
+
+- **Caching**: list results and `resources/read` carry `ttlMs` and `cacheScope`. → [Caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+- **Pagination**: list methods take a `cursor` and return `nextCursor`. → [Pagination](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+- **Logging**: deprecated. The log level is set per request in `_meta`; `logging/setLevel` was removed. → [Logging](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/logging)
+
+## Authorization
+
+HTTP servers that need authentication use OAuth 2.1, with the MCP server acting as a protected resource. In 2026-07-28, Client ID Metadata Documents are the preferred way for clients to register, and Dynamic Client Registration is deprecated. → [Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+
+## Extensions
+
+Optional features live outside the core protocol and are announced in the `extensions` field of the capabilities. Two you will meet: `io.modelcontextprotocol/tasks` for long-running work, which moved out of the core in this revision, and MCP Apps (`io.modelcontextprotocol/ui`) for interactive interfaces.
+
+## Deprecated in this revision
+
+| Feature | Use instead | Earliest removal |
+|---|---|---|
+| Roots | Tool parameters, resource URIs or server configuration | First revision on or after 2027-07-28 |
+| Sampling | Call an LLM provider API directly | First revision on or after 2027-07-28 |
+| Logging | stderr for stdio; OpenTelemetry | First revision on or after 2027-07-28 |
+| Dynamic Client Registration | Client ID Metadata Documents | First revision on or after 2027-07-28 |
+| HTTP+SSE transport | Streamable HTTP | Three months after SEP-2596 reached Final |
+
+Source: the [deprecated features registry](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+
+## Next
+
+- [Spec diff: 2025-11-25 → 2026-07-28](/en/spec/diff/)
+- [Migrate from 2025-11-25 to 2026-07-28](/en/migrate/2025-11-25-to-2026-07-28/)

@@ -1,0 +1,131 @@
+---
+title: 用 Go 写第一个 MCP Server
+description: 用官方 Go SDK 写一个 MCP Server，分别通过 stdio 和无状态 Streamable HTTP 提供服务，并确认新旧两代协议都能用。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [go, inspector]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: go/hello-server
+aliases: ['go mcp server', 'golang mcp server', 'mcp go sdk', 'go-sdk mcp', 'NewStreamableHTTPHandler', 'mcp.AddTool', 'go 语言 mcp server', 'golang mcp 开发', 'go mcp 教程']
+sidebar:
+  order: 1
+  label: 第一个 Server（Go）
+sources:
+  - label: Go SDK — github.com/modelcontextprotocol/go-sdk
+    url: https://github.com/modelcontextprotocol/go-sdk
+    accessed: '2026-10-29'
+  - label: Go SDK API reference (pkg.go.dev)
+    url: https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp
+    accessed: '2026-10-29'
+sourceHash: 'd8ec4ec4253cde40'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import stdioSource from '@examples/go/hello-server/main.go?raw';
+import httpSource from '@examples/go/http-server/main.go?raw';
+
+官方 Go SDK 编译出来是单个二进制文件，不需要对方装任何运行时，很适合做要分发给别人用的 MCP Server。本篇先用 stdio 实现 `add` 工具，再通过 HTTP 提供服务，并加上进度通知。
+
+## 开始之前
+
+- **Go 1.25 或更高。** <Version stack="go" /> 的 `go.mod` 声明了 `go 1.25.0`。Go 版本更旧时，`go` 命令会自动下载 1.25 工具链；我们机器上的 Go 1.24.4 就是这样。
+- Node.js 22.19 或更高，用来跑测试用的 MCP Inspector。
+
+## stdio Server
+
+<Step where="terminal" title="创建模块">
+
+```bash
+mkdir hello-server && cd hello-server
+go mod init example.com/hello-server
+go get github.com/modelcontextprotocol/go-sdk@v1.8.0
+```
+
+</Step>
+
+<Step where="editor" title="main.go">
+
+<Code code={stdioSource} lang="go" title="main.go" />
+
+</Step>
+
+- **`mcp.AddTool`** 是泛型函数：处理函数的输入、输出类型会变成工具的输入、输出 JSON schema，结构体标签 `jsonschema` 变成字段说明。
+- **结果返回 `nil`**，SDK 会根据输出值同时填好 `structuredContent` 和一份文本副本。
+- **`server.Run` 配合 `mcp.StdioTransport`** 在 stdin 和 stdout 上收发 JSON-RPC。`log` 包写到 stderr，不会干扰 stdout 上的协议。
+
+<Step where="terminal" title="构建并调用" expected="structuredContent 为 {&quot;sum&quot;: 5}，_meta 里的 Server 名称是 hello-go。">
+
+```bash
+go build -o hello-server .
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  ./hello-server --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+客户端直接启动这个二进制文件。命令写 `hello-server` 的绝对路径，不需要参数。
+
+## 通过 Streamable HTTP
+
+<Step where="editor" title="HTTP Server 的 main.go">
+
+<Code code={httpSource} lang="go" title="main.go" />
+
+</Step>
+
+- **`mcp.NewStreamableHTTPHandler`** 就是一个普通的 `http.Handler`，可以挂到任何 mux 或路由上。它接收一个函数，按请求选择用哪个 `*mcp.Server`。
+- **`Stateless: true`** 不再使用 `Mcp-Session-Id`。任何实例都能应答任何请求，`GET /mcp` 返回 `405`。这和 2026-07-28 规范一致：协议层不再有会话。
+- **`http.NewCrossOriginProtection()`** 来自 Go 标准库（1.25），会拒绝跨站的浏览器请求。SDK 自带的 `CrossOriginProtection` 选项已弃用，推荐像这样在外层包一层。
+- **`count`** 演示进度通知。请求带了 `progressToken` 时，每次 `NotifyProgress` 都会在结果之前，作为响应流里的一条独立事件发出去。
+
+<Step where="terminal" title="运行并列出工具" expected="两个工具：add 和 count。">
+
+```bash
+go build -o http-server . && ./http-server
+# 另开一个终端
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8331/mcp --protocol-era auto --method tools/list
+```
+
+</Step>
+
+## 新旧两代协议
+
+我们用 TypeScript 客户端 SDK 的三种协商方式连接这两个 Server：
+
+| 客户端设置 | stdio Server | HTTP Server |
+|---|---|---|
+| 默认（2025 握手） | 2025-11-25 | 2025-11-25 |
+| `auto` | 2026-07-28 | 2026-07-28 |
+| 锁定 2026-07-28 | 2026-07-28 | 2026-07-28 |
+
+两代协议都由 SDK 处理，你不用多写代码。
+
+## HTTP 处理器会检查什么
+
+用 `curl` 手动发请求，是熟悉 2026-07-28 各个请求头的好办法。对上面的 HTTP Server，我们得到：
+
+| 请求 | 响应 |
+|---|---|
+| 2026-07-28 请求，但没带 `MCP-Protocol-Version` 头 | `400`，`Mcp-Protocol-Version header is required for requests carrying "io.modelcontextprotocol/protocolVersion"`（错误码 `-32020`） |
+| 没带 `Mcp-Method` 头 | `400`，`missing required Mcp-Method header`（错误码 `-32020`） |
+| `GET /mcp` | `405 Method Not Allowed` |
+| 连到 127.0.0.1，但 `Host: evil.example.com` | `403`，`Forbidden: invalid Host header "evil.example.com"` |
+| `Origin: https://evil.example.com` | 加了 `CrossOriginProtection` 时 `403`，不加时 `200` |
+
+`Host` 检查是 SDK 的 DNS 重绑定防护：经 localhost 地址到达的请求，Host 也必须是 localhost。在同一台机器上放反向代理时会碰到它，见[用 Docker 和 nginx 部署](/zh/deploy/docker-reverse-proxy/#代理和-server-在同一台机器上)。
+
+<Aside title="列表结果可以缓存">
+这个 Server 对 2026-07-28 的 `tools/list` 返回 `"ttlMs":0` 和 `"cacheScope":"public"`。我们的 Python 示例对同样的请求返回 `"cacheScope":"private"`，可见各 SDK 的默认值不同。
+</Aside>
+
+## 相关页面
+
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)
+- [用 Docker 和 nginx 部署](/zh/deploy/docker-reverse-proxy/)
+- [Spring AI Server](/zh/server/java/spring-ai/)

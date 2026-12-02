@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Error: failed to load bootstrap configuration\n\nCaused by:\n    0: /home/me/.codex/config.toml:3:13: missing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\\`, `\"`, `x`, `u`, `U`\n    1: TOML parse error at line 3, column 13",
+      "top": "codex-config-toml-parse-error"
+    },
+    {
+      "input": "config.toml:3:14: too few unicode value digits, expected unicode hexadecimal value",
+      "top": "codex-config-toml-parse-error"
+    }
+  ]
+}

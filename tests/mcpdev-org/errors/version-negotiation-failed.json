@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)",
+      "top": "version-negotiation-failed"
+    }
+  ]
+}

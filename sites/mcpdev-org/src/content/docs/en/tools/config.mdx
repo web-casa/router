@@ -1,0 +1,50 @@
+---
+title: MCP client config generator
+description: Generate the MCP server configuration for Claude Code, Codex, Cursor or Cherry Studio, for your operating system, with secrets kept out of the file.
+pageType: reference
+specVersion: '2026-07-28'
+clients: [claude-code, codex, cursor, cherry-studio]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+aliases: ['mcp 配置生成', 'mcp 配置生成器', 'mcp config generator', 'mcp json 配置', 'mcpServers 配置', 'mcp_servers toml', 'mcp 配置 windows npx']
+sidebar:
+  order: 1
+  label: Config generator
+sources:
+  - label: Claude Code documentation — MCP
+    url: https://code.claude.com/docs/en/mcp
+    accessed: '2026-10-29'
+  - label: Codex documentation — MCP
+    url: https://learn.chatgpt.com/docs/extend/mcp
+    accessed: '2026-10-29'
+  - label: Cursor documentation — MCP
+    url: https://cursor.com/docs/context/mcp
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — JSON import schema
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/renderer/types/mcp.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+---
+
+import ConfigGenerator from '@components/tools/ConfigGenerator.astro';
+
+Choose a client, your operating system and how the server starts. The configuration and the matching command update as you type.
+
+The generator runs in your browser. It sends nothing over the network, stores nothing, and never asks for a key or token. Where a server needs a secret, the output refers to an environment variable or leaves a `<YOUR_…>` placeholder.
+
+<ConfigGenerator />
+
+## How the output is checked
+
+- **Claude Code and Codex:** we ran the generated commands with Claude Code 2.1.312 and Codex 0.164.0 on Linux. Both CLIs wrote exactly the configuration the generator shows, and the configured servers connected.
+- **Cursor and Cherry Studio:** the output follows their documentation and, for Cherry Studio, its source code. We have not run these clients yet.
+- **Windows:** the `cmd /c` wrapper for `npx`, the TOML quoting and the PowerShell quoting follow documented behaviour and community practice. We have not run them on Windows yet.
+
+Every combination above is pinned by a test, so a change in the generator that alters the output fails our build.
+
+## Per-client guides
+
+- [Claude Code](/en/clients/claude-code/)
+- [Codex](/en/clients/codex/)
+- [Cursor](/en/clients/cursor/)
+- [Cherry Studio](/en/clients/cherry-studio/)

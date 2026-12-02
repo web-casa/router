@@ -1,0 +1,27 @@
+---
+title: Build a server
+description: Write MCP servers in TypeScript, Python, Java and Go against the 2026-07-28 specification.
+pageType: hub
+sidebar:
+  order: 0
+  label: Overview
+---
+
+Each language section starts with a first server and builds from there. Every example under `examples/mcp/` is tested with the same harness: a 2025-11-25 client, a client that negotiates, and a client pinned to 2026-07-28.
+
+## Pick a language
+
+| Language | Start here | Then | 2026-07-28 support in our tests |
+|---|---|---|---|
+| TypeScript | [First stateless server](/en/server/ts/first-server/) | [Streamable HTTP](/en/server/ts/http-server/), [resources and prompts](/en/server/ts/resources-and-prompts/) | Yes, alongside 2025-11-25 |
+| Python | [First server](/en/server/python/first-server/) | [Streamable HTTP](/en/server/python/http-server/), [upgrade from FastMCP](/en/server/python/upgrade-to-v2/) | Yes, alongside 2025-11-25 |
+| Java | [Spring AI](/en/server/java/spring-ai/) | | No: 2025-11-25 only |
+| Go | [First server](/en/server/go/first-server/) | | Yes, alongside 2025-11-25 |
+
+A server that only speaks 2025-11-25 is not broken. In our tests the TypeScript client connected to the Java servers both with its default settings and in `auto` mode; only a client pinned to 2026-07-28 failed.
+
+## Before you publish a server
+
+- Test it without a client first: [MCP Inspector](/en/debug/inspector/).
+- For stdio servers, keep stdout for the protocol: [stdio checklist](/en/debug/stdio-checklist/).
+- For HTTP servers, read [Docker and nginx](/en/deploy/docker-reverse-proxy/) and [OAuth basics](/en/deploy/oauth-basics/).

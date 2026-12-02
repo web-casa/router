@@ -1,0 +1,10 @@
+[project]
+name = "mcp-example-python-http-server"
+version = "1.0.0"
+description = "An MCP server over Streamable HTTP, run directly or mounted in a Starlette app."
+license = "AGPL-3.0-only"
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0", "uvicorn==0.40.0"]
+
+[tool.uv]
+package = false

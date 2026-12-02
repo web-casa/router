@@ -1,0 +1,22 @@
+{
+  "id": "cherry-studio",
+  "name": "Cherry Studio",
+  "format": "json",
+  "configFile": {
+    "macos": null,
+    "linux": null,
+    "windows": null
+  },
+  "configFileNote": "import-dialog",
+  "rootKey": "mcpServers",
+  "transports": ["stdio", "http"],
+  "secrets": "placeholder",
+  "windowsNpx": "direct",
+  "cli": false,
+  "verified": null,
+  "page": "clients/cherry-studio",
+  "sources": [
+    "https://docs.cherryai.com.cn/advanced-basic/extensions/mcp",
+    "https://github.com/CherryHQ/cherry-studio/blob/main/src/renderer/types/mcp.ts"
+  ]
+}

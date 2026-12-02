@@ -1,0 +1,158 @@
+---
+title: Your first MCP App
+description: Build an MCP App with the ext-apps SDK, a tool linked to a ui:// resource and a small HTML View, and run it in the reference basic-host.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ext-apps, ts-server, ts-node, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: apps/dice-app
+aliases: ['mcp apps', 'mcp app tutorial', 'registerAppTool', 'registerAppResource', 'ui:// resource', 'text/html;profile=mcp-app', 'basic-host', 'mcp apps 教程', 'mcp app 是什么', 'mcp ui']
+sidebar:
+  order: 1
+  label: Your first App
+sources:
+  - label: MCP Apps specification 2026-01-26 (stable)
+    url: https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx
+    license: Apache-2.0
+    accessed: '2026-10-29'
+  - label: MCP Apps — Quickstart
+    url: https://apps.extensions.modelcontextprotocol.io/api/documents/quickstart.html
+    accessed: '2026-10-29'
+  - label: ext-apps repository — basic-host example
+    url: https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/apps/dice-app/server.ts?raw';
+import viewHtml from '@examples/apps/dice-app/mcp-app.html?raw';
+import viewSource from '@examples/apps/dice-app/src/mcp-app.ts?raw';
+import viteConfig from '@examples/apps/dice-app/vite.config.ts?raw';
+import diceShot from '../../../../assets/lab/apps-dice-basic-host.webp';
+
+A normal tool returns text and data. An **MCP App** also returns a small web page, called a **View**, that the host shows in the conversation. The user can click it, and the View can call your tools again.
+
+MCP Apps is an official extension of MCP, identified as `io.modelcontextprotocol/ui`. Its stable spec is dated 2026-01-26. This guide builds a dice roller: a tool `roll_dice` and a View that shows the result and has a **Roll again** button.
+
+## How the pieces fit
+
+1. The server registers a **tool** whose `_meta.ui.resourceUri` points at a `ui://` URI.
+2. The server registers a **resource** at that URI. Its content is one HTML document with MIME type `text/html;profile=mcp-app`.
+3. When the model calls the tool, a host that supports MCP Apps reads the resource and renders it in a sandboxed iframe.
+4. The host sends the tool result to the View. The View can call tools on the same server through the host.
+
+A host without MCP Apps support ignores the UI and shows the tool's normal text result, so always return useful `content`.
+
+<Aside title="Which MIME type?">
+Older articles mention `text/html+mcp`. The stable spec requires `text/html;profile=mcp-app`, and the SDK exports it as `RESOURCE_MIME_TYPE`. Use the constant.
+</Aside>
+
+## Set up the project
+
+<Step where="terminal" title="Install the SDKs and the bundler">
+
+```bash
+mkdir dice-app && cd dice-app
+npm init -y && npm pkg set type=module
+npm install --save-exact @modelcontextprotocol/ext-apps@2.0.4 @modelcontextprotocol/server@2.4.0 \
+  @modelcontextprotocol/node@2.1.2 zod@4.6.7
+npm install --save-exact --save-dev vite@6.4.5 vite-plugin-singlefile@2.3.4
+```
+
+</Step>
+
+The host loads the View from a single HTML string, so its scripts and styles must be inside that one file. Vite with `vite-plugin-singlefile` bundles them; this is also what the official quickstart uses. The SDK is <Version stack="ext-apps" />.
+
+## The View
+
+<Code code={viewHtml} lang="html" title="mcp-app.html" />
+
+<Code code={viewSource} lang="ts" title="src/mcp-app.ts" />
+
+- **`new App(...)`** and **`app.connect()`** open the channel to the host (JSON-RPC over `postMessage`).
+- **Set `app.ontoolresult` before `connect()`**. The host may deliver the first result right away.
+- **`app.callServerTool(...)`** asks the host to call a tool on your server. The host decides whether to allow it.
+
+<Code code={viteConfig} lang="ts" title="vite.config.ts" />
+
+<Step where="terminal" title="Build the View" expected="dist/mcp-app.html, about 240 kB with the SDK inlined.">
+
+```bash
+npx vite build
+```
+
+</Step>
+
+## The server
+
+<Code code={serverSource} lang="ts" title="server.ts" />
+
+- **`registerAppTool`** works like `registerTool` but requires `_meta.ui`. It also writes the older flat key `_meta["ui/resourceUri"]` for hosts that still read it; we saw both in `tools/list`.
+- **`registerAppResource`** registers the `ui://` resource. The read callback returns the built HTML.
+- **The CORS block** is needed for hosts that run in a browser tab, such as basic-host below: the browser calls your server from another origin. Without it, our first attempt failed with `blocked by CORS policy: Response to preflight request doesn't pass access control check`. Hosts that call your server from their own backend do not need it.
+
+<Step where="terminal" title="Start the server" expected="dice-app: listening on http://127.0.0.1:3001/mcp">
+
+```bash
+node server.ts
+```
+
+</Step>
+
+<Step where="terminal" title="Check the UI metadata with the Inspector" expected="hasApp is true and resourceMimeType is text/html;profile=mcp-app.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli http://127.0.0.1:3001/mcp \
+  --protocol-era auto --method tools/call --tool-name roll_dice --app-info
+```
+
+</Step>
+
+`--app-info` reads the tool's UI metadata without calling the tool. It printed:
+
+```json
+{"hasApp":true,"toolName":"roll_dice","resourceUri":"ui://dice/mcp-app.html","resourceMimeType":"text/html;profile=mcp-app"}
+```
+
+## Run it in basic-host
+
+The ext-apps repository includes **basic-host**, a minimal reference host for testing. By default it connects to `http://localhost:3001/mcp`, which is why the example uses port 3001.
+
+<Step where="terminal" title="Start basic-host in a second terminal" expected="Host server on http://localhost:8080, sandbox server on http://localhost:8081.">
+
+```bash
+git clone https://github.com/modelcontextprotocol/ext-apps.git
+cd ext-apps
+npm install
+cd examples/basic-host
+npm start
+```
+
+</Step>
+
+<Step where="browser" title="Call the tool" expected="The View appears between Tool Input and Tool Result.">
+
+Open `http://localhost:8080`, choose **roll_dice**, and click **Call Tool**. Then click **Roll again** inside the View.
+
+</Step>
+
+<figure>
+  <Image src={diceShot} alt="basic-host showing the dice-app View. Tool Input is { sides: 6 }; the View says Rolled a 6-sided die: 5 with a Roll again button; Tool Result shows the text Rolled 3 on a d6." />
+  <figcaption>The View after <strong>Roll again</strong>: it shows 5, while the original Tool Result below still says 3.</figcaption>
+</figure>
+
+The View runs two iframes deep: an outer sandbox page on its own origin (port 8081) and an inner iframe with the View's HTML. That is the sandbox-proxy pattern the spec requires for web hosts. Use `SERVERS='["http://localhost:3002/mcp"]'` to point basic-host at another URL. The repository's `npm start` uses Bun to serve the pages.
+
+<Aside type="caution" title="Changing basic-host's ports">
+`HOST_PORT` and `SANDBOX_PORT` change the ports basic-host listens on, but in the version we tested the host page still loads the sandbox from `http://localhost:8081/sandbox.html`. Keep the default ports, or change that URL in `src/implementation.ts` too.
+</Aside>
+
+## Next
+
+- [Run your App in Claude, ChatGPT and VS Code](/en/apps/hosts/)
+- [Serve a TypeScript server over HTTP](/en/server/ts/http-server/)

@@ -1,0 +1,24 @@
+---
+title: 错误大全
+description: MCP Server 与客户端的报错信息，每条按可能性列出原因和排查顺序。粘贴报错原文即可找到对应条目。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: '7b986261a2c2738b'
+---
+
+import ErrorLookup from '@components/errors/ErrorLookup.astro';
+import ErrorList from '@components/errors/ErrorList.astro';
+
+每一条都从客户端打印的原文出发，按出现频率从高到低列出可能原因，并给出排查顺序。页面上的每条报错要么是我们亲手复现的，要么引自官方或一手来源，条目里会注明是哪一种。
+
+## 查找报错
+
+<ErrorLookup lang="zh" />
+
+## 全部条目
+
+<ErrorList lang="zh" />
+
+如果这里没有你的报错，先看 [stdio 排查清单](/zh/debug/stdio-checklist/) 或 [日志在哪里](/zh/debug/logs/)。

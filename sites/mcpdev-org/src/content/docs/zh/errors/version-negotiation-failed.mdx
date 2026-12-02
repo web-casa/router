@@ -1,0 +1,55 @@
+---
+title: 'Version negotiation failed: the server did not offer pinned protocol version'
+description: 锁定在 MCP 2026-07-28 的客户端连接了一个只会 2025 年版本的 Server，比如 Java SDK 2.1.0。让客户端可以回退，或者升级 Server。
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-client, inspector, java]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Version negotiation failed', 'ERA_NEGOTIATION_FAILED', 'pinned protocol version', 'protocol-era modern', 'mcp 版本协商失败', 'mcp 协议版本 不匹配', 'mcp 锁定版本 失败']
+match:
+  patterns: ['did not offer pinned protocol version', 'no fallback in pin mode']
+  regex: ['Version negotiation failed: the server did not offer']
+causes:
+  - id: old-server
+    likelihood: high
+    anchor: '#server-只会-2025-年的版本'
+  - id: pinned-client
+    likelihood: medium
+    anchor: '#客户端锁定了版本不允许回退'
+sidebar:
+  order: 20
+  label: Version negotiation failed
+sourceHash: '33207d8adb990baa'
+---
+
+## 这个报错是什么意思
+
+2026-07-28 的客户端会用 `server/discover` 询问 Server 支持哪些版本。如果客户端**锁定**了一个版本，而 Server 的列表里没有它，客户端就会停下。我们连接了 Java SDK 2.1.0 的示例，它最高只支持 2025-11-25：
+
+| 客户端 | 报错 |
+|---|---|
+| TypeScript SDK v2 2.4.0，`versionNegotiation: { mode: { pin: '2026-07-28' } }` | `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)`（错误码 `ERA_NEGOTIATION_FAILED`） |
+| MCP Inspector 2.12.0，`--cli --protocol-era modern` | `{"error":{"code":"error","message":"Version negotiation failed: …"}}`，退出码 1 |
+
+同一个 Server 在默认设置和 `auto` 下都能用，两者最后都落在 2025-11-25。
+
+同样的错误码 `ERA_NEGOTIATION_FAILED` 也会以 `Version negotiation probe failed: fetch failed` 的形式出现，那是 Server 根本连不上，属于[连接问题](/zh/errors/fetch-failed/)。
+
+## Server 只会 2025 年的版本
+
+查一下 Server 用的 SDK 支持哪些版本。我们测试时，TypeScript（2.4.0）、Python（2.3.0）和 Go（v1.8.0）SDK 都支持 2026-07-28，Java SDK 2.1.0 不支持。等有支持 2026-07-28 的版本时升级 Server 的 SDK，或者让客户端保持可以回退。
+
+## 客户端锁定了版本，不允许回退
+
+在必须证明 Server 会新协议的测试里，锁定版本很有用。日常使用时，让客户端可以回退：
+
+- TypeScript SDK v2：`versionNegotiation: { mode: 'auto' }` 会先尝试 2026-07-28，再回退到 `initialize` 握手。
+- MCP Inspector：用 `--protocol-era auto` 代替 `modern`。
+
+## 相关页面
+
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)

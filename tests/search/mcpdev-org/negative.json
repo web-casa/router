@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "topK": 5,
+  "queries": [
+    {
+      "id": "neg-01",
+      "locale": "en",
+      "query": "zxqv plugh 98765",
+      "category": "negative",
+      "expectEmpty": false,
+      "forbiddenUrls": [
+        "/en/errors/stdio-connection-closed/"
+      ],
+      "rationale": "nonsense must not route to the most common error"
+    },
+    {
+      "id": "neg-02",
+      "locale": "zh",
+      "query": "mcp 显卡温度监控",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "hardware monitoring is out of scope; empty result"
+    },
+    {
+      "id": "neg-03",
+      "locale": "en",
+      "query": "openwrt dnsmasq upstream",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "router topics are another site; empty result"
+    },
+    {
+      "id": "neg-04",
+      "locale": "zh",
+      "query": "k3 梅林",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "router firmware is another site; empty result"
+    },
+    {
+      "id": "neg-05",
+      "locale": "en",
+      "query": "kubernetes helm chart ingress",
+      "category": "negative",
+      "expectEmpty": false,
+      "forbiddenUrls": [
+        "/en/deploy/oauth-basics/"
+      ],
+      "rationale": "k8s query must not route to OAuth"
+    }
+  ]
+}

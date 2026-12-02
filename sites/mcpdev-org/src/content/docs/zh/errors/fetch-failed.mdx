@@ -1,0 +1,61 @@
+---
+title: 'TypeError: fetch failed (ECONNREFUSED)'
+description: 基于 Node.js 的客户端根本连不上 Server 的 URL。Server 没在运行、监听的是别的端口或网卡，或者 URL 指向了错误的主机。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['fetch failed', 'ECONNREFUSED', 'Version negotiation probe failed', 'connection refused', 'mcp 连接被拒绝', 'mcp http 连不上', 'mcp fetch failed', 'mcp server 连接不上']
+match:
+  patterns: ['fetch failed', 'ECONNREFUSED', 'Version negotiation probe failed']
+  regex: ['connect ECONNREFUSED', 'probe failed: fetch failed']
+causes:
+  - id: not-running
+    likelihood: high
+    anchor: '#那个端口上没有运行-server'
+  - id: interface
+    likelihood: medium
+    anchor: '#server-监听的是另一个网卡'
+sidebar:
+  order: 18
+  label: fetch failed
+sourceHash: '24b28b0097366ef9'
+---
+
+## 这个报错是什么意思
+
+Node.js 自带的 `fetch` 连接不上时会抛出 `TypeError: fetch failed`，原因放在 `cause` 里。我们让客户端连接一个没有任何程序监听的端口：
+
+| 客户端 | 报错 |
+|---|---|
+| TypeScript v1、TypeScript v2（默认） | `TypeError: fetch failed`，cause 为 `ECONNREFUSED` |
+| TypeScript v2，`versionNegotiation: 'auto'` | `Version negotiation probe failed: fetch failed`（错误码 `ERA_NEGOTIATION_FAILED`） |
+
+第二条报错提到版本协商，只是因为探测请求是第一个请求。版本方面并没有出任何问题。
+
+## 那个端口上没有运行 Server
+
+启动 Server，看它打印的端口。然后：
+
+```bash
+curl -i -X POST http://127.0.0.1:8000/mcp
+```
+
+只要有 HTTP 回答，哪怕是错误，就说明连接没问题，问题在别处。curl 报 `Connection refused` 则证实那里没有程序在监听。如果 Server 启动后马上退出，读它的输出，可能是 [EADDRINUSE](/zh/errors/eaddrinuse/)。
+
+## Server 监听的是另一个网卡
+
+绑定在 `127.0.0.1` 上的 Server 只接受同一台机器的连接。以下情况要注意：
+
+- 客户端在 Docker 或 WSL 里，Server 在宿主机上，或者反过来；
+- 你用的是 `localhost`，它被解析成 IPv6 的 `::1`，而 Server 只监听 IPv4。明确改用 `127.0.0.1` 试试。
+
+对容器，发布端口，并让 Server 在容器内绑定 `0.0.0.0`，然后加上 [Host 检查](/zh/errors/invalid-host-header/) 的放行设置和认证。
+
+## 相关页面
+
+- [Error POSTing to endpoint](/zh/errors/endpoint-404/)：Server 回答了，但路径不对。
+- [用 Docker 和反向代理运行 Server](/zh/deploy/docker-reverse-proxy/)

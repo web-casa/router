@@ -1,0 +1,65 @@
+---
+title: 'listen EADDRINUSE: address already in use'
+description: An HTTP server could not bind its port because another process already listens on it, often an earlier copy of the same server.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-node, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['EADDRINUSE', 'address already in use', 'Errno 98', 'Errno 48', 'port already in use', 'mcp 端口被占用', 'mcp server 端口冲突']
+match:
+  patterns: ['EADDRINUSE', 'address already in use']
+  regex: ['\[Errno (98|48)\]']
+causes:
+  - id: old-copy
+    likelihood: high
+    anchor: '#an-earlier-copy-is-still-running'
+  - id: other-program
+    likelihood: medium
+    anchor: '#another-program-uses-the-port'
+sidebar:
+  order: 5
+  label: EADDRINUSE
+---
+
+## What it means
+
+Only one process can listen on an address and port. We started the same server twice on one port:
+
+| Server | Message from the second copy |
+|---|---|
+| Node.js (TypeScript SDK v2 with `node:http`) | `Error: listen EADDRINUSE: address already in use 127.0.0.1:8502` |
+| Python SDK 2.3.0 (`mcp.run("streamable-http")`, uvicorn) | `ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8510): [errno 98] address already in use` |
+
+On macOS the Python error number should be 48 instead of 98 (the BSD value; not tested by us).
+
+This only affects HTTP servers. A stdio server has no port.
+
+## An earlier copy is still running
+
+The usual case: a previous run did not exit, for example a terminal tab you forgot, a `--watch` restart that left the old process, or a client that starts the server itself while you also run it by hand.
+
+Find the process and stop it:
+
+```bash
+# macOS, Linux
+lsof -iTCP:8502 -sTCP:LISTEN
+kill <PID>
+```
+
+```powershell
+# Windows
+netstat -ano | findstr :8502
+taskkill /PID <PID>
+```
+
+## Another program uses the port
+
+If the process is not yours, choose another port and update every client configuration that has the URL. Read the port from an environment variable so you can change it without editing code.
+
+## Related
+
+- [Build a Streamable HTTP server in TypeScript](/en/server/ts/http-server/)
+- [Build a Streamable HTTP server in Python](/en/server/python/http-server/)

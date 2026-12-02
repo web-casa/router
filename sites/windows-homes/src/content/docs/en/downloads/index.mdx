@@ -3,11 +3,8 @@ title: "Windows downloads: the official sources, verified"
 description: "Official Windows 11, Windows 10, Windows Server, ADK, Windows Admin Center and lab tool downloads — vendor links only, checked, with hash verification and licensing rules."
 pageType: concept
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['windows download', 'windows iso download', 'windows server iso', 'microsoft download center']
 sources:
   - label: Microsoft — Download Windows 11
@@ -24,7 +21,21 @@ import { Aside } from '@astrojs/starlight/components';
 import LifecycleTable from '@components/LifecycleTable.astro';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { lifecycle, featuredDownloads, categoryCounts } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+import DownloadHero from '@components/DownloadHero.astro';
+import DownloadPicker from '@components/DownloadPicker.astro';
+import DownloadFaq from '@components/DownloadFaq.astro';
+import LifecycleTimeline from '@components/LifecycleTimeline.astro';
+import VerifyBlock from '@components/VerifyBlock.astro';
+
+<DownloadNav lang="en" current="index" />
+
+<DownloadHero lang="en" />
+
+## Find your ISO step by step
+
+Pick the system, version, architecture and language to get the official page and the matching SHA256: [open the ISO finder →](/en/downloads/get/)
 
 ## The rule this page follows
 
@@ -36,20 +47,11 @@ Why it matters:
 - Mirrors and “pre-activated” ISOs are the most common Windows malware delivery path. A patched `boot.wim` looks identical until you run it.
 - We would rather link to a page that stays correct than to a file that rots in three weeks.
 
-Links were checked on **2026-10-29** with an HTTP request. That proves the page answered, not that a specific build is still current — always read the version on the vendor page before downloading.
+Links were last checked on **2026-10-30**. That proves the page answered, not that a specific build is still current, so read the version on the vendor page before downloading. The Insider pages only show their sign-in gate to our checks.
 
 ## Which download do I actually need?
 
-| Your situation | Take this |
-|---|---|
-| Upgrade the PC you are using | Windows 11 Installation Assistant (x64 only) |
-| Clean install from USB on x64 | Media Creation Tool or the x64 multi-edition ISO |
-| Install in a VM (PVE/Hyper-V/VMware) | Windows 11 x64 ISO, or the Arm64 ISO for Arm hosts |
-| Build a Server lab | Windows Server 2025 evaluation ISO (180 days) |
-| Reproduce software that has not certified 2025 | Windows Server 2022 evaluation |
-| Manage servers from a desktop | Windows Admin Center + RSAT |
-| Deploy images at scale | Windows ADK + WinPE add-on |
-| Rebuild a Windows VM on PVE | VirtIO drivers ISO (needed to see the disk) |
+<DownloadPicker lang="en" />
 
 ## The six downloads most people need
 
@@ -88,27 +90,24 @@ Links were checked on **2026-10-29** with an HTTP request. That proves the page 
 
 Downloading an ISO is easy; running an unsupported one is the expensive mistake. These dates come from Microsoft's lifecycle pages, not from a blog.
 
+<LifecycleTimeline lang="en" />
+
 <LifecycleTable rows={lifecycle} lang="en" />
 
-Two things this table implies:
+What this means:
 
 - **Windows 10 is past end of support.** The ISO is still downloadable; free security updates are not. Use it for compatibility testing only.
-- **Windows Server 2022 mainstays end on 2026-10-13.** If you are standing up a new Server lab now, start on 2025 and keep 2022 only where a vendor requires it.
+- **Windows Server 2022 left mainstream support on 2026-10-13.** Extended support runs to 2031-10-14. If you are standing up a new Server lab now, start on 2025 and keep 2022 only where a vendor requires it.
+
+Status is worked out from these dates each time the site builds.
 
 ## Verify before you install
 
-Microsoft publishes a SHA-256 next to most ISO downloads. If the page does not show one, verify what you can:
+Microsoft lists SHA256 values by language on the Windows 11 ISO pages (39 languages for x64, 38 for Arm64). The Evaluation Center pages we checked do not always show one; for those, keep the file from the vendor page and check the signature of any installer.
 
-```powershell
-# hash the file you actually downloaded
-Get-FileHash .\Win11_26H2_x64.iso -Algorithm SHA256
+<VerifyBlock lang="en" />
 
-# compare with the hash on the vendor download page (same language, same build)
-# then check that an installer/tool is genuinely signed
-Get-AuthenticodeSignature .\WindowsAdminCenter.msi | Format-List Status, SignerCertificate
-```
-
-For Sysinternals-style tools, `sigcheck -h file.iso` prints hashes and the signing chain. A hash mismatch is not “probably fine” — delete the file and download again from the vendor page.
+For Sysinternals-style tools, `sigcheck -h` prints hashes and the signing chain.
 
 <Aside type="danger" title="Never run a “pre-activated” ISO">
 An ISO with activation removed or a loader injected has been modified by a third party. It can carry a service, a scheduled task or a patched boot image, and you will never see it in a feature list. There is no safe way to “just test” it on a machine you care about.
@@ -121,8 +120,12 @@ An ISO with activation removed or a loader injected has been modified by a third
 - **Hyper-V Server 2019 is a free hypervisor, not free Windows.** Guest operating systems still need their own licences.
 - **Windows 11 IoT Enterprise LTSC evaluation is a replacement install.** Microsoft explicitly says not to upgrade an existing Windows with it.
 
+## Common questions
+
+<DownloadFaq lang="en" />
+
 ## Re-checking this page
 
-The catalogue is a data file (`src/data/downloads.ts`) with a `checkedAt` field per item. Re-running the URL check and updating that date is the maintenance step; the pages themselves do not need editing.
+The catalogue is a data file (`src/data/downloads.ts`). `pnpm check:windows` fails on broken data or stale check dates, and `pnpm check:windows:links` requests every URL.
 
 <PageSources />

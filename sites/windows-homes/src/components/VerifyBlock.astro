@@ -1,0 +1,115 @@
+---
+interface Props {
+  lang: 'en' | 'zh';
+  file?: string;
+}
+
+const { lang, file = 'Win11_26H2_x64.iso' } = Astro.props;
+const c = {
+  en: {
+    copy: 'Copy', copied: 'Copied', title: 'Check the file in three steps',
+    steps: ['Hash the file you downloaded', 'Find the SHA256 for your language on the same vendor page', 'Compare them. If they differ, delete the file and download it again'],
+    signature: 'For installers and tools, also check the signature:',
+  },
+  zh: {
+    copy: '复制', copied: '已复制', title: '三步校验下载的文件',
+    steps: ['给下载好的文件算哈希', '回到同一厂商页面，找到对应语言的 SHA256', '逐位比对。对不上就删掉，重新下载'],
+    signature: '安装包和工具还要看签名：',
+  },
+}[lang];
+const hash = `Get-FileHash .\\${file} -Algorithm SHA256`;
+const sign = 'Get-AuthenticodeSignature .\\installer.exe | Format-List Status, SignerCertificate';
+---
+
+<section class="dlv not-content" aria-label={c.title} data-dlv>
+  <h3>{c.title}</h3>
+  <ol>{c.steps.map((step) => <li>{step}</li>)}</ol>
+  {
+    [hash, sign].map((command, i) => (
+      <>
+        {i === 1 && <p>{c.signature}</p>}
+        <div class="dlv-cmd">
+          <code>{command}</code>
+          <button type="button" data-copy={command} data-done={c.copied}>{c.copy}</button>
+        </div>
+      </>
+    ))
+  }
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dlv]').forEach((root) => {
+    root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+      const idle = button.textContent;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy!);
+          button.textContent = button.dataset.done!;
+          setTimeout(() => (button.textContent = idle), 1500);
+        } catch {
+          // Clipboard refused: the command stays selectable on the page.
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+  .dlv {
+    margin: 16px 0 24px;
+    padding: 16px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
+    color: var(--f-fg2);
+    font: 14px/21px var(--f-sans);
+  }
+  h3 {
+    margin: 0 0 8px;
+    color: var(--f-fg1);
+    font: 600 16px/22px var(--f-sans);
+  }
+  ol {
+    margin: 0 0 12px;
+    padding-inline-start: 20px;
+  }
+  li {
+    margin: 2px 0;
+  }
+  p {
+    margin: 12px 0 6px;
+  }
+  .dlv-cmd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--f-st3);
+    border-radius: var(--f-r-m);
+    background: var(--f-bg2);
+  }
+  code {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--f-fg1);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  button {
+    flex: none;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--f-st2);
+    border-radius: var(--f-r-m);
+    background: transparent;
+    color: var(--f-fg1);
+    font: 13px/18px var(--f-sans);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--f-sub-h);
+  }
+</style>

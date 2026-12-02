@@ -1,0 +1,26 @@
+---
+import { pick } from '../lib/i18n';
+
+interface Props {
+  where: 'terminal' | 'editor' | 'client' | 'browser' | 'container';
+  title?: string;
+  expected?: string;
+}
+
+const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const t = pick(locale, {
+  en: { terminal: 'Terminal', editor: 'Editor', client: 'MCP client', browser: 'Browser', container: 'Container', expected: 'Expected' },
+  zh: { terminal: '终端', editor: '编辑器', client: 'MCP 客户端', browser: '浏览器', container: '容器', expected: '预期结果' },
+});
+
+const { where, title, expected } = Astro.props;
+---
+
+<div class="step" data-where={where}>
+  <div class="step-head">
+    <span class="step-where">{t[where]}</span>
+    {title && <strong>{title}</strong>}
+  </div>
+  <div class="step-content"><slot /></div>
+  {expected && <p class="step-expected"><span>{t.expected}</span>{expected}</p>}
+</div>

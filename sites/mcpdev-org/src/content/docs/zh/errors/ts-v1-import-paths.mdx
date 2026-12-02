@@ -1,0 +1,66 @@
+---
+title: "Cannot find package '@modelcontextprotocol/sdk'"
+description: 为 SDK v1 写的 TypeScript 代码导入了 v2 包里没有的路径。由此产生的三种 Node.js 报错，以及怎么改导入或者继续用 v1。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-sdk-v1]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk', 'ERR_PACKAGE_PATH_NOT_EXPORTED', 'does not provide an export named', 'StdioServerTransport', 'server/mcp.js', 'mcp sdk v2 导入 报错', 'mcp typescript sdk 升级 报错', 'mcp sdk 找不到包']
+match:
+  patterns: ["Cannot find package '@modelcontextprotocol/sdk'", 'ERR_PACKAGE_PATH_NOT_EXPORTED', "does not provide an export named 'StdioServerTransport'", "does not provide an export named 'SSEServerTransport'"]
+  regex: ["@modelcontextprotocol/(server|client)[^\\s]*package\\.json", "module '@modelcontextprotocol/(server|client)' does not provide an export named"]
+causes:
+  - id: v1-path
+    likelihood: high
+    anchor: '#装着-v2却用-v1-的导入路径'
+  - id: v1-names
+    likelihood: medium
+    anchor: '#v2-删掉了的-v1-名字'
+sidebar:
+  order: 31
+  label: Cannot find package …/sdk
+sources:
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+sourceHash: '12ec26394271c2f8'
+---
+
+## 这个报错是什么意思
+
+TypeScript SDK v2 把 `@modelcontextprotocol/sdk` 拆成了 `@modelcontextprotocol/server`、`@modelcontextprotocol/client` 和几个适配包。v1 教程里的代码在导入阶段就会失败。我们只装了 `@modelcontextprotocol/server` 2.4.0，运行了三种典型的 v1 导入：
+
+| v1 导入 | 报错 |
+|---|---|
+| `from '@modelcontextprotocol/sdk/server/mcp.js'` | `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@modelcontextprotocol/sdk' imported from …` |
+| `from '@modelcontextprotocol/server/mcp.js'` | `Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: Package subpath './mcp.js' is not defined by "exports" in …/@modelcontextprotocol/server/package.json` |
+| `import { StdioServerTransport } from '@modelcontextprotocol/server'` | `SyntaxError: The requested module '@modelcontextprotocol/server' does not provide an export named 'StdioServerTransport'` |
+
+进程来不及回答就退出了，所以客户端显示 [Connection closed](/zh/errors/stdio-connection-closed/)。
+
+## 装着 v2，却用 v1 的导入路径
+
+v2 没有 `/server/mcp.js`、`/server/stdio.js` 这样的深层路径。从包的根导入，或者从它导出的少数几个子路径导入：
+
+```ts
+// v1
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+// v2
+import { McpServer } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+```
+
+如果暂时不打算迁移，就明确安装 v1：`npm install @modelcontextprotocol/sdk@1`。它仍在发布（撰写时为 1.32.2），它的客户端也能和 v2 Server 通信。
+
+## v2 删掉了的 v1 名字
+
+有些 v1 的类已经没有了，所以即使包对了，名字也找不到。`StdioServerTransport` 加 `server.connect()` 变成了 `serveStdio(factory)`；Node.js 的 HTTP 传输移到了 `@modelcontextprotocol/node`。按 [从 TypeScript SDK v1 升级到 v2](/zh/migrate/ts-sdk-v1-to-v2/) 来改，不要一个个地改导入名。
+
+## 相关页面
+
+- [用 TypeScript 写第一个 Server](/zh/server/ts/first-server/)：一个完整的 v2 Server。

@@ -1,0 +1,119 @@
+---
+title: Your first stateless MCP server in TypeScript
+description: Build an MCP server with the TypeScript SDK v2, test it with the MCP Inspector, and check that it answers both 2025-11-25 and 2026-07-28 clients.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/hello-server
+aliases: ['mcp server typescript', 'mcp typescript sdk v2', 'registerTool', 'serveStdio', 'mcp server 开发 nodejs']
+sidebar:
+  order: 1
+  label: First server (TypeScript)
+sources:
+  - label: TypeScript SDK v2 — Tools
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/tools
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Serving over stdio
+    url: https://ts.sdk.modelcontextprotocol.io/v2/serving/stdio
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/ts/hello-server/src/server.ts?raw';
+
+This guide builds a server with one tool, `add`, that takes two numbers and returns their sum as structured data. It is small on purpose: once it works, every other feature is a matter of adding more tools.
+
+## Before you start
+
+- **Node.js 22.19 or later.** The SDK itself needs Node 20, but the MCP Inspector used for testing needs 22.19. Node 22.18 and later also run `.ts` files directly, so there is no build step in this guide. We tested on Node 24.21.
+- A terminal. No MCP client is needed until the last step.
+
+## Build it
+
+<Step where="terminal" title="Create the project and install the SDK">
+
+```bash
+mkdir hello-server && cd hello-server
+npm init -y
+npm pkg set type=module
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+</Step>
+
+The package is <Version stack="ts-server" />. Version 2 split the old `@modelcontextprotocol/sdk` into separate client and server packages, so tutorials that install `@modelcontextprotocol/sdk` are describing version 1.
+
+<Step where="editor" title="Write src/server.ts">
+
+<Code code={serverSource} lang="ts" title="src/server.ts" />
+
+</Step>
+
+What each part does:
+
+- **`serveStdio(factory)`** runs the server over stdio. You do not create a transport or call `connect()`; the SDK calls your factory to build the server for each connection.
+- **`registerTool(name, config, handler)`** declares a tool. `inputSchema` and `outputSchema` are Zod schemas; the SDK turns them into JSON Schema for the client and validates the data in both directions.
+- **`structuredContent`** is the machine-readable result. The SDK checks it against `outputSchema` before it leaves the server. The `content` text is for clients that only show text.
+- **`console.error`** goes to stderr. Never use `console.log` in a stdio server: stdout carries the protocol, and a stray line there breaks the client's parser.
+
+## Test it
+
+<Step where="terminal" title="List the tools with the Inspector CLI" expected="A JSON list with one tool, add, and its input and output schemas.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method tools/list
+```
+
+</Step>
+
+<Step where="terminal" title="Call the tool" expected="structuredContent is {&quot;sum&quot;: 5}, and _meta names the server hello-ts.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+```json
+{"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"hello-ts","version":"1.0.0"}},
+ "content":[{"type":"text","text":"{\"sum\":5}"}],"structuredContent":{"sum":5}}}
+```
+
+</Step>
+
+The `_meta` field with `serverInfo` only appears on the 2026-07-28 protocol. Run the same command with `--protocol-era legacy` and it disappears, because the Inspector then connects with the 2025-11-25 handshake. The Inspector uses `legacy` by default when you give it a command directly, which is why this guide passes `auto`.
+
+## Both protocol generations, one server
+
+We connected the finished server with the TypeScript client SDK in three ways:
+
+| Client setting | Negotiated version |
+|---|---|
+| Default (no `versionNegotiation`) | 2025-11-25 |
+| `versionNegotiation: { mode: 'auto' }` | 2026-07-28 |
+| `versionNegotiation: { mode: { pin: '2026-07-28' } }` | 2026-07-28 |
+
+You do not write anything extra for older clients; the SDK handles both. The reverse is worth knowing if you write clients: **the TypeScript client SDK v2 still uses the 2025-11-25 handshake unless you set `versionNegotiation`.**
+
+<Aside type="caution" title="Code from version 1 tutorials">
+`import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'` is the version 1 package, which does not exist in version 2. Version 2 still has `StdioServerTransport` and `server.connect(transport)`, but in our tests a server started that way only answered with the 2025-11-25 protocol; `serveStdio()` is what gives you 2026-07-28 as well. See [upgrading from SDK v1 to v2](/en/migrate/ts-sdk-v1-to-v2/).
+</Aside>
+
+## Connect it to a client
+
+A client needs the command that starts the server, with an absolute path:
+
+```bash
+node /absolute/path/to/hello-server/src/server.ts
+```
+
+Each client stores that command in its own format. See [Codex](/en/clients/codex/). If the client reports `Connection closed`, see [the error entry](/en/errors/stdio-connection-closed/).

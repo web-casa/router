@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Invalid Host: evil.example.com",
+      "top": "invalid-host-header"
+    },
+    {
+      "input": "421 Misdirected Request Invalid Host header",
+      "top": "invalid-host-header"
+    }
+  ]
+}

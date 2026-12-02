@@ -1,0 +1,118 @@
+---
+title: Resources and prompts in TypeScript
+description: Expose data as MCP resources and resource templates, offer prompt templates with arguments, and return the right error for a missing resource, with the TypeScript SDK v2.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/notes-server
+aliases: ['registerResource', 'registerPrompt', 'ResourceTemplate', 'mcp resources typescript', 'mcp prompts', 'mcp 资源', 'mcp 提示模板', 'ResourceNotFoundError', '-32602 resource not found']
+sidebar:
+  order: 3
+  label: Resources and prompts
+sources:
+  - label: TypeScript SDK v2 — Resources
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/resources
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Prompts
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/prompts
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Resources
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import notesSource from '@examples/ts/notes-server/src/server.ts?raw';
+
+Tools are for actions the model decides to take. A server can offer two more things:
+
+- **Resources**: data the host application reads, each with a URI. A file, a database row, a note.
+- **Prompts**: message templates the user picks, usually from a menu or a slash command.
+
+This guide builds a small notes server with all three. It uses stdio like the [first server](/en/server/ts/first-server/); everything here works the same over [HTTP](/en/server/ts/http-server/).
+
+## The server
+
+<Code code={notesSource} lang="ts" title="src/server.ts" />
+
+## Resources
+
+`registerResource` takes a name, a URI or a template, metadata, and a read callback.
+
+- **A fixed URI** such as `notes://index` is one resource with one piece of content.
+- **A `ResourceTemplate`** such as `notes://{id}` covers many URIs. The read callback gets the variables (`{ id }`). The `list` callback is required in the constructor, even if you pass `undefined`; when you provide it, `resources/list` shows every concrete resource it returns.
+
+<Step where="terminal" title="List resources" expected="notes://index, notes://welcome and notes://release.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method resources/list
+```
+
+</Step>
+
+<Step where="terminal" title="Read one" expected="The note text, plus ttlMs and cacheScope.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method resources/read --uri notes://welcome
+```
+
+</Step>
+
+`--method resources/templates/list` shows the template itself, `notes://{id}`.
+
+The 2026-07-28 result also carried `"ttlMs": 0` and `"cacheScope": "private"`. These are cache hints for the client; the SDK fills in these defaults. To set your own, pass `cacheHint: { ttlMs, cacheScope }` in the resource's metadata.
+
+### A resource that does not exist
+
+Throw `ResourceNotFoundError` with the URI:
+
+```ts
+if (!note) throw new ResourceNotFoundError(uri.href);
+```
+
+The 2026-07-28 spec changed the error for a missing resource to `-32602` (Invalid Params) with the URI in `data`. We read `notes://missing` from the TypeScript client SDK on both protocol generations and got the same error each time: code `-32602`, data `{"uri":"notes://missing"}`, message `Resource not found: notes://missing`. Older servers used `-32002`; the SDK no longer sends it, but its clients still understand it.
+
+If you throw a plain `Error` instead, the client still gets an error, but it cannot tell "not found" apart from any other failure.
+
+## Prompts
+
+`registerPrompt` takes a name, a config with an optional `argsSchema`, and a callback that returns `messages`.
+
+<Step where="terminal" title="Get the prompt with an argument" expected="Two user messages: the note as an embedded resource, then the instruction.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method prompts/get --prompt-name summarize-note --prompt-args id=release
+```
+
+</Step>
+
+In `prompts/list`, the argument appears as `id` with `required: true` and the description from `.describe()`. The host shows this to the user, so write the description for a person, not for the model.
+
+A message can embed a resource (`type: 'resource'`) instead of pasting its text. The host then knows where the content came from.
+
+<Aside title="Prompt arguments are strings">
+Prompt arguments travel as strings in the protocol, so keep `argsSchema` to string fields. Parse numbers or dates yourself inside the callback.
+</Aside>
+
+## When to use which
+
+| You want… | Use |
+|---|---|
+| The model to do something or look something up on its own | A tool |
+| The host to show or attach data the user chooses | A resource |
+| The user to start a task from a menu | A prompt |
+
+Resources are controlled by the host application and prompts by the user, so each host decides whether and how it shows them. If the data must reach the model no matter which client is used, also offer a tool that returns it, like `search_notes` here.
+
+## Next
+
+- [Serve it over HTTP](/en/server/ts/http-server/)
+- [Test any server with the MCP Inspector](/en/debug/inspector/)

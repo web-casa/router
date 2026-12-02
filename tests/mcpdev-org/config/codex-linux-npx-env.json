@@ -1,0 +1,23 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "github",
+    "target": "@modelcontextprotocol/server-github",
+    "envVars": [
+      "GITHUB_TOKEN"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "~/.codex/config.toml",
+    "snippet": "[mcp_servers.github]\ncommand = \"npx\"\nargs = [\"-y\", \"@modelcontextprotocol/server-github\"]\nenv_vars = [\"GITHUB_TOKEN\"]",
+    "command": null,
+    "notes": [
+      "codex-env-vars"
+    ]
+  }
+}

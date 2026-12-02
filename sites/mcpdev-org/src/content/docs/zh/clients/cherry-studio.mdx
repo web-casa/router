@@ -1,0 +1,111 @@
+---
+title: Cherry Studio 配置 MCP Server
+description: 在 Cherry Studio 里从 JSON 导入或手动添加 MCP Server，为什么远程 URL 会变成 SSE Server，Cherry Studio 怎么找 npx 和 uvx，以及怎么绑定到 Agent。
+pageType: client
+specVersion: '2026-07-28'
+clients: [cherry-studio]
+transports: [stdio, streamable-http, http-sse]
+os: [windows, macos, linux]
+evidenceLevel: E1
+aliases: ['cherry studio mcp', 'cherry studio mcp 配置', 'cherry studio 添加 mcp', 'cherry studio mcp 连接失败', 'cherry studio streamableHttp', 'cherry studio baseUrl', 'cherry studio 找不到 uv', 'cherry studio mcp json 导入']
+sidebar:
+  order: 4
+  label: Cherry Studio
+sources:
+  - label: Cherry Studio documentation — MCP 与外部工具
+    url: https://docs.cherryai.com.cn/advanced-basic/extensions/mcp
+    accessed: '2026-10-29'
+  - label: Cherry Studio documentation — 环境依赖
+    url: https://docs.cherryai.com.cn/pre-basic/settings/env-dependencies
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — JSON import schema (src/renderer/types/mcp.ts)
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/renderer/types/mcp.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — stdio launch (src/main/ai/mcp/mcpLaunch.ts)
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/main/ai/mcp/mcpLaunch.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+sourceHash: '9e968f96aa92e761'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="我们还没有实测">
+本页依据 Cherry Studio 的官方文档，以及 2026-10-29 读到的 `main` 分支源码（提交 `bf8a49e9ec`，在 v2.1.8 发布之后）。我们的实验室里还没有运行过 Cherry Studio。
+</Aside>
+
+## 在哪里添加
+
+Cherry Studio 没有需要你手改的配置文件，Server 都在应用里管理：
+
+**【设置】→【MCP】→【MCP 服务器】→【添加】**
+
+可以手动创建，也可以从 JSON 导入。保存后启用这个 Server，等状态正常，再打开详情检查它提供的工具、资源和提示模板。
+
+然后要把它绑定到 Agent，否则 Agent 看不到它：**【工作】→ Agent 菜单 →【编辑】→【MCP】**，启用这个 Server。只绑定这个 Agent 需要的 Server，无关的工具会占用上下文。
+
+## 从 JSON 导入
+
+导入对话框接受大多数客户端通用的 `mcpServers` 格式。
+
+本地（stdio）Server：
+
+```json
+{
+  "mcpServers": {
+    "hello-ts": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/hello-server/src/server.ts"],
+      "env": { "API_KEY": "<YOUR_API_KEY>" }
+    }
+  }
+}
+```
+
+远程（Streamable HTTP）Server：
+
+```json
+{
+  "mcpServers": {
+    "my-remote": {
+      "type": "streamableHttp",
+      "url": "https://mcp.example.com/api",
+      "headers": { "Authorization": "Bearer <YOUR_TOKEN>" }
+    }
+  }
+}
+```
+
+Cherry Studio 内部把地址存成 `baseUrl`。导入时 `url` 和 `baseUrl` 都认，两个都写时用 `baseUrl`。
+
+<Aside type="caution" title="远程 Server 一定要写 type">
+不写 `type` 时，Cherry Studio 按 URL 猜：以 `/mcp` 结尾的地址当作 Streamable HTTP，**其他地址一律当作 SSE**。一个放在 `https://example.com/api` 的 Streamable HTTP Server，就会被用错误的传输方式去连。明确写上 `"type": "streamableHttp"`。type 的值只要包含 `http`，都会被当成 `streamableHttp`。
+</Aside>
+
+从文档和源码看，Cherry Studio 不会展开这些值里的环境变量，所以导入后要把 `<YOUR_…>` 占位符换成真实值。这些值存在 Cherry Studio 的设置里，截图时遮住，导出或分享配置前删掉。
+
+## Cherry Studio 怎么找 npx 和 uvx
+
+对 `npx`、`uvx` 和 `uv`，Cherry Studio 先在你登录 shell 的环境里找；找不到，就用它自带的版本：内置的 **Bun** 代替 `npx`（以 `bun x` 运行），内置的 **uv** 代替 `uvx` 和 `uv`。
+
+这带来两个结果：
+
+- 任何系统上，包括 Windows，配置里都可以直接写 `npx`，不用套 `cmd /c`。命令由 Cherry Studio 自己解析。
+- 如果报错说找不到 `uv` 或 `bun`，打开**【设置】→【环境依赖】**。那里能看到内置工具是否已安装，每个工具都有安装按钮。
+
+其他命令，比如 `node`、`python`，必须在登录 shell 的 PATH 里，或者写成绝对路径。
+
+## Server 连不上时
+
+1. 一次只启用一个 Server。几个同时失败，很难分清是哪个的问题。
+2. 打开这个 Server 的详情看日志。先把日志里的第一个错误改掉，再考虑删掉重加；真要重加，先保存一份不含密钥的配置。
+3. 在终端里运行同一条命令。如果进程退出，打印出来的就是原因，见 [stdio 排查清单](/zh/debug/stdio-checklist/)。
+4. 如果 Server 显示已连接，Agent 却找不到工具：检查 Server 是否绑定到了这个 Agent、工具是否被关闭、有没有待处理的权限请求。修改 Agent 配置后，发一条新消息。
+
+## 相关页面
+
+- [生成这份配置](/zh/tools/config/)
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)

@@ -1,12 +1,15 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro';
 import { productOf } from '../lib/i18n';
+import { downloadJsonLd } from '../lib/download-schema';
 
 const id = Astro.locals.starlightRoute.id;
 const product = productOf(id);
+const schemas = downloadJsonLd(id, new URL(Astro.url.pathname, Astro.site).href);
 ---
 
 <Default />
+{schemas.map((schema) => <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />)}
 {product && <meta data-pagefind-filter="product[content]" content={product} />}
 
 {/* Social previews: one card per locale. Starlight emits the rest of the OG tags. */}

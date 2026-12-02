@@ -1,0 +1,17 @@
+# docker compose up --build -d   →   http://127.0.0.1:8380/mcp
+services:
+  mcp:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    # No published port: only the proxy can reach it.
+
+  proxy:
+    image: nginx:1.29-alpine
+    depends_on: [mcp]
+    ports:
+      - "127.0.0.1:8380:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped

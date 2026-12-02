@@ -9,3 +9,13 @@ node_modules/
 .wrangler/
 .fleet/
 .cache/
+
+# examples/mcp build output
+.venv/
+__pycache__/
+*.pyc
+examples/mcp/java/*/target/
+examples/mcp/go/*/hello-server
+examples/mcp/apps/*/dist/
+examples/mcp/go/*/http-server
+examples/mcp/go/*/auth-server

@@ -1,0 +1,55 @@
+---
+title: 'Input validation error: Invalid arguments for tool'
+description: The arguments the model sent do not match the tool's input schema, so the SDK refused to run the tool and returned an error result. Fix the schema or its descriptions, not the model.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Input validation error', 'Invalid arguments for tool', 'validation error for', 'pydantic validation error mcp', 'mcp 参数校验失败', 'mcp 工具参数 错误', 'expected number, received string']
+match:
+  patterns: ['Input validation error', 'Invalid arguments for tool']
+  regex: ['\d+ validation errors? for \w+Arguments', 'Error executing tool \S+: \d+ validation error']
+causes:
+  - id: schema-mismatch
+    likelihood: high
+    anchor: '#the-model-sent-the-wrong-type-or-shape'
+  - id: strict-schema
+    likelihood: medium
+    anchor: '#the-schema-is-stricter-than-it-needs-to-be'
+sidebar:
+  order: 24
+  label: Input validation error
+---
+
+## What it means
+
+The SDKs check tool arguments against the tool's `inputSchema` before your handler runs. A mismatch does not crash anything: the call returns a normal result with `isError: true` and the validation message as text, so the model can read it and retry. We called `add` with `a` as a string:
+
+| Server | Text of the error result |
+|---|---|
+| TypeScript SDK v2 (Zod schema) | `Input validation error: Invalid arguments for tool add: a: Invalid input: expected number, received string` |
+| Python SDK 2.3.0 (type hints, Pydantic) | `Error executing tool add: 1 validation error for addArguments` followed by `a  Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='x', input_type=str]` |
+
+Because it is a result and not a protocol error, clients usually show it inside the conversation, and the model may retry on its own.
+
+## The model sent the wrong type or shape
+
+The message names the field and what was expected. Common causes:
+
+- Numbers or booleans sent as strings (`"2"` instead of `2`). In our tests Python (Pydantic) accepted `"2"` for a `float` and returned `5.0`, but rejected `"x"`; the TypeScript server (Zod) rejected `"2"` for `z.number()`.
+- A missing required field, or an object where the schema expects a list.
+- Field names that differ from what the description suggests.
+
+Make the schema easy to follow: clear field names, a `description` on every field, enums for fixed choices. The model only sees the schema and descriptions.
+
+## The schema is stricter than it needs to be
+
+If models keep making the same harmless mistake, accept it. In Zod, `z.coerce.number()` accepts numeric strings. Optional fields with defaults avoid failures when the model leaves them out. Keep strict checks where wrong input could cause damage.
+
+## Related
+
+- [Output validation error](/en/errors/tool-output-validation-error/): the same check on what your tool returns.
+- [Your first server in TypeScript](/en/server/ts/first-server/)

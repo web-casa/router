@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "McpError: MCP error -32601: Method not found",
+      "top": "method-not-found"
+    },
+    {
+      "input": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32601,\"message\":\"Method not found\",\"data\":\"foo/bar\"}}",
+      "top": "method-not-found"
+    }
+  ]
+}

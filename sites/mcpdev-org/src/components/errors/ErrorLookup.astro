@@ -1,0 +1,190 @@
+---
+// Paste an error message, get the matching catalog entries. Matching runs in the browser
+// against /errors-index/<lang>.json; the pasted text never leaves the page and is not stored.
+interface Props {
+  lang: 'en' | 'zh';
+}
+const { lang } = Astro.props;
+const t =
+  lang === 'zh'
+    ? {
+        label: '粘贴报错信息',
+        hint: '客户端日志、终端输出都可以，整段粘贴即可。内容只在你的浏览器里匹配，不会上传。',
+        placeholder: '例如：MCP error -32000: Connection closed',
+        empty: '没有找到匹配的条目。试试只粘贴报错的那一行，或者在下面的列表里按类别找。',
+        results: '可能的条目',
+        cause: '最常见原因：',
+        loading: '正在加载错误索引…',
+        failed: '错误索引加载失败，请刷新页面重试。',
+      }
+    : {
+        label: 'Paste an error message',
+        hint: 'A client log or terminal output is fine; paste the whole block. Matching happens in your browser and nothing is uploaded.',
+        placeholder: 'For example: MCP error -32000: Connection closed',
+        empty: 'No matching entry. Try pasting only the line with the error, or browse the list below by category.',
+        results: 'Possible matches',
+        cause: 'Most likely: ',
+        loading: 'Loading the error index…',
+        failed: 'Could not load the error index. Reload the page to try again.',
+      };
+---
+
+<error-lookup data-index={`/errors-index/${lang}.json`} data-text={JSON.stringify(t)} class="error-lookup">
+  <label for="error-lookup-input">{t.label}</label>
+  <p class="hint" id="error-lookup-hint">{t.hint}</p>
+  <textarea
+    id="error-lookup-input"
+    rows="4"
+    spellcheck="false"
+    autocomplete="off"
+    placeholder={t.placeholder}
+    aria-describedby="error-lookup-hint"></textarea>
+  <div class="results" role="status" aria-live="polite"></div>
+</error-lookup>
+
+<script>
+  import { matchErrors, type ErrorIndexEntry } from '../../lib/error-match';
+
+  class ErrorLookup extends HTMLElement {
+    private entries: ErrorIndexEntry[] | null = null;
+    private loading: Promise<void> | null = null;
+
+    connectedCallback() {
+      const input = this.querySelector('textarea')!;
+      const out = this.querySelector('.results')!;
+      const text = JSON.parse(this.dataset.text || '{}');
+      let timer: number | undefined;
+      const run = async () => {
+        if (!input.value.trim()) {
+          out.replaceChildren();
+          return;
+        }
+        if (!this.entries) {
+          out.textContent = text.loading;
+          try {
+            await (this.loading ??= fetch(this.dataset.index!)
+              .then((res) => {
+                if (!res.ok) throw new Error(String(res.status));
+                return res.json();
+              })
+              .then((data) => {
+                this.entries = data;
+              }));
+          } catch {
+            this.loading = null;
+            out.textContent = text.failed;
+            return;
+          }
+        }
+        const matches = matchErrors(input.value, this.entries!);
+        if (!matches.length) {
+          out.textContent = text.empty;
+          return;
+        }
+        const heading = document.createElement('p');
+        heading.className = 'results-title';
+        heading.textContent = text.results;
+        const list = document.createElement('ol');
+        for (const { entry } of matches) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = entry.url;
+          const code = document.createElement('code');
+          code.textContent = entry.title;
+          link.append(code);
+          item.append(link);
+          const cause = entry.causes[0];
+          if (cause) {
+            const line = document.createElement('span');
+            line.className = 'cause';
+            const causeLink = document.createElement('a');
+            causeLink.href = cause.href;
+            causeLink.textContent = cause.label;
+            line.append(text.cause, causeLink);
+            item.append(line);
+          }
+          list.append(item);
+        }
+        out.replaceChildren(heading, list);
+      };
+      input.addEventListener('input', () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(run, 150);
+      });
+    }
+  }
+  customElements.define('error-lookup', ErrorLookup);
+</script>
+
+<style>
+  .error-lookup {
+    display: block;
+    margin: 1.5rem 0 2rem;
+    padding: 1rem 1.1rem 1.1rem;
+    border: 1px solid var(--md-line);
+    border-radius: var(--md-radius);
+    background: var(--md-surface);
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .hint {
+    margin: 0.25rem 0 0.6rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 6rem;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--md-line);
+    border-radius: calc(var(--md-radius) * 0.6);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+    resize: vertical;
+  }
+  textarea:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 1px;
+  }
+  .results:not(:empty) {
+    margin-top: 0.9rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .results :global(.results-title) {
+    margin: 0 0 0.3rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .results :global(ol) {
+    margin: 0;
+    padding-left: 1.3rem;
+  }
+  .results :global(li) {
+    margin-top: 0.45rem;
+  }
+  .results :global(li > a) {
+    text-decoration: none;
+  }
+  .results :global(li > a code) {
+    background: none;
+    padding: 0;
+    color: var(--sl-color-white);
+    overflow-wrap: anywhere;
+  }
+  .results :global(li > a:hover code) {
+    color: var(--sl-color-accent);
+  }
+  .results :global(.cause) {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--sl-color-gray-3);
+  }
+</style>

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "SyntaxError: Unexpected token 'S', \"Server starting...\" is not valid JSON",
+      "top": "stdout-not-valid-json"
+    },
+    {
+      "input": "Unexpected token 'L', \"Listening on stdio\" is not valid JSON",
+      "top": "stdout-not-valid-json"
+    }
+  ]
+}

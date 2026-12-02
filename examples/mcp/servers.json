@@ -1,0 +1,175 @@
+[
+  {
+    "id": "ts",
+    "stack": "ts-server",
+    "command": "node",
+    "args": [
+      "src/server.ts"
+    ],
+    "cwd": "ts/hello-server",
+    "expect": "modern"
+  },
+  {
+    "id": "python",
+    "stack": "python",
+    "command": "uv",
+    "args": [
+      "run",
+      "--frozen",
+      "--quiet",
+      "python",
+      "server.py"
+    ],
+    "cwd": "python/hello-server",
+    "expect": "modern",
+    "build": "uv sync --frozen --quiet"
+  },
+  {
+    "id": "java",
+    "stack": "java",
+    "command": "java",
+    "args": [
+      "-jar",
+      "target/hello-server.jar"
+    ],
+    "cwd": "java/hello-server",
+    "expect": "legacy",
+    "build": "mvn -q -B package -DskipTests 2>/dev/null"
+  },
+  {
+    "id": "go",
+    "stack": "go",
+    "command": "./hello-server",
+    "args": [],
+    "cwd": "go/hello-server",
+    "expect": "modern",
+    "build": "go build -o hello-server ."
+  },
+  {
+    "id": "ts-http",
+    "stack": "ts-node",
+    "command": "env",
+    "args": [
+      "PORT=8202",
+      "node",
+      "src/server.ts"
+    ],
+    "cwd": "ts/http-server",
+    "expect": "modern",
+    "url": "http://127.0.0.1:8202/mcp"
+  },
+  {
+    "id": "ts-notes",
+    "stack": "ts-server",
+    "command": "node",
+    "args": [
+      "src/server.ts"
+    ],
+    "cwd": "ts/notes-server",
+    "expect": "modern",
+    "call": {
+      "name": "search_notes",
+      "arguments": {
+        "query": "release"
+      },
+      "expect": {
+        "ids": [
+          "release"
+        ]
+      }
+    }
+  },
+  {
+    "id": "py-http",
+    "stack": "python",
+    "command": "env",
+    "args": [
+      "PORT=8221",
+      "uv",
+      "run",
+      "--frozen",
+      "--quiet",
+      "server.py"
+    ],
+    "cwd": "python/http-server",
+    "expect": "modern",
+    "build": "uv sync --frozen --quiet",
+    "url": "http://127.0.0.1:8221/mcp"
+  },
+  {
+    "id": "py-asgi",
+    "stack": "python",
+    "command": "uv",
+    "args": [
+      "run",
+      "--frozen",
+      "--quiet",
+      "uvicorn",
+      "app:app",
+      "--port",
+      "8222"
+    ],
+    "cwd": "python/http-server",
+    "expect": "modern",
+    "url": "http://127.0.0.1:8222/mcp"
+  },
+  {
+    "id": "apps-dice",
+    "stack": "ext-apps",
+    "command": "env",
+    "args": [
+      "PORT=8231",
+      "node",
+      "server.ts"
+    ],
+    "cwd": "apps/dice-app",
+    "expect": "modern",
+    "build": "pnpm -s build",
+    "call": {
+      "name": "roll_dice",
+      "arguments": {
+        "sides": 6
+      },
+      "expect": {
+        "sides": 6
+      }
+    },
+    "url": "http://127.0.0.1:8231/mcp"
+  },
+  {
+    "id": "go-http",
+    "stack": "go",
+    "command": "./http-server",
+    "args": [],
+    "cwd": "go/http-server",
+    "expect": "modern",
+    "build": "go build -o http-server .",
+    "url": "http://127.0.0.1:8331/mcp"
+  },
+  {
+    "id": "spring-ai",
+    "stack": "spring-ai",
+    "command": "java",
+    "args": [
+      "-jar",
+      "target/spring-ai-server.jar"
+    ],
+    "cwd": "java/spring-ai-server",
+    "expect": "legacy",
+    "build": "mvn -q -B package -DskipTests 2>/dev/null",
+    "url": "http://127.0.0.1:8332/mcp"
+  },
+  {
+    "id": "spring-ai-stdio",
+    "stack": "spring-ai",
+    "command": "java",
+    "args": [
+      "-jar",
+      "target/spring-ai-server-stdio.jar",
+      "--spring.profiles.active=stdio"
+    ],
+    "cwd": "java/spring-ai-server",
+    "expect": "legacy",
+    "build": "mvn -q -B package -DskipTests -Pstdio 2>/dev/null"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "HTTP/1.1 405 Method Not Allowed\n{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Method not allowed.\"},\"id\":null}",
+      "top": "method-not-allowed-405"
+    }
+  ]
+}

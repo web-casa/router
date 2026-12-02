@@ -1,0 +1,19 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "format": "json",
+  "configFile": {
+    "macos": ".mcp.json",
+    "linux": ".mcp.json",
+    "windows": ".mcp.json"
+  },
+  "configFileNote": "project",
+  "rootKey": "mcpServers",
+  "transports": ["stdio", "http"],
+  "secrets": "env-expansion",
+  "windowsNpx": "cmd-c",
+  "cli": true,
+  "verified": { "version": "2.1.312", "date": "2026-10-29", "os": "linux", "arch": "arm64" },
+  "page": "clients/claude-code",
+  "sources": ["https://code.claude.com/docs/en/mcp"]
+}

@@ -1,0 +1,65 @@
+---
+title: 'MCP error -32001: Request timed out'
+description: 客户端一直没等到回复。要么 Server 根本没回答（有东西阻塞或打乱了协议数据流），要么工具运行超过了客户端默认的 60 秒。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['-32001', 'Request timed out', 'REQUEST_TIMEOUT', 'mcp request timed out', 'mcp 请求超时', 'mcp 工具调用超时', 'mcp 报错 -32001', 'mcp 超时 60 秒']
+match:
+  patterns: ['MCP error -32001', 'Request timed out', 'REQUEST_TIMEOUT']
+  regex: ['-32001.*timed out']
+causes:
+  - id: no-answer
+    likelihood: high
+    anchor: '#server-一直不回答'
+  - id: slow-tool
+    likelihood: medium
+    anchor: '#工具运行时间超过了超时时间'
+sidebar:
+  order: 3
+  label: -32001 Request timed out
+sourceHash: '9678edc719e9c346'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 这个报错是什么意思
+
+客户端发出请求，开始计时，到时间还没收到响应就放弃了。Server 进程可能还在运行。我们得到的报错：
+
+| 客户端 SDK | 报错 |
+|---|---|
+| TypeScript v1（`@modelcontextprotocol/sdk` 1.32.2） | `MCP error -32001: Request timed out` |
+| TypeScript v2（`@modelcontextprotocol/client` 2.4.0） | `Request timed out`（错误码 `REQUEST_TIMEOUT`） |
+
+两个 SDK 默认每个请求等 **60 秒**（SDK 源码里的 `DEFAULT_REQUEST_TIMEOUT_MSEC = 60000`）。
+
+如果报错在几毫秒内就出现，说明 Server 已经退出了，见 [Connection closed](/zh/errors/stdio-connection-closed/)。
+
+## Server 一直不回答
+
+请求送到了一个不回复的进程。在 stdio 上，常见原因：
+
+- **stdout 上有协议消息以外的内容，而且没有回复。** 我们测试时，一个 Server 往 stdout 打印 `Server starting...`，并且从不处理请求，v1 客户端等到计时结束就超时了。用 SDK 写的 Server 在这种情况下通常仍会回答（见 [is not valid JSON](/zh/errors/stdout-not-valid-json/)），所以也要查下一条。
+- **Server 在开始监听之前就卡住了**：在等数据库、等输入提示，或者等一个锁文件。
+- **客户端和 Server 用的传输方式不一样**，比如客户端按 stdio 连接，启动的却是 HTTP Server。
+
+在终端里运行配置中的那条命令，什么都不要输入。stdio Server 在收到请求之前，stdout 上不应该有任何输出。然后用 [Inspector](/zh/debug/inspector/) 测试，它能看出有没有响应回来。
+
+## 工具运行时间超过了超时时间
+
+如果列出工具正常，只有某个工具调用超时，就是这个工具太慢。我们用一个睡眠 5 秒的工具、把客户端超时设为 2 秒，复现了这种情况。
+
+- 让工具快一点，或者先返回，再让模型用第二个工具轮询结果。
+- 如果客户端是你写的，调大单个请求的超时时间。在 TypeScript SDK v2 里，它是调用时的一个选项：`client.callTool(params, { timeout: 120_000 })`。
+
+<Aside>发送进度通知不会延长超时时间，除非客户端主动要求（TypeScript SDK 里的 `resetTimeoutOnProgress`）。</Aside>
+
+## 相关页面
+
+- [stdio 排查清单](/zh/debug/stdio-checklist/)
+- [Codex：MCP client timed out at startup](/zh/errors/codex-mcp-startup-timeout/)：这是另一个计时器，管的是 Server 启动。

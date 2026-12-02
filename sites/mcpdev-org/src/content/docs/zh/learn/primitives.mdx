@@ -1,0 +1,136 @@
+---
+title: 工具、资源和提示模板
+description: MCP Server 能提供的三类东西，它们在 2026-07-28 协议里长什么样，以及用 ttlMs 和 cacheScope 缓存列表的方式。
+pageType: concept
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-node, python]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp tools resources prompts', 'mcp primitives', 'mcp resource template', 'mcp outputSchema structuredContent', 'mcp 工具 资源 提示模板', 'mcp resource 是什么', 'mcp prompt 是什么', 'ttlMs cacheScope']
+sidebar:
+  order: 2
+sources:
+  - label: MCP specification 2026-07-28 — Tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Resources
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Prompts
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/prompts
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Caching
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching
+    accessed: '2026-10-29'
+sourceHash: '9f719a0f0c60e957'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Version from '@components/Version.astro';
+
+一个 Server 能提供三类东西。区别在于**由谁决定使用**：
+
+| 类型 | 由谁控制 | 典型用途 |
+|---|---|---|
+| **工具（Tool）** | 模型 | 做一件事或算一个结果：`add`、`search_orders`、`create_issue` |
+| **资源（Resource）** | 应用 | 宿主读取后放进上下文的数据：文件、配置、数据库里的一行 |
+| **提示模板（Prompt）** | 用户 | 用户从菜单里选的模板，比如“帮我审查这段代码” |
+
+按这个问题来选。该由模型决定什么时候调用的，就是工具；该由宿主作为上下文加载的，就是资源；该由人来挑的，就是提示模板。
+
+下面的例子都来自同一个 TypeScript Server（SDK <Version stack="ts-server" />），我们用 Streamable HTTP 运行它，再用 `curl` 查询。返回内容有删节，其余未改。
+
+## 工具
+
+工具有名称、描述、`inputSchema`，还可以有 `outputSchema`。两个 schema 都是 JSON Schema；从 2026-07-28 起可以使用 JSON Schema 2020-12 的任何关键字，只要 `inputSchema` 的根是 `type: "object"`。
+
+```ts
+server.registerTool('add', {
+  description: 'Add two numbers.',
+  inputSchema: z.object({ a: z.number(), b: z.number() }),
+  outputSchema: z.object({ sum: z.number() }),
+}, async ({ a, b }) => ({
+  content: [{ type: 'text', text: String(a + b) }],
+  structuredContent: { sum: a + b },
+}));
+```
+
+一次调用返回两部分：
+
+- **`content`**：给模型、以及只能显示文本的客户端看的文本、图片等内容块。
+- **`structuredContent`**：给程序读的结构化结果。工具声明了 `outputSchema` 的话，结果必须符合它。从 2026-07-28 起，它可以是任何 JSON 值，不再限于对象。
+
+在 `tools/list` 里，TypeScript SDK 把 Zod 输出 schema 转成了带 `"additionalProperties": false` 的 JSON Schema，所以多返回一个字段就会校验失败。
+
+<Aside title="描述是写给模型看的">
+模型根据名称和描述来选工具。这里写“Add two numbers.”就够了。真实的工具要写清楚什么时候该用、每个参数是什么意思，名称也要保持稳定：规范要求 Server 以确定的顺序返回 `tools/list`，这样客户端和模型的提示缓存才能复用。
+</Aside>
+
+## 资源
+
+资源是用 URI 定位的数据。Server 用 `resources/list` 列出固定的资源，用 `resources/templates/list` 列出带参数的资源：
+
+```ts
+server.registerResource('config', 'config://app',
+  { title: 'App config', mimeType: 'application/json' },
+  async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: '{"theme":"dark"}' }] }));
+
+server.registerResource('note', new ResourceTemplate('notes://{id}', { list: undefined }),
+  { title: 'A note by id', mimeType: 'text/plain' },
+  async (uri, { id }) => ({ contents: [{ uri: uri.href, text: `note ${id}` }] }));
+```
+
+`resources/list` 只返回了 `config://app`。模板出现在 `resources/templates/list` 里，是 `"uriTemplate":"notes://{id}"`；读取 `notes://42` 返回：
+
+```json
+{"contents":[{"uri":"notes://42","text":"note 42"}],"resultType":"complete","ttlMs":0,"cacheScope":"private"}
+```
+
+URI 的 scheme 由你自己定。关键在于宿主可以直接读取资源，不需要模型决定去调用什么。
+
+## 提示模板
+
+提示模板是带参数的命名模板。`prompts/list` 列出参数以及哪些必填；`prompts/get` 填入参数，返回消息：
+
+```ts
+server.registerPrompt('review-code', {
+  title: 'Code review',
+  argsSchema: z.object({ code: z.string(), language: z.string().optional() }),
+}, ({ code, language }) => ({
+  messages: [{ role: 'user', content: { type: 'text', text: `Review this ${language ?? ''} code:\n${code}` } }],
+}));
+```
+
+```json
+"arguments":[{"name":"code","required":true},{"name":"language","required":false}]
+```
+
+客户端通常把提示模板显示成斜杠命令或菜单项。Server 不会自己去执行它们。
+
+## 列表的缓存
+
+在 2026-07-28 里，`tools/list`、`prompts/list`、`resources/list`、`resources/templates/list`、`resources/read` 和 `server/discover` 的结果必须带两个缓存提示：
+
+- **`ttlMs`**：客户端可以把结果当作新鲜数据的时长，单位毫秒。`0` 表示每次需要时都重新获取。
+- **`cacheScope`**：结果不含用户相关数据、共享网关可以缓存时用 `"public"`；只能在同一授权上下文里复用时用 `"private"`。
+
+不设置提示时，TypeScript SDK 发送 `ttlMs: 0` 和 `cacheScope: "private"`。我们给 `tools/list` 设了一个：
+
+```ts
+new McpServer({ name: 'primitives-demo', version: '1.0.0' },
+  { cacheHints: { 'tools/list': { ttlMs: 60000, cacheScope: 'public' } } });
+```
+
+之后 `tools/list` 返回 `"ttlMs":60000,"cacheScope":"public"`，其他列表保持默认值。`prompts/get` 和 `tools/call` 的结果完全不带缓存字段。Python SDK 2.3.0 里对应的选项是 `MCPServer` 的 `cache_hints`。
+
+只有所有用户看到的列表都一样时，才标成 `public`。工具随调用者不同而不同的话，保持 `private`。
+
+## 变更通知
+
+工具、提示模板或资源的集合变了，Server 可以通知订阅了的客户端。在 2026-07-28 里，这通过 [`subscriptions/listen`](/zh/learn/stateless-and-mrtr/#订阅取代-get-流) 流完成，不再用单独的 GET 连接。缓存和通知配合使用：TTL 说明列表能新鲜多久，通知则提前告诉客户端它变了。
+
+## 下一步
+
+- [传输方式：stdio 和 Streamable HTTP](/zh/learn/transports/)
+- [不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)

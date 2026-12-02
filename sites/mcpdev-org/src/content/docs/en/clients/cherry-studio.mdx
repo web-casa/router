@@ -1,0 +1,110 @@
+---
+title: Connect an MCP server to Cherry Studio
+description: Add MCP servers to Cherry Studio from JSON or by hand, why a remote URL can turn into an SSE server, how Cherry Studio finds npx and uvx, and how to bind the server to an agent.
+pageType: client
+specVersion: '2026-07-28'
+clients: [cherry-studio]
+transports: [stdio, streamable-http, http-sse]
+os: [windows, macos, linux]
+evidenceLevel: E1
+aliases: ['cherry studio mcp', 'cherry studio mcp 配置', 'cherry studio 添加 mcp', 'cherry studio mcp 连接失败', 'cherry studio streamableHttp', 'cherry studio baseUrl', 'cherry studio 找不到 uv']
+sidebar:
+  order: 4
+  label: Cherry Studio
+sources:
+  - label: Cherry Studio documentation — MCP 与外部工具
+    url: https://docs.cherryai.com.cn/advanced-basic/extensions/mcp
+    accessed: '2026-10-29'
+  - label: Cherry Studio documentation — 环境依赖
+    url: https://docs.cherryai.com.cn/pre-basic/settings/env-dependencies
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — JSON import schema (src/renderer/types/mcp.ts)
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/renderer/types/mcp.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+  - label: Cherry Studio source — stdio launch (src/main/ai/mcp/mcpLaunch.ts)
+    url: https://github.com/CherryHQ/cherry-studio/blob/main/src/main/ai/mcp/mcpLaunch.ts
+    license: AGPL-3.0
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not tested by us yet">
+This page is based on Cherry Studio's documentation and its source code on the `main` branch (commit `bf8a49e9ec`, after release v2.1.8), read on 2026-10-29. We have not run Cherry Studio in our lab yet.
+</Aside>
+
+## Where to add a server
+
+Cherry Studio has no configuration file for you to edit. Servers are managed in the app:
+
+**Settings → MCP → MCP Servers → Add**
+
+You can create a server by hand or import it from JSON. After saving, enable the server, wait for its status to turn normal, and open its details to check the tools, resources and prompts it offers.
+
+Then bind it to an agent, or the agent will not see it: **Work → agent menu → Edit → MCP**, and enable the server. Bind only the servers that agent needs; unrelated tools take up context.
+
+## Import from JSON
+
+The import dialog takes the same `mcpServers` shape as most clients.
+
+A local (stdio) server:
+
+```json
+{
+  "mcpServers": {
+    "hello-ts": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/hello-server/src/server.ts"],
+      "env": { "API_KEY": "<YOUR_API_KEY>" }
+    }
+  }
+}
+```
+
+A remote (Streamable HTTP) server:
+
+```json
+{
+  "mcpServers": {
+    "my-remote": {
+      "type": "streamableHttp",
+      "url": "https://mcp.example.com/api",
+      "headers": { "Authorization": "Bearer <YOUR_TOKEN>" }
+    }
+  }
+}
+```
+
+Cherry Studio stores the address as `baseUrl`. The import accepts either `url` or `baseUrl`, and uses `baseUrl` when both are present.
+
+<Aside type="caution" title="Always write the type for remote servers">
+When `type` is missing, Cherry Studio guesses it from the URL: an address that ends in `/mcp` becomes Streamable HTTP, and **any other address becomes SSE**. A Streamable HTTP server at `https://example.com/api` would then be contacted with the wrong transport. Write `"type": "streamableHttp"` explicitly. Any type value that contains `http` is read as `streamableHttp`.
+</Aside>
+
+Cherry Studio does not expand environment variables in these values as far as we can tell from its documentation, so replace the `<YOUR_…>` placeholders with real values after importing. The values are stored in Cherry Studio's settings. Cover them in screenshots and remove them before you export or share a configuration.
+
+## How Cherry Studio finds npx and uvx
+
+For `npx`, `uvx` and `uv`, Cherry Studio first looks them up in your login shell's environment. If they are not there, it falls back to the copies it ships with: its built-in **Bun** stands in for `npx` (as `bun x`), and its built-in **uv** for `uvx` and `uv`.
+
+That has two consequences:
+
+- You can use `npx` in the configuration on every OS, including Windows, without a `cmd /c` wrapper. Cherry Studio resolves the command itself.
+- If you see an error that `uv` or `bun` cannot be found, open **Settings → Environment dependencies**. That page shows whether the built-in tools are installed and has an install button for each.
+
+Other commands, such as `node` or `python`, must be on the PATH of your login shell, or written as absolute paths.
+
+## When a server does not connect
+
+1. Enable one server at a time. Several failing at once are hard to tell apart.
+2. Open the server's details and read its log. Fix the first error before you remove and re-add anything; if you do re-add, keep a copy of the configuration without keys.
+3. Run the same command in a terminal. If it exits, the message it prints is the cause. See the [stdio checklist](/en/debug/stdio-checklist/).
+4. If the server shows as connected but the agent cannot find its tools, check that the server is bound to that agent, that the tool is not disabled, and that no permission request is waiting. Send a new message after changing the agent.
+
+## Related
+
+- [Generate this configuration](/en/tools/config/)
+- [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/)
+- [Test a server with the MCP Inspector](/en/debug/inspector/)

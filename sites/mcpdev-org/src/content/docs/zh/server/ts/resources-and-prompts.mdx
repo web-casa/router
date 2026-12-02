@@ -1,0 +1,119 @@
+---
+title: TypeScript 里的资源和提示模板
+description: 用 TypeScript SDK v2 把数据作为 MCP 资源和资源模板提供，提供带参数的提示模板，并在资源不存在时返回正确的错误。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/notes-server
+aliases: ['registerResource', 'registerPrompt', 'ResourceTemplate', 'mcp resources typescript', 'mcp prompts', 'mcp 资源', 'mcp 提示模板', 'ResourceNotFoundError', '-32602 resource not found', 'mcp resource 怎么用']
+sidebar:
+  order: 3
+  label: 资源和提示模板
+sources:
+  - label: TypeScript SDK v2 — Resources
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/resources
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Prompts
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/prompts
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Resources
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/resources
+    accessed: '2026-10-29'
+sourceHash: '1444dab19e0fa80d'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import notesSource from '@examples/ts/notes-server/src/server.ts?raw';
+
+工具用于模型自己决定要做的操作。Server 还能提供另外两样东西：
+
+- **资源（Resources）**：宿主应用读取的数据，每条都有一个 URI。一个文件、一行数据库记录、一条笔记。
+- **提示模板（Prompts）**：用户挑选的消息模板，通常出现在菜单或斜杠命令里。
+
+本篇写一个同时提供这三样的小型笔记 Server。和[第一个 Server](/zh/server/ts/first-server/) 一样用 stdio；这里的内容换成 [HTTP](/zh/server/ts/http-server/) 也完全一样。
+
+## Server 代码
+
+<Code code={notesSource} lang="ts" title="src/server.ts" />
+
+## 资源
+
+`registerResource` 接收名称、URI 或模板、元数据，以及一个读取回调。
+
+- **固定 URI**，比如 `notes://index`，就是一个资源、一份内容。
+- **`ResourceTemplate`**，比如 `notes://{id}`，覆盖很多个 URI。读取回调会拿到变量（`{ id }`）。构造函数里必须写 `list` 回调，哪怕传 `undefined`；提供了它，`resources/list` 就会列出它返回的每一个具体资源。
+
+<Step where="terminal" title="列出资源" expected="notes://index、notes://welcome 和 notes://release。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method resources/list
+```
+
+</Step>
+
+<Step where="terminal" title="读取一个" expected="笔记内容，以及 ttlMs 和 cacheScope。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method resources/read --uri notes://welcome
+```
+
+</Step>
+
+用 `--method resources/templates/list` 可以看到模板本身 `notes://{id}`。
+
+2026-07-28 的结果里还带有 `"ttlMs": 0` 和 `"cacheScope": "private"`。这是给客户端的缓存提示，默认值由 SDK 填上。想自己设置，就在资源元数据里传 `cacheHint: { ttlMs, cacheScope }`。
+
+### 资源不存在时
+
+抛出带 URI 的 `ResourceNotFoundError`：
+
+```ts
+if (!note) throw new ResourceNotFoundError(uri.href);
+```
+
+2026-07-28 规范把资源不存在的错误改成了 `-32602`（Invalid Params），URI 放在 `data` 里。我们用 TypeScript 客户端 SDK 分别以新旧两代协议读取 `notes://missing`，两次拿到的错误相同：错误码 `-32602`，data 为 `{"uri":"notes://missing"}`，消息 `Resource not found: notes://missing`。旧版 Server 用的是 `-32002`；现在的 SDK 不再发出它，但 SDK 的客户端仍然认得它。
+
+如果抛的是普通 `Error`，客户端也会收到错误，但分不清是“不存在”还是别的故障。
+
+## 提示模板
+
+`registerPrompt` 接收名称、一个可带 `argsSchema` 的配置，以及一个返回 `messages` 的回调。
+
+<Step where="terminal" title="带参数获取提示模板" expected="两条 user 消息：先是作为嵌入资源的笔记，然后是指令。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method prompts/get --prompt-name summarize-note --prompt-args id=release
+```
+
+</Step>
+
+在 `prompts/list` 里，这个参数显示为 `id`，`required: true`，描述取自 `.describe()`。宿主会把它展示给用户看，所以描述要写给人看，而不是写给模型。
+
+消息里可以嵌入一个资源（`type: 'resource'`），而不是直接贴文本。这样宿主知道内容是从哪来的。
+
+<Aside title="提示模板的参数都是字符串">
+协议里提示模板的参数以字符串传递，所以 `argsSchema` 只用字符串字段。数字、日期之类在回调里自己解析。
+</Aside>
+
+## 什么时候用哪个
+
+| 你想要…… | 用 |
+|---|---|
+| 模型自己去做某件事或查某样东西 | 工具 |
+| 宿主展示或附上用户选中的数据 | 资源 |
+| 用户从菜单里发起一个任务 | 提示模板 |
+
+资源由宿主应用控制，提示模板由用户控制，所以每个宿主自己决定要不要、怎么展示它们。如果数据不管用哪个客户端都必须送到模型手里，就再提供一个返回这些数据的工具，比如这里的 `search_notes`。
+
+## 下一步
+
+- [通过 HTTP 提供](/zh/server/ts/http-server/)
+- [用 MCP Inspector 测试任何 Server](/zh/debug/inspector/)

@@ -1,0 +1,21 @@
+---
+title: Learn MCP
+description: The parts of the Model Context Protocol you need before writing a server, explained with the 2026-07-28 spec.
+pageType: hub
+sidebar:
+  order: 0
+  label: Overview
+---
+
+The Model Context Protocol (MCP) is how an AI application talks to the tools and data it can use. This section explains the moving parts in the order you meet them.
+
+## Read in this order
+
+1. [What MCP is, in one diagram](/en/learn/what-is-mcp/): host, client and server, and what each one does.
+2. [Tools, resources and prompts](/en/learn/primitives/): the three things a server offers, and list caching.
+3. [Transports: stdio and Streamable HTTP](/en/learn/transports/): how messages travel, the required headers and what the error codes mean.
+4. [No sessions, no handshake: how 2026-07-28 works](/en/learn/stateless-and-mrtr/): per-request `_meta`, multi round-trip requests, subscriptions, and deprecated versus removed.
+
+## What this section covers
+
+Concepts are written against the **2026-07-28** specification. Where it changed something you may have read elsewhere, such as the removed `initialize` handshake, the page says so and links to the [migration guides](/en/migrate/).

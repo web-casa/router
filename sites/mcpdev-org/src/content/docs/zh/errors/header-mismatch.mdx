@@ -1,0 +1,63 @@
+---
+title: 'Bad Request: the request headers and body disagree (-32020)'
+description: 2026-07-28 的 Streamable HTTP 请求缺少 MCP-Protocol-Version、Mcp-Method 或 Mcp-Name，或者某个请求头和 JSON 请求体对不上。常见于手写请求和代理。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['-32020', 'HeaderMismatch', 'headers and body disagree', 'Mcp-Method header', 'mcp-method header does not match', 'mcp 请求头 不匹配', 'mcp-method 头', 'mcp 请求头 缺失']
+match:
+  patterns: ['the request headers and body disagree', 'mcp-method header does not match', 'Header mismatch', 'HeaderMismatch']
+  regex: ['"code":\s*-32020', 'required (Mcp-Method|MCP-Protocol-Version|Mcp-Name) header is absent']
+causes:
+  - id: missing-headers
+    likelihood: high
+    anchor: '#缺少必需的请求头'
+  - id: mismatch
+    likelihood: medium
+    anchor: '#请求头和请求体对不上'
+sidebar:
+  order: 22
+  label: Headers and body disagree
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Server Validation
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#server-validation
+    accessed: '2026-10-29'
+sourceHash: '3aa5446b62449b6f'
+---
+
+## 这个报错是什么意思
+
+2026-07-28 把 JSON-RPC 请求体里的部分内容复制到 HTTP 请求头里，这样负载均衡和网关不用解析 JSON 就能路由。规范要求，必需的请求头缺失或与请求体不一致时，Server 拒绝请求，返回 `400 Bad Request` 和 JSON-RPC 错误码 `-32020`（`HeaderMismatch`）。我们得到：
+
+| 请求 | TypeScript SDK v2（`createMcpHandler`） | Python SDK 2.3.0 |
+|---|---|---|
+| 没有 `Mcp-Method` 请求头 | `Bad Request: the request headers and body disagree: the body names method tools/list but the required Mcp-Method header is absent` | `mcp-method header does not match the request body's method` |
+| `Mcp-Method: tools/call`，请求体是 `tools/list` | `… the body names method tools/list but the Mcp-Method header names tools/call` | （同上） |
+| 没有 `MCP-Protocol-Version` 请求头 | `… the body envelope names protocol version 2026-07-28 but the required MCP-Protocol-Version header is absent` | `Bad Request: Missing session ID`（见[那一条](/zh/errors/missing-session-id/)） |
+
+除了最后一种 Python 的情况，都是 HTTP `400` 加错误码 `-32020`。
+
+## 缺少必需的请求头
+
+每个 2026-07-28 的 POST 都需要：
+
+| 请求头 | 值 |
+|---|---|
+| `MCP-Protocol-Version` | `_meta` 里的版本，例如 `2026-07-28` |
+| `Mcp-Method` | JSON-RPC 的 `method`，例如 `tools/call` |
+| `Mcp-Name` | `tools/call` 和 `prompts/get` 填 `name`，`resources/read` 填 `uri` |
+
+基于当前 SDK 的客户端会自动加上。如果你手写请求，不管是用 curl 还是在网关插件里，三个都要加。
+
+## 请求头和请求体对不上
+
+常见原因：请求模板里改了请求体但没改请求头，代理改写了请求头，或者工具名里有非 ASCII 字符。规范规定这类名字要以 `=?base64?…?=` 的形式 Base64 编码后放进 `Mcp-Name`，Server 先解码再比较。
+
+## 相关页面
+
+- [传输方式](/zh/learn/transports/)
+- [Unsupported protocol version](/zh/errors/unsupported-protocol-version/)

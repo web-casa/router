@@ -1,0 +1,97 @@
+---
+title: spawn npx ENOENT
+description: The client could not start the server process at all. The command is not on the client's PATH, the whole command line is in the command field, the working directory does not exist, or Windows needs cmd /c.
+pageType: error
+specVersion: '2026-07-28'
+clients: [claude-desktop, claude-code, codex, cursor, cherry-studio]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['spawn npx ENOENT', 'Executable not found in $PATH', 'spawn uvx ENOENT', 'spawn node ENOENT', 'ENOENT', 'No such file or directory (os error 2)', 'mcp 报错 ENOENT', 'mcp npx 找不到', 'mcp server 启动不了 找不到命令']
+match:
+  patterns: ['ENOENT', 'No such file or directory (os error 2)']
+  regex: ['spawn \S+.*ENOENT']
+causes:
+  - id: not-on-path
+    likelihood: high
+    anchor: '#the-command-is-not-on-the-clients-path'
+  - id: command-line-in-command
+    likelihood: medium
+    anchor: '#the-whole-command-line-is-in-command'
+  - id: bad-cwd
+    likelihood: medium
+    anchor: '#the-working-directory-does-not-exist'
+  - id: windows-cmd
+    likelihood: medium
+    anchor: '#windows-npx-and-uvx-are-not-executables'
+sidebar:
+  order: 2
+  label: spawn … ENOENT
+sources:
+  - label: Node.js — Spawning .bat and .cmd files on Windows
+    url: https://nodejs.org/api/child_process.html#spawning-bat-and-cmd-files-on-windows
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## What it means
+
+`ENOENT` means “no such file or directory”. The client tried to start the program named in `command` and the operating system could not find it, so no server process ever ran. We got these messages:
+
+| Client | Message |
+|---|---|
+| TypeScript SDK v1 and v2 clients | `spawn no-such-command-xyz ENOENT` |
+| Claude Code 2.1.312 (`claude mcp list`) | `Issue: ENOENT: Executable not found in $PATH: "no-such-command-xyz"` |
+| Codex CLI 0.164.0 (startup warnings, <kbd>F2</kbd>) | ``MCP client for `ghost` failed to start: MCP startup failed: No such file or directory (os error 2)`` |
+
+The word after `spawn` is the exact command the client tried to run. Read it carefully: it usually tells you which cause below applies.
+
+## The command is not on the client's PATH
+
+The most common case. `npx`, `uvx`, `uv`, `node` or `python` work in your terminal, but the client was not started from that terminal:
+
+- Desktop apps on macOS and Linux do not read `.zshrc`, `.bashrc` or nvm's setup, so a Node.js installed with nvm, or `uv` in `~/.local/bin`, is invisible to them.
+- After installing a tool, a client that was already running still has the old PATH. Restart it.
+
+Fix: put the full path in `command`. Find it in a terminal with `which npx` (macOS, Linux) or `where npx` (Windows).
+
+```json
+{ "command": "/Users/me/.nvm/versions/node/v24.21.0/bin/npx", "args": ["-y", "some-mcp-server"] }
+```
+
+## The whole command line is in command
+
+`command` is the program only. Arguments go in `args`. With `"command": "npx -y some-mcp-server"`, the client looks for a program literally named `npx -y some-mcp-server`:
+
+```text
+spawn npx -y some-mcp-server ENOENT
+```
+
+Split it: `"command": "npx", "args": ["-y", "some-mcp-server"]`. (Codex's `codex mcp add name -- npx -y some-mcp-server` does this split for you.)
+
+## The working directory does not exist
+
+If the client supports a working directory option (`cwd`) and it points to a folder that does not exist, Node.js reports it as the command being missing. With `cwd: '/nonexistent-dir'` the TypeScript client said:
+
+```text
+spawn node ENOENT
+```
+
+even though `node` was installed. Check the directory before you check the command.
+
+## Windows: npx and uvx are not executables
+
+On Windows, `npx` is a batch script (`npx.cmd`). The Node.js documentation says `.bat` and `.cmd` files “are not executable on their own without a terminal” and are started by spawning `cmd.exe` with the file as an argument. Clients that start servers without a shell then fail with `spawn npx ENOENT`. The usual fix:
+
+```json
+{ "command": "cmd", "args": ["/c", "npx", "-y", "some-mcp-server"] }
+```
+
+<Aside>We have not tested this on Windows yet; it follows the Node.js documentation linked below.</Aside>
+
+## Related
+
+- [MCP error -32000: Connection closed](/en/errors/stdio-connection-closed/): the program started but then exited.
+- [stdio troubleshooting checklist](/en/debug/stdio-checklist/)

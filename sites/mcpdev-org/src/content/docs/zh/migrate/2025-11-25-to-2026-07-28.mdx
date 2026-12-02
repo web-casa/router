@@ -1,0 +1,102 @@
+---
+title: 从 2025-11-25 迁移到 2026-07-28
+description: Server 和客户端迁移到无状态的 2026-07-28 版本时的检查清单，SDK 替你做了哪些事，以及我们在 TypeScript、Python 和 Java SDK 上踩到的坑。
+pageType: migration
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, ts-client, python, java, go]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp 2026-07-28 migration', 'upgrade mcp protocol version', 'mcp stateless migration', 'versionNegotiation auto', 'mcp 协议升级', 'mcp 2026-07-28 迁移', 'mcp 新版本 兼容']
+sidebar:
+  order: 1
+sources:
+  - label: MCP specification 2026-07-28 — Changelog
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Versioning and backward compatibility
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+sourceHash: '70a70ecf91b69951'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Version from '@components/Version.astro';
+
+大部分工作 SDK 会替你做。但只升级依赖包并不总是够用：在我们的测试里，常见的写法升级后仍然在说 2025-11-25。本页列出要检查的地方。
+
+还没读过的话，先看[不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)，这里用到的概念都在那一页。
+
+## 谁能和谁通信
+
+规范把只会说 2025 各版本的客户端或 Server 叫做 *legacy*（旧版），只会说 2026-07-28 的叫 *modern*（新版），两者都会的叫 *dual-era*（双代兼容）：
+
+| 客户端 | Server | 结果 |
+|---|---|---|
+| 双代兼容 | 新版或双代兼容 | 用 2026-07-28 通信 |
+| 双代兼容 | 旧版 | 能用：客户端退回 `initialize` |
+| 旧版 | 双代兼容 | 用旧协议通信 |
+| 旧版 | 只支持新版 | **失败**。旧客户端没有办法往前走 |
+| 只支持新版 | 旧版 | **失败** |
+
+所以稳妥的顺序是先把 Server 做成双代兼容，再迁移客户端。我们测过的 TypeScript、Python 和 Go SDK，只要入口用对，同一份 Server 代码就能同时服务两代协议。Java SDK 2.1.0 只支持 2025-11-25。
+
+## 我们测到的结果
+
+每个示例 Server 都用 TypeScript 客户端 SDK 2.4.0 以三种方式调用：
+
+| Server | 默认客户端 | `versionNegotiation: auto` | 固定为 2026-07-28 |
+|---|---|---|---|
+| TypeScript <Version stack="ts-server" show="version" />，`serveStdio()` | 2025-11-25 | 2026-07-28 | 2026-07-28 |
+| TypeScript 2.4.0，`server.connect(new StdioServerTransport())` | 2025-11-25 | 2025-11-25 | — |
+| Python <Version stack="python" show="version" /> | 2025-11-25 | 2026-07-28 | 2026-07-28 |
+| Go <Version stack="go" show="version" /> | 2025-11-25 | 2026-07-28 | 2026-07-28 |
+| Java <Version stack="java" show="version" /> | 2025-11-25 | 2025-11-25 | 失败：`Version negotiation failed` |
+
+有两点值得注意。**默认配置**的 TypeScript 客户端始终用 2025-11-25。TypeScript Server 只有用 `serveStdio()` 启动时才会说 2026-07-28。
+
+## Server 检查清单
+
+- [ ] **把 SDK 升级**到实现了 2026-07-28 的版本。在我们测过的官方 SDK 里，Java SDK 2.1.0 还没有实现，先留在 2025-11-25。
+- [ ] **TypeScript：换入口。** v2 Server 如果还在调用 `server.connect(new StdioServerTransport())`，或者把请求交给某个 `…StreamableHTTPServerTransport`，就只服务 2025 的客户端。stdio 用 `serveStdio(() => createServer())`，HTTP 用 `createMcpHandler(() => createServer())`。官方升级指南也是这么写的。
+- [ ] **去掉按连接保存的状态。** 原来放在会话里的东西（已登录的用户、打开的购物车）要变成作为工具参数传递的句柄，或者从鉴权令牌里取。
+- [ ] **把 Server 发给客户端的请求改成多轮往返请求。** TypeScript 里返回 `inputRequired(...)`。Python 里把 `await ctx.elicit(...)` 换成 `Resolve(...)` 参数：在我们的测试中，`ctx.elicit()` 在 2026-07-28 上会失败。
+- [ ] **给很少变化的列表设置缓存提示**（TypeScript 里是 `cacheHints`，Python 里是 `cache_hints`）。不设的话，SDK 发送 `ttlMs: 0`。
+- [ ] **不再依赖已删除的方法。** `ping` 和 `logging/setLevel` 返回 `-32601`。日志级别现在随每个请求放在 `_meta` 的 `io.modelcontextprotocol/logLevel` 里；没有这个键时，Server 不能为这个请求发送日志通知。
+- [ ] **资源不存在现在返回 `-32602`**（Invalid params），不再是 `-32002`。更新匹配旧错误码的客户端或测试。
+- [ ] **HTTP Server**：接受 `MCP-Protocol-Version`、`Mcp-Method` 和 `Mcp-Name` 头，对 `GET` 返回 `405`，忽略新客户端发来的 `Mcp-Session-Id`。
+
+## 客户端检查清单
+
+- [ ] **打开版本协商。** 用 TypeScript 客户端 SDK v2 时，设置 `versionNegotiation: { mode: 'auto' }`。默认值是 `'legacy'`，也就是普通的 2025 握手。
+- [ ] **每个请求都带 `_meta`**：协议版本和能力。协商选定 2026-07-28 之后，SDK 会替你做。
+- [ ] **声明你能处理的能力。** 想要用户确认的 Server，在请求没有声明 `elicitation` 时会返回 `-32021`。
+- [ ] **处理 `input_required`**：询问用户，然后用新的 id、同样的参数、`inputResponses` 和原样的 `requestState` 重试。TypeScript 客户端会通过你用 `setRequestHandler` 注册的处理函数自动完成。
+- [ ] **没有 `resultType` 时按 `"complete"` 处理**：旧 Server 不会发送它。
+- [ ] **用 `subscriptions/listen`** 接收变更通知，不再用 `GET` 流或 `resources/subscribe`。
+- [ ] **在 stdio 上先用 `server/discover` 探测**，失败再退回 `initialize`。
+- [ ] **HTTP 流中断时重新发送**请求，换一个新的 id。流已经不能用 `Last-Event-ID` 续传了。
+
+## 验证结果
+
+用 Inspector 对你的 Server 按两代协议各跑一次：
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli <your command or URL> --protocol-era modern --method tools/list
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli <your command or URL> --protocol-era legacy --method tools/list
+```
+
+两次都应该列出你的工具。如果 `modern` 报 `Version negotiation failed`，说明 Server 仍然只会说 2025-11-25：检查 SDK 版本，TypeScript 还要检查入口。
+
+<Aside title="已弃用的功能暂时还能用">
+根目录（Roots）、采样（Sampling）和日志（Logging）在 2026-07-28 里是已弃用，不是已删除。弃用期内它们仍然可用，弃用期最早在 2027-07-28 当天或之后发布的第一个版本结束。要计划迁移，但不必在同一次发布里完成。
+</Aside>
+
+## 相关页面
+
+- [TypeScript SDK 从 v1 升级到 v2](/zh/migrate/ts-sdk-v1-to-v2/)
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)
+- [规范差异：2025-11-25 → 2026-07-28](/zh/spec/diff/)

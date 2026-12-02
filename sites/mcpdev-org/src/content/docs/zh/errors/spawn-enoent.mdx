@@ -1,0 +1,98 @@
+---
+title: spawn npx ENOENT
+description: 客户端根本没能启动 Server 进程。命令不在客户端的 PATH 里、整条命令行写进了 command、工作目录不存在，或者 Windows 需要 cmd /c。
+pageType: error
+specVersion: '2026-07-28'
+clients: [claude-desktop, claude-code, codex, cursor, cherry-studio]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['spawn npx ENOENT', 'Executable not found in $PATH', 'spawn uvx ENOENT', 'spawn node ENOENT', 'ENOENT', 'No such file or directory (os error 2)', 'mcp 报错 ENOENT', 'mcp npx 找不到', 'mcp server 启动不了 找不到命令', 'npx 找不到命令', 'mcp 命令不存在']
+match:
+  patterns: ['ENOENT', 'No such file or directory (os error 2)']
+  regex: ['spawn \S+.*ENOENT']
+causes:
+  - id: not-on-path
+    likelihood: high
+    anchor: '#命令不在客户端的-path-里'
+  - id: command-line-in-command
+    likelihood: medium
+    anchor: '#整条命令行都写进了-command'
+  - id: bad-cwd
+    likelihood: medium
+    anchor: '#工作目录不存在'
+  - id: windows-cmd
+    likelihood: medium
+    anchor: '#windowsnpx-和-uvx-不是可执行文件'
+sidebar:
+  order: 2
+  label: spawn … ENOENT
+sources:
+  - label: Node.js — Spawning .bat and .cmd files on Windows
+    url: https://nodejs.org/api/child_process.html#spawning-bat-and-cmd-files-on-windows
+    accessed: '2026-10-29'
+sourceHash: '0805e893b17be5e0'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 这个报错是什么意思
+
+`ENOENT` 的意思是“没有这个文件或目录”。客户端想启动 `command` 里写的程序，操作系统找不到它，所以 Server 进程一次都没跑起来。我们得到的报错：
+
+| 客户端 | 报错 |
+|---|---|
+| TypeScript SDK v1 和 v2 客户端 | `spawn no-such-command-xyz ENOENT` |
+| Claude Code 2.1.312（`claude mcp list`） | `Issue: ENOENT: Executable not found in $PATH: "no-such-command-xyz"` |
+| Codex CLI 0.164.0（启动警告，按 <kbd>F2</kbd>） | ``MCP client for `ghost` failed to start: MCP startup failed: No such file or directory (os error 2)`` |
+
+`spawn` 后面的部分就是客户端实际尝试运行的命令。仔细看它，通常就能判断是下面哪种原因。
+
+## 命令不在客户端的 PATH 里
+
+最常见。`npx`、`uvx`、`uv`、`node`、`python` 在你的终端里能用，但客户端不是从这个终端启动的：
+
+- macOS 和 Linux 上的桌面应用不读 `.zshrc`、`.bashrc`，也不执行 nvm 的初始化，所以用 nvm 装的 Node.js、装在 `~/.local/bin` 的 `uv`，它们都看不到。
+- 装好工具之后，已经在运行的客户端还拿着旧的 PATH。重启客户端。
+
+解决办法：在 `command` 里写完整路径。在终端里用 `which npx`（macOS、Linux）或 `where npx`（Windows）查。
+
+```json
+{ "command": "/Users/me/.nvm/versions/node/v24.21.0/bin/npx", "args": ["-y", "some-mcp-server"] }
+```
+
+## 整条命令行都写进了 command
+
+`command` 只写程序本身，参数放进 `args`。写成 `"command": "npx -y some-mcp-server"` 时，客户端会去找一个名字就叫 `npx -y some-mcp-server` 的程序：
+
+```text
+spawn npx -y some-mcp-server ENOENT
+```
+
+拆开写：`"command": "npx", "args": ["-y", "some-mcp-server"]`。（Codex 的 `codex mcp add name -- npx -y some-mcp-server` 会替你拆好。）
+
+## 工作目录不存在
+
+如果客户端支持工作目录选项（`cwd`），而它指向一个不存在的文件夹，Node.js 会把它报成命令找不到。设置 `cwd: '/nonexistent-dir'` 时，TypeScript 客户端报：
+
+```text
+spawn node ENOENT
+```
+
+而 `node` 明明装着。先查目录，再查命令。
+
+## Windows：npx 和 uvx 不是可执行文件
+
+在 Windows 上，`npx` 是一个批处理脚本（`npx.cmd`）。Node.js 文档说 `.bat` 和 `.cmd` 文件“没有终端就无法单独执行”，要通过启动 `cmd.exe` 并把文件作为参数来运行。不经过 shell 启动 Server 的客户端于是报 `spawn npx ENOENT`。常见的写法：
+
+```json
+{ "command": "cmd", "args": ["/c", "npx", "-y", "some-mcp-server"] }
+```
+
+<Aside>我们还没有在 Windows 上测试过这一点，依据是下方链接的 Node.js 文档。</Aside>
+
+## 相关页面
+
+- [MCP error -32000: Connection closed](/zh/errors/stdio-connection-closed/)：程序启动了，但随后退出。
+- [stdio 排查清单](/zh/debug/stdio-checklist/)

@@ -4,6 +4,7 @@
  * markup is reduced to its text.
  */
 import * as downloads from '../data/downloads';
+import { win11IsoLanguages } from '../data/win11-iso-hashes';
 import type { DownloadItem } from '../data/downloads';
 
 type Data = {
@@ -108,16 +109,39 @@ export function toMarkdown(body: string, data: Data, opts: { locale: string; url
     const items = (downloads as Record<string, unknown>)[attrs(a).items ?? ''] as DownloadItem[] | undefined;
     if (!Array.isArray(items)) return '';
     return items
-      .map((i) => `- **[${i.name[lang]}](${i.url})** (${i.format[lang]}; ${L.channel}: ${i.channel[lang]}; ${L.licence}: ${i.license[lang]}). ${i.notes[lang]}`)
+      .map((i) => `- **[${i.name[lang]}](${i.url})** (${i.format[lang]}; ${i.arch.join(', ')}; ${i.status}; ${L.channel}: ${i.channel[lang]}; ${L.licence}: ${i.license[lang]}). ${i.notes[lang]}${i.requires ? ` ${i.requires[lang]}.` : ''}${i.size ? ` ${i.size[lang]}.` : ''}`)
       .join('\n');
   });
   md = md.replace(/<LifecycleTable[^>]*\/>/g, () => {
     const h = L.lifecycle;
     const rows = downloads.lifecycle.map(
-      (r) => `| ${r.product[lang]} | ${r.start} | ${r.mainstream} | ${r.extended} | ${r.status[lang]} |`,
+      (r) => `| ${r.product[lang]} | ${r.start} | ${r.mainstream} | ${r.extended ?? '-'} | ${r.status[lang]} |`,
     );
     return `| ${h.join(' | ')} |\n|${h.map(() => '---').join('|')}|\n${rows.join('\n')}`;
   });
+  md = md.replace(/<DownloadPicker[^>]*\/>/g, () =>
+    downloads.scenarios
+      .map((c) => {
+        const links = c.items.map((id) => downloads.allDownloads.find((d) => d.id === id)!).map((d) => `[${d.name[lang]}](${d.url})`);
+        return `- **${c.label[lang]}: ${c.answer[lang]}.** ${c.why[lang]} ${links.join(', ')}`;
+      })
+      .join('\n'),
+  );
+  md = md.replace(/<DownloadFlow[^>]*\/>/g, () => {
+    const routes = downloads.wizardLeaves.map((leaf) => `- ${leaf.labels.map((l) => l[lang]).join(' > ')}: [${leaf.item.name[lang]}](${leaf.item.url})`).join('\n');
+    const rows = win11IsoLanguages.map((l) => `| ${l[lang]} | \`${l.x64}\` | \`${l.arm64}\` |`).join('\n');
+    return `${routes}\n\n| ${lang === 'zh' ? '语言' : 'Language'} | x64 SHA256 | Arm64 SHA256 |\n|---|---|---|\n${rows}`;
+  });
+  md = md.replace(/<DownloadFaq[^>]*\/>/g, () => downloads.downloadFaq.map((f) => `**${f.q[lang]}**\n\n${f.a[lang]}`).join('\n\n'));
+  md = md.replace(/<VerifyBlock[^>]*\/>/g, () => {
+    code.push('```powershell\nGet-FileHash .\\Win11_26H2_x64.iso -Algorithm SHA256\nGet-AuthenticodeSignature .\\installer.exe | Format-List Status, SignerCertificate\n```');
+    return `\u0000${code.length - 1}\u0000`;
+  });
+  md = md.replace(/<P2PMirrors[^>]*\/>/g, () =>
+    downloads.p2pMirrors
+      .map((m) => `- **${m.name[lang]}** (\`${m.fileName}\`)\n  - SHA256: \`${m.sha256}\`\n  - ed2k: \`${m.ed2k}\`\n  - magnet: \`${m.magnet}\``)
+      .join('\n'),
+  );
   md = md.replace(/<VendorCard([^>]*)\/>/g, (_, a: string) => {
     const p = attrs(a);
     const name = p.href ? `[${p.vendor}](${p.href})` : p.vendor;

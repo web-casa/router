@@ -1,0 +1,67 @@
+---
+title: "ModuleNotFoundError: No module named 'mcp'"
+description: 运行 Server 的 Python 不是装了 MCP SDK 的那一个。让客户端使用项目自己的环境，通常用 uv run 或虚拟环境里的 python。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [python]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ["No module named 'mcp'", 'ModuleNotFoundError mcp', 'python mcp 找不到模块', 'mcp python 虚拟环境', 'mcp uv run', 'python 找不到 mcp 模块']
+match:
+  patterns: ["No module named 'mcp'"]
+  regex: ["No module named 'mcp'(?!\\.)"]
+causes:
+  - id: wrong-python
+    likelihood: high
+    anchor: '#客户端启动的是另一个-python'
+  - id: not-installed
+    likelihood: medium
+    anchor: '#sdk-还没有安装'
+sidebar:
+  order: 7
+  label: No module named 'mcp'
+sourceHash: 'd06b2da42bcb1893'
+---
+
+## 这个报错是什么意思
+
+Server 的第一条 `import` 就失败了：
+
+```text
+ModuleNotFoundError: No module named 'mcp'
+```
+
+我们用系统的 `python3` 执行 `import mcp`，而 SDK 只装在项目的虚拟环境里，就得到了这条报错。进程会立即退出，所以客户端通常显示 [Connection closed](/zh/errors/stdio-connection-closed/)，这一行在 Server 的日志里。
+
+如果报错里是一个子模块，比如 `mcp.server.fastmcp`，说明 SDK 已经装了，但版本和你的代码对不上，见 [No module named 'mcp.server.fastmcp'](/zh/errors/no-module-named-mcp-server-fastmcp/)。
+
+## 客户端启动的是另一个 Python
+
+`"command": "python"` 的意思是客户端 PATH 里排第一的那个 `python`，它很少是你项目的虚拟环境。改用下面任一种：
+
+- **uv**（推荐）：让 uv 选择项目的环境。
+
+  ```json
+  { "command": "uv", "args": ["run", "--directory", "/absolute/path/to/project", "python", "server.py"] }
+  ```
+
+- **虚拟环境里的解释器**，写完整路径：macOS 和 Linux 上是 `/absolute/path/to/project/.venv/bin/python`，Windows 上是 `C:\path\to\project\.venv\Scripts\python.exe`。
+
+如果连 `uv` 都找不到，客户端会报 [spawn uv ENOENT](/zh/errors/spawn-enoent/)，那就把 `uv` 也写成完整路径。
+
+## SDK 还没有安装
+
+在项目目录里：
+
+```bash
+uv add mcp        # 或者：pip install mcp
+```
+
+然后在终端里运行客户端配置里的那条命令。它应该启动后安静地等待。
+
+## 相关页面
+
+- [把 Python Server 升级到 SDK 2.x](/zh/server/python/upgrade-to-v2/)
+- [stdio 排查清单](/zh/debug/stdio-checklist/)

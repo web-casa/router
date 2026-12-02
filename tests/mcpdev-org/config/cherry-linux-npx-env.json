@@ -1,0 +1,26 @@
+{
+  "input": {
+    "client": "cherry-studio",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "github",
+    "target": "@modelcontextprotocol/server-github",
+    "envVars": [
+      "GITHUB_TOKEN"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": null,
+    "snippet": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"type\": \"stdio\",\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"@modelcontextprotocol/server-github\"\n      ],\n      \"env\": {\n        \"GITHUB_TOKEN\": \"<YOUR_GITHUB_TOKEN>\"\n      }\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cherry-dialog",
+      "cherry-placeholder",
+      "cherry-runtime",
+      "not-tested"
+    ]
+  }
+}

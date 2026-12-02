@@ -1,0 +1,58 @@
+---
+title: 'Error POSTing to endpoint (HTTP 404)'
+description: The client reached a web server, but not the MCP endpoint. The URL path is wrong, usually a missing /mcp or an old /sse address.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Error POSTing to endpoint', 'Streamable HTTP error', 'Cannot POST /', '404 Not Found mcp', 'mcp url 404', 'mcp 地址 404', 'mcp endpoint 路径']
+match:
+  patterns: ['Error POSTing to endpoint', 'Cannot POST']
+  regex: ['Streamable HTTP error.*404', 'Cannot POST /\S*']
+causes:
+  - id: wrong-path
+    likelihood: high
+    anchor: '#the-url-path-is-wrong'
+  - id: auth-body
+    likelihood: low
+    anchor: '#the-same-wording-for-other-http-errors'
+sidebar:
+  order: 17
+  label: Error POSTing to endpoint
+---
+
+## What it means
+
+Something answered on the host and port, but not at that path. We pointed clients at `http://127.0.0.1:8501/` while the Express server only served `/mcp`. Express answered `404` with an HTML page, and the clients put that page into the error:
+
+| Client SDK | Message |
+|---|---|
+| TypeScript v1 | `Streamable HTTP error: Error POSTing to endpoint: <!DOCTYPE html> … <pre>Cannot POST /</pre> …` (error code `404`) |
+| TypeScript v2 | `Error POSTing to endpoint: <!DOCTYPE html> … <pre>Cannot POST /</pre> …` |
+
+The text after `Error POSTing to endpoint:` is whatever the server returned, so it changes with the framework. `Cannot POST /` is Express's wording.
+
+## The URL path is wrong
+
+- Most servers serve MCP at `/mcp`. A URL that ends at the port, like `http://localhost:8000`, misses it.
+- An old SSE address (`/sse`) on a server that moved to Streamable HTTP, or the other way round. See [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/).
+- A reverse proxy that mounts the server under a prefix, such as `/api/mcp`.
+
+Check the server's startup log or code for the exact path, then test it with the [Inspector CLI](/en/debug/inspector/).
+
+## The same wording for other HTTP errors
+
+Clients use `Error POSTing to endpoint` for other HTTP failures too, with the server's response body after it. A 401 from a server that requires a token looked like this in the TypeScript v1 client:
+
+```text
+Streamable HTTP error: Error POSTing to endpoint: {"error":"invalid_token","error_description":"Missing or invalid access token"}
+```
+
+Read the body: `invalid_token` means [401 Unauthorized](/en/errors/unauthorized-401/), not a wrong path.
+
+## Related
+
+- [fetch failed](/en/errors/fetch-failed/): nothing answered on that host and port at all.

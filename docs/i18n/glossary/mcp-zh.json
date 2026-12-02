@@ -1,0 +1,25 @@
+{
+  "$comment": "MCPDev zh terminology (MCP_DOCS_PLAN.md §3.4). Checked by scripts/checks/mcp-glossary.ts: a zh page must not use any `avoid` form.",
+  "terms": [
+    { "en": "Host", "zh": "宿主", "note": "The application that runs the model, such as Claude Desktop." },
+    { "en": "Client", "zh": "客户端", "note": "The connector inside a host that talks to one server." },
+    { "en": "Server", "zh": "服务端", "note": "Keep \"MCP Server\" / \"Server\" in English in titles and code context.", "avoid": ["服务器端"] },
+    { "en": "Tool", "zh": "工具" },
+    { "en": "Resource", "zh": "资源" },
+    { "en": "Prompt", "zh": "提示模板", "note": "Not 提示词, which readers confuse with their own input.", "avoid": ["提示词模板", "Prompts（提示词）"] },
+    { "en": "Transport", "zh": "传输方式", "note": "stdio and Streamable HTTP stay in English.", "avoid": ["可流式 HTTP", "流式HTTP传输"] },
+    { "en": "Capability", "zh": "能力" },
+    { "en": "Elicitation", "zh": "信息征询", "note": "Give the English term on first use.", "avoid": ["启发"] },
+    { "en": "Sampling", "zh": "采样", "note": "Say it is deprecated on first use." },
+    { "en": "Roots", "zh": "根目录（Roots）", "note": "Say it is deprecated on first use." },
+    { "en": "Multi Round-Trip Request (MRTR)", "zh": "多轮往返请求" },
+    { "en": "Handle", "zh": "句柄" },
+    { "en": "Extension", "zh": "扩展" },
+    { "en": "Deprecated", "zh": "已弃用", "note": "Still works. Never mix with 已删除.", "avoid": ["已废弃"] },
+    { "en": "Removed", "zh": "已删除", "note": "Gone from the spec.", "avoid": ["已移除的功能"] },
+    { "en": "Session", "zh": "会话" },
+    { "en": "Handshake", "zh": "握手" },
+    { "en": "Structured content", "zh": "结构化结果" },
+    { "en": "Approval", "zh": "批准" }
+  ]
+}

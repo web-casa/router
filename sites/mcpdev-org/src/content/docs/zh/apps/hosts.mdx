@@ -1,0 +1,102 @@
+---
+title: 在 Claude、ChatGPT 和 VS Code 里运行 MCP App
+description: 各宿主文档里关于 MCP Apps 的说明、怎么接入你的 Server、内容安全策略规则，以及 Claude 的 ui.domain 格式。我们尚未在这些宿主里实测。
+pageType: reference
+specVersion: '2026-07-28'
+stacks: [ext-apps]
+transports: [stdio, streamable-http]
+evidenceLevel: E1
+aliases: ['mcp apps claude', 'mcp apps chatgpt', 'mcp apps vs code', 'ui.domain', 'claudemcpcontent.com', 'Invalid ui.domain format', 'ui.domain mismatch', 'mcp app csp', 'connectDomains', 'resourceDomains', 'mcp apps 宿主', 'mcp app 不显示', 'mcp app 白屏', 'mcp app 内容安全策略']
+sidebar:
+  order: 2
+  label: 在真实宿主里运行
+sources:
+  - label: MCP Apps specification 2026-01-26 (stable)
+    url: https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx
+    license: Apache-2.0
+    accessed: '2026-10-29'
+  - label: Claude — Get started with MCP Apps
+    url: https://claude.com/docs/connectors/building/mcp-apps/getting-started
+    accessed: '2026-10-29'
+  - label: Claude — Troubleshoot MCP Apps
+    url: https://claude.com/docs/connectors/building/mcp-apps/troubleshooting
+    accessed: '2026-10-29'
+  - label: OpenAI — MCP Apps in ChatGPT
+    url: https://developers.openai.com/apps-sdk/mcp-apps-in-chatgpt/
+    accessed: '2026-10-29'
+  - label: VS Code blog — MCP Apps support (2026-01-26)
+    url: https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support
+    accessed: '2026-10-29'
+sourceHash: '665e46c500cba11f'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+[第一个 App](/zh/apps/first-app/) 做出来的 App 能在 basic-host 里运行。真实宿主会在规范之上再加自己的规则。本页汇总各宿主自己文档里的说法。
+
+<Aside type="caution" title="我们还没有实测">
+我们还没有在 Claude、ChatGPT 或 VS Code 里运行过示例。下面的内容都来自宿主厂商的文档和规范，阅读日期为 2026-10-29。唯一由我们自己验证过的是 `ui.domain` 的哈希计算。
+</Aside>
+
+## 所有宿主都遵守的规则
+
+以下来自稳定版规范（2026-01-26）：
+
+- **沙箱 iframe。** View 始终运行在沙箱 iframe 里，只通过 `postMessage` 与宿主通信。基于 Web 的宿主必须在自己和 View 之间放一个不同源的沙箱代理。
+- **内容安全策略（CSP）。** 如果资源什么都没声明，宿主必须采用严格的默认策略：不允许网络请求（`connect-src 'none'`），脚本、样式和图片只能来自 View 本身或内联。要从外部加载任何东西，都要在资源的 `_meta.ui.csp` 里声明：
+
+| 字段 | 允许 | CSP 指令 |
+|---|---|---|
+| `connectDomains` | `fetch`、XHR 和 WebSocket 请求 | `connect-src` |
+| `resourceDomains` | 脚本、样式、图片、字体、媒体 | `script-src`、`style-src`、`img-src`、`font-src`、`media-src` |
+| `frameDomains` | 嵌套 iframe | `frame-src`（否则为 `'none'`） |
+| `baseUriDomains` | 文档的 base URI | `base-uri`（否则为 `'self'`） |
+
+  宿主可以限制得更严，但不能放行你没声明的域名。
+- **权限。** `_meta.ui.permissions` 可以申请 `camera`、`microphone`、`geolocation` 或 `clipboardWrite`。宿主*可以*授予，所以要用特性检测确认。
+- **可见性。** 工具的 `_meta.ui.visibility` 默认是 `["model", "app"]`。只该由 View 调用的工具设成 `["app"]`，宿主就不会把它们给模型看。
+- **降级。** 不支持 MCP Apps 的宿主把这个工具当普通工具，所以文本 `content` 单独看也得讲得通。
+
+## Claude
+
+来自 Anthropic 的文档：
+
+- **在 Claude Desktop 里试用**：把 ext-apps 仓库里的示例 Server 加到 `claude_desktop_config.json`（Settings → Developer → Edit Config），比如 `npx -y @modelcontextprotocol/server-map --stdio`，然后重启。Claude 显示 App 之前会先征求同意。
+- **在本地测试远程 Server**：Anthropic 建议用 `mcp-remote` 之类的代理。
+- **`ui.domain`** 给 View 一个固定的源，你自己的 OAuth 流程或 API 白名单会需要它。Claude 要求这个值是**完整连接器 URL** 的 SHA-256 的前 32 个十六进制字符，后面接 `.claudemcpcontent.com`：
+
+```bash
+node -e 'const yourServerUrl = "https://example.com/mcp"; console.log(require("crypto").createHash("sha256").update(yourServerUrl).digest("hex").slice(0,32) + ".claudemcpcontent.com")'
+```
+
+  我们运行过：`https://example.com/mcp` 得到 `c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com`，与文档一致。多一个结尾斜杠（`https://example.com/mcp/`）结果就完全不同，这是对不上的最常见原因。
+- **报错**：值不对时，Claude 不显示 App，而是显示 `Invalid ui.domain format` 或 `ui.domain mismatch`。本地 stdio 连接器没有 URL，所以用不了 `ui.domain`。
+- **App 不显示**：文档列出的原因是没调用 `app.connect()`，以及 View 高度为 0。
+- **结果太大**：在 claude.ai 和 Claude Desktop 上，超过约 150,000 字符的工具结果可能会被写进代码沙箱而不是直接传过去，View 就收不到数据。第一个结果尽量小，细节由 View 发起工具调用再加载。
+- **iOS**：Claude iOS 应用在 View 发出的跨源请求里不带 `Referer` 头。按 `Origin`（`*.claudemcpcontent.com`）放行请求，不要按 `Referer`。
+- **调试**：在 Claude Desktop 里选 Help → Troubleshooting → Enable Developer Mode，然后打开开发者工具。View 是两层嵌套 iframe 中的内层。
+
+## ChatGPT
+
+来自 OpenAI 的文档：
+
+- ChatGPT 实现了 MCP Apps 标准：工具上的 `_meta.ui.resourceUri`、以 `text/html;profile=mcp-app` 提供的资源、基于 `postMessage` 的 JSON-RPC。
+- `_meta["openai/outputTemplate"]` 仍然作为 `_meta.ui.resourceUri` 的别名生效，旧的 `window.openai` 调用也对应到标准方法（比如 `window.openai.callTool` 对应 `tools/call`）。OpenAI 建议新代码用标准方法。
+- 在 `_meta.ui.csp` 里声明确切的域名。嵌套框架默认被阻止；审核 App 时，会把声明的策略和界面的实际行为对照检查。
+- OpenAI 建议把每个资源 URI 当作缓存键：View 有不兼容的改动时，发布一个新 URI。
+
+## VS Code
+
+VS Code 团队在 2026-01-26 宣布支持 MCP Apps，先在 VS Code Insiders 里提供。App 渲染在 agent 聊天里。公告里没有提到任何设置项或开关，请查你所用版本的 VS Code 文档。
+
+## 发布之前
+
+- 每个 App 工具都返回有意义的文本 `content`。
+- 在 `_meta.ui.csp` 里声明所有外部域名；先在严格的默认策略下测试。
+- 显式设置 `_meta.ui.prefersBorder`；规范提到各宿主的默认值不一样。
+- 只有需要固定的源时才设置 `ui.domain`，并且按宿主分别计算。
+
+## 下一步
+
+- [你的第一个 MCP App](/zh/apps/first-app/)
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)

@@ -1,0 +1,57 @@
+---
+title: 'Unsupported Media Type: Content-Type must be application/json (415)'
+description: 发给 Streamable HTTP 端点的 POST 没有 Content-Type，或者类型不对。请求体必须以 application/json 发送。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['415 Unsupported Media Type', 'Content-Type must be application/json', 'mcp 415', 'mcp content-type', 'mcp 请求类型 错误']
+match:
+  patterns: ['Content-Type must be application/json', 'Unsupported Media Type', 'Invalid Content-Type header']
+  regex: ['\b415\b']
+causes:
+  - id: content-type
+    likelihood: high
+    anchor: '#请求没有按-json-发送'
+sidebar:
+  order: 13
+  label: 415 Unsupported Media Type
+sourceHash: '32392c43a44916df'
+---
+
+## 这个报错是什么意思
+
+我们用 `Content-Type: text/plain` 发了一个 POST：
+
+| Server | 响应 |
+|---|---|
+| TypeScript SDK v2 | `415` `{"jsonrpc":"2.0","error":{"code":-32000,"message":"Unsupported Media Type: Content-Type must be application/json"},"id":null}` |
+| Python SDK 2.3.0 | `400` `Invalid Content-Type header` |
+
+## 请求没有按 JSON 发送
+
+`curl -d` 不加 `-H 'content-type: application/json'` 时，发送的是 `application/x-www-form-urlencoded`。有些 HTTP 库对字符串请求体发 `text/plain`。明确设置请求头：
+
+```bash
+curl -X POST http://127.0.0.1:8000/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/list' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+设置好请求头后，两个 Server 都返回 `200` 和工具列表。
+
+如果请求体标成了 JSON，内容却不是合法的 JSON，回答就不一样了：`400`，JSON-RPC 错误码 `-32700`。TypeScript Server 的消息是 `Parse error: Invalid JSON`，Python Server 只有 `Parse error`。检查 `-d` 参数的引号，尤其是在 Windows 上，`cmd.exe` 不把单引号当作引号。
+
+## 为什么两个 Server 的回答不一样
+
+Streamable HTTP 规范里的示例都发送 `Content-Type: application/json`，但规范没有规定缺少它时用哪个状态码（我们于 2026-10-29 核对过）。TypeScript SDK 用的是专门表示这种情况的 HTTP 状态码 `415`，响应体是 JSON-RPC 错误。Python SDK 回答 `400`，响应体是纯文本，所以只显示状态码的客户端只会说“Bad Request”。如果 Python Server 只给了一个 `400`，在检查其他请求头的同时也查一下 `Content-Type`。
+
+## 相关页面
+
+- [406 Not Acceptable](/zh/errors/not-acceptable-406/)：每个请求都需要的另一个请求头。

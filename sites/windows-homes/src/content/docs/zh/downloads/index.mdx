@@ -1,14 +1,11 @@
 ---
-title: "Windows 下载：官方来源，逐个核验"
+title: "Windows 官方下载：Win11 ISO、Server 镜像与工具"
 description: "Windows 11、Windows 10、Windows Server、ADK、Windows Admin Center 与实验室工具的官方下载汇总——只放厂商链接，附哈希校验与许可边界。"
 pageType: concept
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
-aliases: ['windows 下载', 'windows iso 下载', 'windows server iso', 'microsoft 下载中心']
+lastVerifiedAt: '2026-10-30'
+aliases: ['windows 下载', 'windows11下载', 'win11 iso', 'windows iso 下载', 'windows server iso', 'microsoft 下载中心']
 sources:
   - label: Microsoft — 下载 Windows 11
     url: https://www.microsoft.com/zh-cn/software-download/windows11
@@ -24,32 +21,37 @@ import { Aside } from '@astrojs/starlight/components';
 import LifecycleTable from '@components/LifecycleTable.astro';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { lifecycle, featuredDownloads, categoryCounts } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+import DownloadHero from '@components/DownloadHero.astro';
+import DownloadPicker from '@components/DownloadPicker.astro';
+import DownloadFaq from '@components/DownloadFaq.astro';
+import LifecycleTimeline from '@components/LifecycleTimeline.astro';
+import VerifyBlock from '@components/VerifyBlock.astro';
+
+<DownloadNav lang="zh" current="index" />
+
+<DownloadHero lang="zh" />
+
+## 一步步找到你要的 ISO
+
+选好系统、版本、架构和语言，直接拿到官方入口和对应的 SHA256：[打开 ISO 向导 →](/zh/downloads/get/)
 
 ## 本页遵守的规则
 
-这里每个链接都指向**厂商自己的页面**：`microsoft.com`、`learn.microsoft.com`、`aka.ms`，或上游项目（`proxmox.com`、Fedora、GitHub）。本站不托管、不镜像、不转存、不外链 ISO 文件本身。
+这里的下载链接默认指向**厂商自己的页面**：`microsoft.com`、`learn.microsoft.com`、`aka.ms`，或上游项目（`proxmox.com`、Fedora、GitHub）。本站不托管、不转存 ISO 文件。唯一的例外是 [Windows 下载页](/zh/downloads/windows/)里的 BT 和电驴链接：它们来自第三方，只收录 SHA256 与微软公布值一致的文件，并明确标注。
 
 为什么这样做：
 
 - 微软的下载链接是**按语言和会话生成**的。抄来的 CDN 地址会过期，或者给你另一种语言的镜像。
-- 镜像站和“已激活”ISO 是 Windows 恶意软件最常见的投放方式。被改过的 `boot.wim` 在运行前和原版一模一样。
+- 来路不明的镜像站和“已激活”ISO 是 Windows 恶意软件最常见的投放方式。无论从哪里下载，都要以微软公布的哈希为准。被改过的 `boot.wim` 在运行前和原版一模一样。
 - 与其给你一个三周后就失效的文件链接，不如给一个长期正确的页面。
 
-所有链接在 **2026-10-29** 做过一次 HTTP 检查。这只证明页面能打开，不证明某个具体版本仍然最新——下载前务必看厂商页面上写的版本号。
+链接最近一次核对是 **2026-10-30**。这只能说明页面打得开，不代表某个版本还是最新的，下载前还是看一眼厂商页面上的版本号。预览体验页面要登录，我们核对时只能看到登录提示。
 
 ## 我到底该下哪个？
 
-| 你的情况 | 选这个 |
-|---|---|
-| 升级当前正在用的这台 PC | Windows 11 安装助手（仅 x64） |
-| x64 物理机全新安装 | 媒体创建工具，或 x64 多版本 ISO |
-| 在虚拟机里装（PVE/Hyper-V/VMware） | Windows 11 x64 ISO；Arm 主机用 Arm64 ISO |
-| 搭 Server 实验环境 | Windows Server 2025 评估版 ISO（180 天） |
-| 复现只认证到 2022 的软件 | Windows Server 2022 评估版 |
-| 在桌面机上管理服务器 | Windows Admin Center + RSAT |
-| 批量部署镜像 | Windows ADK + WinPE 附加组件 |
-| 在 PVE 上重建 Windows 虚拟机 | VirtIO 驱动 ISO（否则看不到磁盘） |
+<DownloadPicker lang="zh" />
 
 ## 最常被需要的六个下载
 
@@ -88,27 +90,24 @@ import PageSources from '@components/PageSources.astro';
 
 下载 ISO 很容易；把一个已停止支持的系统跑起来才是代价大的错误。下面这些日期来自微软生命周期页面，不是博客。
 
+<LifecycleTimeline lang="zh" />
+
 <LifecycleTable rows={lifecycle} lang="zh" />
 
-由此有两点结论：
+这意味着：
 
 - **Windows 10 已经过了支持期。** ISO 还能下，但免费安全更新没有了。只适合做兼容性测试。
-- **Windows Server 2022 的主流支持在 2026-10-13 结束。** 现在新建 Server 实验环境应该从 2025 开始，只在厂商要求时留 2022。
+- **Windows Server 2022 的主流支持已在 2026-10-13 结束。** 扩展支持到 2031-10-14。现在新搭 Server 实验环境就从 2025 开始，只有厂商要求时才留 2022。
+
+状态是每次构建时根据这些日期算出来的。
 
 ## 安装前先校验
 
-微软在多数 ISO 下载页旁边会给出 SHA-256。如果页面没给，就校验你能校验的部分：
+Windows 11 的 ISO 页面按语言列出了 SHA256（x64 有 39 种语言，Arm64 有 38 种）。我们看过的评估中心页面不一定给哈希，这时要确认文件来自厂商页面，并检查安装包的签名。
 
-```powershell
-# 对你实际下载到的文件算哈希
-Get-FileHash .\Win11_26H2_x64.iso -Algorithm SHA256
+<VerifyBlock lang="zh" />
 
-# 与厂商下载页上的值比对（同语言、同构建）
-# 再确认安装包/工具确实有签名
-Get-AuthenticodeSignature .\WindowsAdminCenter.msi | Format-List Status, SignerCertificate
-```
-
-Sysinternals 这类工具可以用 `sigcheck -h file.iso` 打印哈希和签名链。哈希对不上不是“大概没事”，删掉，回到厂商页面重新下。
+Sysinternals 的 `sigcheck -h` 可以打印哈希和签名链。
 
 <Aside type="danger" title="绝不要运行“已激活”的 ISO">
 去掉激活或注入 loader 的 ISO 已被第三方修改。它可能带一个服务、一个计划任务或一个打过补丁的引导镜像，而你在功能列表里永远看不到。在你在意的机器上“只是测试一下”并不安全。
@@ -121,8 +120,12 @@ Sysinternals 这类工具可以用 `sigcheck -h file.iso` 打印哈希和签名�
 - **Hyper-V Server 2019 是免费 hypervisor，不是免费 Windows。** 来宾系统仍需各自的许可。
 - **Windows 11 IoT 企业版 LTSC 评估是替换安装。** 微软明确说不应用它升级现有 Windows。
 
+## 常见问题
+
+<DownloadFaq lang="zh" />
+
 ## 这个页面怎么维护
 
-清单是一个数据文件（`src/data/downloads.ts`），每项带 `checkedAt`。维护动作是重跑 URL 检查并更新日期，页面本身不用改。
+清单是一个数据文件（`src/data/downloads.ts`）。数据有误或核验日期过期时，`pnpm check:windows` 会报错；`pnpm check:windows:links` 会逐个请求所有链接。
 
 <PageSources />

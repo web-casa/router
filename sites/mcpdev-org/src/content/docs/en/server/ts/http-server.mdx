@@ -1,0 +1,132 @@
+---
+title: Serve a TypeScript MCP server over Streamable HTTP
+description: Turn a TypeScript SDK v2 server into a stateless HTTP endpoint with createMcpHandler, protect it against DNS rebinding, and test it with curl and both protocol generations.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-node, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/http-server
+aliases: ['mcp streamable http typescript', 'createMcpHandler', 'toNodeHandler', 'NodeStreamableHTTPServerTransport', 'mcp server http nodejs', 'mcp http 服务', 'mcp server 远程部署 typescript']
+sidebar:
+  order: 2
+  label: HTTP server (TypeScript)
+sources:
+  - label: TypeScript SDK v2 — Serving over HTTP
+    url: https://ts.sdk.modelcontextprotocol.io/v2/serving/http
+    accessed: '2026-10-29'
+  - label: '@modelcontextprotocol/node on npm'
+    url: https://www.npmjs.com/package/@modelcontextprotocol/node
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP transport
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/ts/http-server/src/server.ts?raw';
+
+A stdio server runs on the same machine as the client. To share a server with other people or run it in the cloud, serve it over **Streamable HTTP**: one URL, usually `/mcp`, that takes `POST` requests.
+
+This guide serves the `add` tool from the [first server](/en/server/ts/first-server/) over HTTP. The tool code is the same; only the last few lines change.
+
+## Install
+
+<Step where="terminal" title="Add the Node adapter">
+
+```bash
+npm install --save-exact @modelcontextprotocol/server@2.4.0 @modelcontextprotocol/node@2.1.2 zod@4.6.7
+```
+
+</Step>
+
+`@modelcontextprotocol/server` (<Version stack="ts-server" show="version" />) contains the HTTP handler. `@modelcontextprotocol/node` (<Version stack="ts-node" show="version" />) adapts it to Node's `http` module and adds the `Host` and `Origin` checks.
+
+## The server
+
+<Step where="editor" title="Write src/server.ts">
+
+<Code code={serverSource} lang="ts" title="src/server.ts" />
+
+</Step>
+
+What the HTTP part does:
+
+- **`createMcpHandler(buildServer)`** returns a handler with a web-standard `fetch(request)` method. It calls your factory for every request, so nothing is shared between requests. That is the stateless model of the 2026-07-28 spec.
+- **`toNodeHandler(...)`** wraps that handler for `http.createServer`. Express, Fastify and Hono have their own adapters; the SDK guide lists them.
+- **`localhostHostValidation()` and `localhostOriginValidation()`** reject requests whose `Host` or `Origin` header is not localhost. Without the `Host` check, a web page that points its own domain at `127.0.0.1` could call your local server from the user's browser (DNS rebinding). The official guide says the handler validates no `Host`, no `Origin` and no token by itself.
+- **`listen(port, '127.0.0.1')`** binds to loopback only. Change it only when the server sits behind a proxy that does its own checks.
+
+<Step where="terminal" title="Start it" expected="hello-ts-http: listening on http://127.0.0.1:3000/mcp">
+
+```bash
+node src/server.ts
+```
+
+</Step>
+
+## Test it with curl
+
+<Step where="terminal" title="Call the tool with one request" expected="structuredContent is {&quot;sum&quot;:5} and resultType is complete.">
+
+```bash
+curl -s -X POST http://127.0.0.1:3000/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: add' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add","arguments":{"a":2,"b":3},"_meta":{
+        "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+</Step>
+
+No `initialize`, no session header: the request carries everything. In 2026-07-28 the `Mcp-Method` header must repeat the JSON-RPC method, and `Mcp-Name` the tool name. When we left out `Mcp-Method`, the server answered:
+
+```json
+{"jsonrpc":"2.0","error":{"code":-32020,"message":"Bad Request: the request headers and body disagree: the body names method tools/list but the required Mcp-Method header is absent", …}}
+```
+
+Other answers we saw from this server:
+
+| Request | Response |
+|---|---|
+| `GET /mcp` | `405 Method Not Allowed`, `allow: POST` |
+| `POST /mcp` with `Host: evil.example` | `403`, `Invalid Host: evil.example` |
+| `POST /mcp` with `Origin: https://evil.example` | `403`, `Invalid Origin: evil.example` |
+| `POST` without any 2026-07-28 header, no `initialize` first | Answered as a stateless 2025-era request |
+
+## Older clients
+
+By default `createMcpHandler` also answers 2025-era clients: each old-style request gets a fresh server from the same factory, without sessions. We connected the TypeScript client SDK in three ways:
+
+| Client setting | Negotiated version | `add(2, 3)` |
+|---|---|---|
+| Default | 2025-11-25 | `{"sum":5}` |
+| `versionNegotiation: { mode: 'auto' }` | 2026-07-28 | `{"sum":5}` |
+| `versionNegotiation: { mode: { pin: '2026-07-28' } }` | 2026-07-28 | `{"sum":5}` |
+
+To accept only 2026-07-28 traffic, pass `{ legacy: 'reject' }` as the second argument of `createMcpHandler`.
+
+<Aside type="caution" title="Stateless also means no GET stream">
+A 2025-era client that opens a `GET` stream or sends `DELETE` to end a session gets `405`. Clients that want change notifications on 2026-07-28 use `subscriptions/listen` instead. Old clients that require a session need the older sessionful transport; the SDK guide covers that case.
+</Aside>
+
+## Test with the Inspector
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:3000/mcp --protocol-era auto --method tools/list
+```
+
+The Inspector picks Streamable HTTP because the URL ends in `/mcp`. See [Test a server with the MCP Inspector](/en/debug/inspector/).
+
+## Next
+
+- [Resources and prompts in TypeScript](/en/server/ts/resources-and-prompts/)
+- [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/)

@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "input": "MCP error -32602: MCP error -32602: Resource greeting://nope not found",
+      "top": "resource-not-found"
+    },
+    {
+      "input": "Resource not found: greeting://nope",
+      "top": "resource-not-found"
+    },
+    {
+      "input": "Unknown resource: greeting://nope",
+      "top": "resource-not-found"
+    }
+  ]
+}

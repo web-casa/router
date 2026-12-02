@@ -1,0 +1,14 @@
+# Activated with --spring.profiles.active=stdio. stdout carries JSON-RPC, so nothing else may print there.
+spring:
+  main:
+    web-application-type: none
+  ai:
+    mcp:
+      server:
+        stdio: true
+        # The stdio transport is only configured for non-stateless servers, so override STATELESS here.
+        protocol: STREAMABLE
+# Spring Boot logs to stdout by default. Turn the console off; log to a file if you need logs.
+logging:
+  threshold:
+    console: "OFF"

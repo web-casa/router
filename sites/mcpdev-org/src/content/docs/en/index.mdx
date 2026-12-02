@@ -1,0 +1,34 @@
+---
+title: MCPDev
+description: Build, debug and migrate MCP servers and MCP Apps. Every page names the spec version it was written against, and the code comes from projects that run.
+template: splash
+pageType: hub
+hero:
+  tagline: Build, debug and migrate MCP servers and MCP Apps. Every page names the spec version it targets, and its code comes from a project that runs.
+  actions:
+    - text: What MCP is
+      link: /en/learn/what-is-mcp/
+      icon: right-arrow
+    - text: Fix an error
+      link: /en/errors/
+      variant: minimal
+---
+
+## Start from what you are doing
+
+<div class="task-grid">
+  <a href="/en/server/"><strong>I want to write a server</strong><span>TypeScript, Python, Java or Go, tested against both protocol generations.</span></a>
+  <a href="/en/apps/first-app/"><strong>I want to build an MCP App</strong><span>A tool that returns an interactive view, rendered by the host.</span></a>
+  <a href="/en/debug/stdio-checklist/"><strong>My server does not start</strong><span>Run the exact command, keep stdout clean, check env and PATH.</span></a>
+  <a href="/en/errors/"><strong>I have an error message</strong><span>Paste the exact text the client printed and get the likely causes.</span></a>
+  <a href="/en/tools/config/"><strong>I am connecting a client</strong><span>Generate the config for Claude Code, Codex, Cursor or Cherry Studio.</span></a>
+  <a href="/en/migrate/"><strong>I followed an old tutorial</strong><span>What changed since SSE, sessions and the initialize handshake.</span></a>
+  <a href="/en/deploy/"><strong>I am putting a server online</strong><span>Docker, nginx without broken streams, and OAuth.</span></a>
+  <a href="/en/spec/diff/"><strong>What changed in the spec?</strong><span>Every method and type that changed from 2025-11-25 to 2026-07-28.</span></a>
+</div>
+
+## How this site is written
+
+- **One spec version per page.** Pages target MCP **2026-07-28** unless they say otherwise. Older behavior only appears on migration pages and in clearly marked notes.
+- **Code that runs.** Snippets come from projects under `examples/mcp/` in the [source repository](https://github.com/web-casa/router), pinned to the versions shown at the top of each page.
+- **Evidence levels.** E1 means summarized from official documentation; E2 means reproduced in a recorded environment; E3 means tested in a real client.

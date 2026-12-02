@@ -1,0 +1,62 @@
+---
+title: 'Bad Request: Missing session ID'
+description: Python MCP Server 把请求当成了 2025 风格的 Streamable HTTP，期待一个先前 initialize 拿到的 Mcp-Session-Id。请求缺少 MCP-Protocol-Version 请求头，或者它是 GET。
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Missing session ID', 'Mcp-Session-Id', 'No valid session ID', 'mcp session id', 'mcp 缺少 session id', 'mcp 会话 id 报错', 'mcp 会话 缺失']
+match:
+  patterns: ['Missing session ID', 'No valid session ID']
+  regex: ['[Ss]ession ID']
+causes:
+  - id: no-version-header
+    likelihood: high
+    anchor: '#请求没有-mcp-protocol-version-请求头'
+  - id: get
+    likelihood: medium
+    anchor: '#请求是-get'
+  - id: no-initialize
+    likelihood: medium
+    anchor: '#2025-年的客户端跳过了-initialize'
+sidebar:
+  order: 12
+  label: Missing session ID
+sourceHash: 'e888ec287d7caed8'
+---
+
+## 这个报错是什么意思
+
+在 2025-11-25 及以前，Streamable HTTP Server 可以在 `initialize` 之后通过 `Mcp-Session-Id` 请求头发一个会话 ID，并要求之后的每个请求都带上它。2026-07-28 去掉了会话。同时支持两代协议的 Server 必须判断一个请求属于哪一代；我们测试时，Python SDK 2.3.0 是看 `MCP-Protocol-Version` 请求头来判断的。
+
+我们发了一个 2026-07-28 的 `tools/list` 请求，版本写在 `_meta` 里，但没有带这个请求头，得到：
+
+```json
+{"error":{"code":-32600,"message":"Bad Request: Missing session ID"}}
+```
+
+## 请求没有 MCP-Protocol-Version 请求头
+
+手写请求和自己写的客户端这样改：每个 POST 都带上这个请求头，版本和 `_meta` 里的一致。
+
+```bash
+-H 'MCP-Protocol-Version: 2026-07-28'
+```
+
+加上请求头后，同一个请求返回了工具列表。基于官方 SDK 的客户端会自动发送它。
+
+## 请求是 GET
+
+对同一个 Server 直接 `GET /mcp`（比如在浏览器里打开），同样返回 `400` 和 `Bad Request: Missing session ID`。这个端点是给 POST 用的，这个响应只说明 Server 在运行。见 [405 on GET /mcp](/zh/errors/method-not-allowed-405/)。
+
+## 2025 年的客户端跳过了 initialize
+
+2025-11-25 的客户端必须先调用 `initialize`，再发送 Server 返回的 `Mcp-Session-Id`。如果你在写这样的客户端，或者有代理把这个请求头去掉了，Server 就找不到会话。保持请求头完整，或者把客户端改成 2026-07-28，它不需要会话。
+
+## 相关页面
+
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)
+- [请求头和请求体不一致（-32020）](/zh/errors/header-mismatch/)：同样情况下 TypeScript Server 的说法。

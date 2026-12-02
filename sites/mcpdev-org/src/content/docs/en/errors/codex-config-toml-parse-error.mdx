@@ -1,0 +1,73 @@
+---
+title: 'Codex: TOML parse error in config.toml'
+description: Codex will not start because config.toml is not valid TOML. With MCP servers this is almost always a Windows path with backslashes inside double quotes.
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio]
+os: [windows]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['TOML parse error', 'failed to load bootstrap configuration', 'failed to reload config', 'codex desktop stuck loading', 'missing escaped value', 'too few unicode value digits', 'codex config.toml 报错', 'codex windows 路径 反斜杠', 'codex 启动失败 配置']
+match:
+  patterns: ['TOML parse error', 'failed to load bootstrap configuration', 'failed to reload config', 'missing escaped value', 'too few unicode value digits']
+  regex: ['config\.toml:\d+:\d+']
+causes:
+  - id: backslash
+    likelihood: high
+    anchor: '#a-windows-path-inside-double-quotes'
+  - id: other-syntax
+    likelihood: low
+    anchor: '#other-toml-mistakes'
+sidebar:
+  order: 41
+  label: Codex TOML parse error
+sources:
+  - label: OpenAI community — Codex hangs on an invalid TOML escape in a Windows MCP path
+    url: https://community.openai.com/t/codex-desktop-app-hangs-on-startup-when-config-toml-contains-invalid-toml-escape-in-mcp-windows-path/1389631
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+Codex reads `config.toml` before doing anything else, and one syntax error stops it. We wrote Windows paths into a test config and ran `codex mcp list` with Codex CLI 0.164.0 (on Linux; the parser is the same):
+
+```text
+Error: failed to load bootstrap configuration
+
+Caused by:
+    0: …/config.toml:3:13: missing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\`, `"`, `x`, `u`, `U`
+    1: TOML parse error at line 3, column 13
+         |
+       3 | args = ["D:\dev\server.js"]
+         |             ^
+```
+
+A path starting with `C:\Users` fails differently, because `\U` starts a Unicode escape:
+
+```text
+config.toml:3:14: too few unicode value digits, expected unicode hexadecimal value
+TOML parse error at line 3, column 14
+```
+
+A community report (accessed 2026-10-29) describes the Codex desktop app on Windows staying on its loading screen with the same mistake. The window showed no error; the app's log had `failed to reload config: …config.toml:150:77:` followed by the same `missing escaped value` text. Reinstalling did not help, because the broken file stays in `%USERPROFILE%\.codex`.
+
+## A Windows path inside double quotes
+
+In TOML, `\` inside `"…"` starts an escape sequence. Use one of these instead:
+
+```toml
+args = ['D:\dev\server.js']        # single quotes: taken literally
+args = ["D:\\dev\\server.js"]      # doubled backslashes
+args = ["D:/dev/server.js"]        # forward slashes, which Windows accepts
+```
+
+We checked the single-quoted form: `codex mcp list` then loaded the file and showed the path unchanged. The line and column in the message point at the bad character.
+
+## Other TOML mistakes
+
+The same message appears for any syntax error: a missing closing quote or bracket, a table name used twice, or JSON pasted from another client's config. Codex uses TOML (`[mcp_servers.name]` tables), not the JSON `mcpServers` object most other clients use.
+
+## Related
+
+- [Connect an MCP server to Codex](/en/clients/codex/)

@@ -1,0 +1,63 @@
+---
+title: 'MCP tool call requires approval, but approval policy is never'
+description: 在 codex exec 里没人能批准 MCP 工具调用，于是 Codex 拒绝了它。在配置里为可信 Server 的工具预先批准，或者改用交互模式。
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['requires approval', 'approval policy is never', 'codex exec mcp', 'default_tools_approval_mode', 'codex mcp 需要批准', 'codex exec 工具调用 失败', 'codex 工具 批准 报错']
+match:
+  patterns: ['MCP tool call requires approval', 'approval policy is never']
+  regex: ['requires approval, but approval policy is (never|\w+)']
+causes:
+  - id: non-interactive
+    likelihood: high
+    anchor: '#codex-exec-没法询问你'
+sidebar:
+  order: 40
+  label: Codex requires approval
+sourceHash: 'b19433296ac6e9da'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 这个报错是什么意思
+
+Codex 在运行 MCP 工具之前会先征求批准。非交互的 `codex exec` 里没人可问，批准策略又是 `never`，调用就被拒绝了。用 Codex CLI 0.164.0 和我们的示例 Server，工具调用失败并报：
+
+```text
+MCP tool call requires approval, but approval policy is never
+```
+
+Server 本身没问题：列出它的工具是正常的，工具获得批准后同样的调用也成功了。
+
+## codex exec 没法询问你
+
+对你信任的 Server，在 `config.toml` 里预先批准它的工具：
+
+```toml
+[mcp_servers.hello-ts]
+command = "node"
+args = ["/absolute/path/to/server.ts"]
+default_tools_approval_mode = "approve"
+```
+
+或者只在本次运行时通过命令行指定：
+
+```bash
+codex exec -c 'mcp_servers.hello-ts.default_tools_approval_mode="approve"' "…" < /dev/null
+```
+
+这样设置后，我们对 `add` 的调用返回了 `{"sum":5}`。
+
+<Aside type="caution">这会让这个 Server 的所有工具在没有人查看参数的情况下运行。只对可以无人值守运行的 Server 这样做，比如只读的 Server。</Aside>
+
+如果需要逐个批准调用，就用交互模式运行 Codex，而不是 `codex exec`。
+
+## 相关页面
+
+- [把 MCP Server 接入 Codex](/zh/clients/codex/)
+- [Codex：config.toml 解析错误](/zh/errors/codex-config-toml-parse-error/)

@@ -1,0 +1,120 @@
+---
+title: 用 TypeScript 写第一个无状态 MCP Server
+description: 用 TypeScript SDK v2 写一个 MCP Server，用 MCP Inspector 测试，并确认它同时能应答 2025-11-25 和 2026-07-28 客户端。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/hello-server
+aliases: ['mcp server typescript', 'mcp typescript sdk v2', 'registerTool', 'serveStdio', 'mcp server 开发 nodejs', 'mcp server 教程', 'mcp sdk v2 怎么写']
+sidebar:
+  order: 1
+  label: 第一个 Server（TypeScript）
+sources:
+  - label: TypeScript SDK v2 — Tools
+    url: https://ts.sdk.modelcontextprotocol.io/v2/servers/tools
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Serving over stdio
+    url: https://ts.sdk.modelcontextprotocol.io/v2/serving/stdio
+    accessed: '2026-10-29'
+  - label: TypeScript SDK v2 — Upgrade from v1
+    url: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2
+    accessed: '2026-10-29'
+sourceHash: '599151389fcaa96d'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/ts/hello-server/src/server.ts?raw';
+
+本篇写一个只有一个工具 `add` 的 Server：输入两个数，以结构化数据返回它们的和。故意写得很小。它跑通之后，其他功能无非是再多加几个工具。
+
+## 开始之前
+
+- **Node.js 22.19 或更高。** SDK 本身要求 Node 20，但测试用的 MCP Inspector 要求 22.19。Node 22.18 起可以直接运行 `.ts` 文件，所以本篇没有构建步骤。我们在 Node 24.21 上测试。
+- 一个终端。最后一步之前都不需要 MCP 客户端。
+
+## 写代码
+
+<Step where="terminal" title="创建项目并安装 SDK">
+
+```bash
+mkdir hello-server && cd hello-server
+npm init -y
+npm pkg set type=module
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+</Step>
+
+这个包是 <Version stack="ts-server" />。v2 把原来的 `@modelcontextprotocol/sdk` 拆成了客户端和服务端两个独立的包，所以安装 `@modelcontextprotocol/sdk` 的教程讲的是 v1。
+
+<Step where="editor" title="编写 src/server.ts">
+
+<Code code={serverSource} lang="ts" title="src/server.ts" />
+
+</Step>
+
+每部分的作用：
+
+- **`serveStdio(factory)`** 通过 stdio 运行 Server。不用自己创建传输对象，也不用调用 `connect()`；每来一个连接，SDK 就调用一次你的工厂函数生成 Server。
+- **`registerTool(name, config, handler)`** 声明一个工具。`inputSchema` 和 `outputSchema` 是 Zod schema，SDK 会把它们转成 JSON Schema 发给客户端，并在两个方向上校验数据。
+- **`structuredContent`** 是给程序读的结果。SDK 在发出前按 `outputSchema` 校验它。`content` 里的文本是给只能显示文本的客户端看的。
+- **`console.error`** 输出到 stderr。stdio Server 里绝对不要用 `console.log`：stdout 用来传协议，多出一行就会让客户端解析失败。
+
+## 测试
+
+<Step where="terminal" title="用 Inspector CLI 列出工具" expected="一个 JSON 列表，里面只有 add 一个工具，以及它的输入、输出 schema。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method tools/list
+```
+
+</Step>
+
+<Step where="terminal" title="调用工具" expected="structuredContent 为 {&quot;sum&quot;: 5}，_meta 里的 Server 名称是 hello-ts。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+```json
+{"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"hello-ts","version":"1.0.0"}},
+ "content":[{"type":"text","text":"{\"sum\":5}"}],"structuredContent":{"sum":5}}}
+```
+
+</Step>
+
+带 `serverInfo` 的 `_meta` 字段只在 2026-07-28 协议下出现。把同一条命令改成 `--protocol-era legacy`，它就没了，因为这时 Inspector 用 2025-11-25 握手连接。直接给 Inspector 一条命令时，它默认用 `legacy`，所以本篇都加了 `auto`。
+
+## 一个 Server，两代协议
+
+我们用 TypeScript 客户端 SDK 以三种方式连接写好的 Server：
+
+| 客户端设置 | 协商出的版本 |
+|---|---|
+| 默认（不设 `versionNegotiation`） | 2025-11-25 |
+| `versionNegotiation: { mode: 'auto' }` | 2026-07-28 |
+| `versionNegotiation: { mode: { pin: '2026-07-28' } }` | 2026-07-28 |
+
+为了兼容旧客户端，你不需要多写任何代码，SDK 两种都处理。反过来，写客户端的人要知道：**TypeScript 客户端 SDK v2 不设置 `versionNegotiation` 时，仍然走 2025-11-25 握手。**
+
+<Aside type="caution" title="v1 教程里的代码">
+`import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'` 用的是 v1 的包，v2 里没有它。v2 仍然保留了 `StdioServerTransport` 和 `server.connect(transport)`，但我们测试时，这样启动的 Server 只会用 2025-11-25 协议应答；要同时支持 2026-07-28，得用 `serveStdio()`。见[从 SDK v1 升级到 v2](/zh/migrate/ts-sdk-v1-to-v2/)。
+</Aside>
+
+## 接入客户端
+
+客户端需要知道启动 Server 的命令，路径要写绝对路径：
+
+```bash
+node /absolute/path/to/hello-server/src/server.ts
+```
+
+每个客户端用自己的格式保存这条命令，见 [Codex](/zh/clients/codex/)。如果客户端报 `Connection closed`，见[这条错误](/zh/errors/stdio-connection-closed/)。

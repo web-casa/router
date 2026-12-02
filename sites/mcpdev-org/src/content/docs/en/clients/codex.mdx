@@ -1,0 +1,148 @@
+---
+title: Connect an MCP server to Codex
+description: Add stdio and remote MCP servers to the Codex CLI, where the config lives, how to approve tool calls in codex exec, and what breaks on Windows.
+pageType: client
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+example: ts/hello-server
+aliases: ['codex mcp', 'codex config.toml mcp_servers', 'codex mcp 报错', 'codex mcp add', 'requires approval']
+sidebar:
+  order: 1
+  label: Codex
+sources:
+  - label: Codex documentation — Model Context Protocol
+    url: https://learn.chatgpt.com/docs/extend/mcp
+    accessed: '2026-10-29'
+  - label: GitHub issue — Codex MCP startup timeout (startup_timeout_sec)
+    url: https://github.com/openai/codex/issues/11851
+    accessed: '2026-10-29'
+  - label: OpenAI community — Codex hangs on an invalid TOML escape in a Windows MCP path
+    url: https://community.openai.com/t/codex-desktop-app-hangs-on-startup-when-config-toml-contains-invalid-toml-escape-in-mcp-windows-path/1389631
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+
+Tested with **Codex CLI 0.164.0** on Linux (arm64), using our [TypeScript example server](/en/server/ts/first-server/). Windows notes at the end are from public reports and are not yet tested by us.
+
+## Where the configuration lives
+
+Codex reads MCP servers from `config.toml` in its home directory: `~/.codex/config.toml`, or `$CODEX_HOME/config.toml` if you set `CODEX_HOME`. Each server is a `[mcp_servers.<name>]` table.
+
+## Add a local (stdio) server
+
+<Step where="terminal" title="Add it with the CLI">
+
+```bash
+codex mcp add hello-ts -- node /absolute/path/to/hello-server/src/server.ts
+```
+
+</Step>
+
+Everything after `--` is the command that starts the server. Codex writes:
+
+```toml
+[mcp_servers.hello-ts]
+command = "node"
+args = ["/absolute/path/to/hello-server/src/server.ts"]
+```
+
+Environment variables go into a sub-table. `codex mcp add hello-py --env API_KEY=… -- uv run …` produces:
+
+```toml
+[mcp_servers.hello-py.env]
+API_KEY = "…"
+```
+
+<Aside type="caution" title="Keys in config files">
+Values in `env` are stored in plain text in `config.toml`. `codex mcp list` masks them as `*****`, but the file does not. Do not commit this file or paste it into an issue.
+</Aside>
+
+## Add a remote (Streamable HTTP) server
+
+```bash
+codex mcp add my-remote --url https://example.com/mcp --bearer-token-env-var MY_TOKEN
+```
+
+```toml
+[mcp_servers.my-remote]
+url = "https://example.com/mcp"
+bearer_token_env_var = "MY_TOKEN"
+```
+
+The file stores only the variable name. Codex's documentation says it sends the value of that variable in the `Authorization` header as a bearer token. We have not yet tested a remote server that requires a token.
+
+## Check what Codex sees
+
+```bash
+codex mcp list          # all servers, with env values masked
+codex mcp get hello-ts  # the settings of one server
+```
+
+These read the configuration only; they do not start the server. To test the server itself, use the [Inspector](/en/debug/inspector/).
+
+## `codex exec`: “MCP tool call requires approval”
+
+In non-interactive mode (`codex exec`), there is nobody to approve a tool call. With the default settings our call to `add` failed with:
+
+```text
+MCP tool call requires approval, but approval policy is never
+```
+
+For a server you trust, approve its tools. We tested this with the `-c` override `-c 'mcp_servers.hello-ts.default_tools_approval_mode="approve"'`; in `config.toml` the same key is:
+
+```toml
+[mcp_servers.hello-ts]
+command = "node"
+args = ["/absolute/path/to/hello-server/src/server.ts"]
+default_tools_approval_mode = "approve"
+```
+
+With this setting, `codex exec` called `add` with `{"a": 2, "b": 3}` and got `{"sum": 5}` back. Only do this for servers whose tools are safe to run without a person checking each call.
+
+Two more things that tripped us up in scripts:
+
+- `codex exec` waits for more input on stdin if stdin is open (`Reading additional input from stdin...`). Redirect it: `codex exec "…" < /dev/null`.
+- You can try a server without editing the file by passing it with `-c`, for example `-c 'mcp_servers.hello-ts.command="node"'` together with a matching `args` value.
+
+## Environment variables are not passed through
+
+Codex does not hand your shell's environment to a stdio server. In our test, a server that needs `DEMO_API_KEY` exited at startup because the variable never arrived, and `codex exec` printed no MCP error at all: the model just reported that the tool was not available. Either set the value in the server's `env` table, or list the variables Codex should forward from its own environment:
+
+```toml
+[mcp_servers.env-check]
+command = "node"
+args = ["/absolute/path/to/env-check.ts"]
+env_vars = ["DEMO_API_KEY"]
+```
+
+With `env_vars`, the same call succeeded. `codex mcp get` then shows `env: DEMO_API_KEY=*****`.
+
+## Slow servers and startup timeouts
+
+Codex gives each server a limited time to start (`startup_timeout_sec`) and to answer each tool call (`tool_timeout_sec`). Codex's documentation gives defaults of 10 and 60 seconds, but Codex 0.164.0 waited 30 seconds for a server that never started in our test (``MCP client for `hang` timed out after 30 seconds``). Go by the number in your own error message; see [the startup timeout entry](/en/errors/codex-mcp-startup-timeout/). Servers on the JVM, or packages that `npx` downloads on first run, can exceed it. Raise it per server:
+
+```toml
+[mcp_servers.my-java-server]
+startup_timeout_sec = 30
+```
+
+Some older guides use `startup_timeout_ms`. The current documentation only describes `startup_timeout_sec`, and in our test `startup_timeout_ms` had no visible effect while `startup_timeout_sec = 5` changed the limit to 5 seconds. Use `startup_timeout_sec`.
+
+## Windows
+
+From public reports, not yet tested by us:
+
+- **Backslashes in TOML strings.** In a double-quoted TOML string, `\` starts an escape sequence, so `"C:\Users\me\server.js"` is invalid. One bad escape makes the whole file fail to parse, and the desktop app can hang on its loading screen. Use single quotes, which TOML treats literally: `args = ['C:\Users\me\server.js']`, or use forward slashes.
+- **`npx` is a batch file.** Use `command = "cmd"` with `args = ["/c", "npx", …]`, as described in [Connection closed](/en/errors/stdio-connection-closed/#windows-npx-is-not-an-executable).
+
+## Related
+
+- [Generate this configuration](/en/tools/config/)
+- [Where Codex writes logs](/en/debug/logs/#codex)
+- [Checklist for a stdio server that will not start](/en/debug/stdio-checklist/)

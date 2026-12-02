@@ -1,0 +1,74 @@
+---
+title: 'Codex: TOML parse error in config.toml'
+description: config.toml 不是合法的 TOML，Codex 启动不了。和 MCP Server 有关时，几乎都是双引号里写了带反斜杠的 Windows 路径。
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio]
+os: [windows]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['TOML parse error', 'failed to load bootstrap configuration', 'failed to reload config', 'codex desktop stuck loading', 'missing escaped value', 'too few unicode value digits', 'codex config.toml 报错', 'codex windows 路径 反斜杠', 'codex 启动失败 配置', 'codex 桌面版 一直加载']
+match:
+  patterns: ['TOML parse error', 'failed to load bootstrap configuration', 'failed to reload config', 'missing escaped value', 'too few unicode value digits']
+  regex: ['config\.toml:\d+:\d+']
+causes:
+  - id: backslash
+    likelihood: high
+    anchor: '#双引号里的-windows-路径'
+  - id: other-syntax
+    likelihood: low
+    anchor: '#其他-toml-错误'
+sidebar:
+  order: 41
+  label: Codex TOML parse error
+sources:
+  - label: OpenAI community — Codex hangs on an invalid TOML escape in a Windows MCP path
+    url: https://community.openai.com/t/codex-desktop-app-hangs-on-startup-when-config-toml-contains-invalid-toml-escape-in-mcp-windows-path/1389631
+    accessed: '2026-10-29'
+sourceHash: 'abc9c862d674eb52'
+---
+
+## 这个报错是什么意思
+
+Codex 做任何事之前都会先读 `config.toml`，一个语法错误就会让它停下。我们在测试配置里写入 Windows 路径，用 Codex CLI 0.164.0 运行 `codex mcp list`（在 Linux 上，解析器是同一个）：
+
+```text
+Error: failed to load bootstrap configuration
+
+Caused by:
+    0: …/config.toml:3:13: missing escaped value, expected `b`, `e`, `f`, `n`, `r`, `\`, `"`, `x`, `u`, `U`
+    1: TOML parse error at line 3, column 13
+         |
+       3 | args = ["D:\dev\server.js"]
+         |             ^
+```
+
+以 `C:\Users` 开头的路径报错不同，因为 `\U` 会开始一个 Unicode 转义：
+
+```text
+config.toml:3:14: too few unicode value digits, expected unicode hexadecimal value
+TOML parse error at line 3, column 14
+```
+
+一份社区报告（访问于 2026-10-29）描述了 Windows 上的 Codex 桌面版因为同样的错误一直停在加载界面。窗口里没有任何报错；应用日志里是 `failed to reload config: …config.toml:150:77:`，后面跟着同样的 `missing escaped value`。重装也没用，因为出错的文件还留在 `%USERPROFILE%\.codex` 里。
+
+## 双引号里的 Windows 路径
+
+在 TOML 里，`"…"` 中的 `\` 会开始一个转义序列。改用下面任一种写法：
+
+```toml
+args = ['D:\dev\server.js']        # 单引号：按字面意思处理
+args = ["D:\\dev\\server.js"]      # 反斜杠写两次
+args = ["D:/dev/server.js"]        # 正斜杠，Windows 也认
+```
+
+我们验证了单引号写法：`codex mcp list` 随后正常加载了文件，路径原样显示。报错里的行号和列号指向出问题的字符。
+
+## 其他 TOML 错误
+
+任何语法错误都会出现同样的消息：少了右引号或右括号、同一个表名写了两次，或者从别的客户端配置里粘贴了 JSON。Codex 用的是 TOML（`[mcp_servers.name]` 表），不是大多数其他客户端用的 JSON `mcpServers` 对象。
+
+## 相关页面
+
+- [把 MCP Server 接入 Codex](/zh/clients/codex/)

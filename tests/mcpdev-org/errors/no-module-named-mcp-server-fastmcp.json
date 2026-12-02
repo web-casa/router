@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "ModuleNotFoundError: No module named 'mcp.server.fastmcp'",
+      "top": "no-module-named-mcp-server-fastmcp"
+    },
+    {
+      "input": "ImportError: cannot import name 'FastMCP' from 'mcp.server' (/venv/lib/python3.12/site-packages/mcp/server/__init__.py)",
+      "top": "no-module-named-mcp-server-fastmcp"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+---
+title: 版本迁移
+description: 把 MCP Server 和客户端从旧规范版本、旧 SDK 迁移到 2026-07-28 规范。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: '74a190be53ed0787'
+---
+
+MCP **2026-07-28** 删除了协议层会话和 `initialize` 握手，而很多教程仍是旧写法。这里的指南说明要改哪些地方，以及在弃用期内哪些旧功能还能用。
+
+## 指南
+
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)：Server 和客户端的检查清单，以及哪些 SDK 写法会停留在旧协议。
+- [TypeScript SDK 从 v1 升级到 v2](/zh/migrate/ts-sdk-v1-to-v2/)：codemod、实测过的改前改后示例，以及 zod 4 和 `serveStdio()` 两个坑。
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)：MCP over HTTP 的三代写法，以及怎么摆脱 SSE。

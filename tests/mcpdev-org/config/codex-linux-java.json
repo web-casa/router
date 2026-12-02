@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "java",
+    "name": "hello-java",
+    "target": "/opt/mcp/hello-server.jar"
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "~/.codex/config.toml",
+    "snippet": "[mcp_servers.hello-java]\ncommand = \"java\"\nargs = [\"-jar\", \"/opt/mcp/hello-server.jar\"]\nstartup_timeout_sec = 30",
+    "command": "codex mcp add hello-java -- java -jar /opt/mcp/hello-server.jar",
+    "notes": [
+      "codex-startup-timeout",
+      "absolute-path"
+    ]
+  }
+}

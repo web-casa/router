@@ -1,56 +1,205 @@
 ---
 import type { DownloadItem, L10n } from '../data/downloads';
+import DownloadStatus from './DownloadStatus.astro';
 
 interface Props {
   items: DownloadItem[];
   lang: 'en' | 'zh';
+  /** Adds the architecture/type/status filters and the table view. */
+  explore?: boolean;
 }
 
-const { items, lang } = Astro.props;
+const { items, lang, explore = false } = Astro.props;
 const t = (v: L10n) => v[lang];
+const arch = (item: DownloadItem) => item.arch.map((a) => (a === 'arm64' ? 'Arm64' : 'x64')).join(' / ');
 const label = {
-  en: { channel: 'Channel', licence: 'Licence', vendor: 'Vendor', open: 'Open vendor page' },
-  zh: { channel: '渠道', licence: '许可', vendor: '厂商', open: '打开厂商页面' },
+  en: {
+    channel: 'Channel', licence: 'Licence', vendor: 'Vendor', open: 'Open vendor page', where: 'Where on the page', requires: 'You need',
+    size: 'Size', checked: 'Checked', more: 'Details', name: 'Download', status: 'Status', format: 'Format', arch: 'Architecture',
+    filters: 'Filter downloads', all: 'All', image: 'Images', tool: 'Tools', driver: 'Drivers', cards: 'Cards', table: 'Table', view: 'View',
+    current: 'Current', evaluation: 'Evaluation', preview: 'Preview', legacy: 'Legacy', ended: 'End of support',
+    empty: 'Nothing matches these filters.', shown: 'shown',
+  },
+  zh: {
+    channel: '渠道', licence: '许可', vendor: '厂商', open: '打开厂商页面', where: '页面位置', requires: '需要准备',
+    size: '大小', checked: '核验', more: '详情', name: '下载项', status: '状态', format: '格式', arch: '架构',
+    filters: '筛选下载项', all: '全部', image: '镜像', tool: '工具', driver: '驱动', cards: '卡片', table: '表格', view: '视图',
+    current: '当前', evaluation: '评估', preview: '预览', legacy: '遗留', ended: '已停止支持',
+    empty: '没有符合条件的下载项。', shown: '项',
+  },
 }[lang];
+const has = <K extends 'status' | 'kind'>(key: K) => [...new Set(items.map((i) => i[key]))];
+const groups = [
+  { key: 'arch', title: label.arch, values: [...new Set(items.flatMap((i) => i.arch))].map((v) => [v, v === 'arm64' ? 'Arm64' : 'x64']) },
+  { key: 'kind', title: label.format, values: has('kind').map((v) => [v, label[v]]) },
+  { key: 'status', title: label.status, values: has('status').map((v) => [v, label[v]]) },
+].filter((g) => g.values.length > 1);
 ---
 
-<ul class="dl-grid not-content">
+<div class="dl-root not-content" data-dl-root data-view="cards">
   {
-    items.map((item) => (
-      <li class="dl-card">
-        <p class="dl-tags">
-          <span class="dl-tag dl-tag-strong">{t(item.format)}</span>
-          <span class="dl-tag">{t(item.license)}</span>
-        </p>
-        <h3>{t(item.name)}</h3>
-        <p class="dl-note">{t(item.notes)}</p>
-        <dl class="dl-meta">
-          <div>
-            <dt>{label.channel}</dt>
-            <dd>{t(item.channel)}</dd>
-          </div>
-          <div>
-            <dt>{label.vendor}</dt>
-            <dd>{item.vendor}</dd>
-          </div>
-        </dl>
-        <a class="dl-link" href={item.url} target="_blank" rel="noopener noreferrer nofollow">
-          {label.open}
-          <span aria-hidden="true">→</span>
-        </a>
-      </li>
-    ))
+    explore && (
+      <form class="dl-tools" aria-label={label.filters}>
+        {groups.map((g) => (
+          <label>
+            <span>{g.title}</span>
+            <select name={g.key}>
+              <option value="">{label.all}</option>
+              {g.values.map(([value, text]) => <option value={value}>{text}</option>)}
+            </select>
+          </label>
+        ))}
+        <p class="dl-count" aria-live="polite"><b data-dl-count>{items.length}</b> {label.shown}</p>
+        <div class="dl-view" role="group" aria-label={label.view}>
+          <button type="button" data-dl-view="cards" aria-pressed="true">{label.cards}</button>
+          <button type="button" data-dl-view="table" aria-pressed="false">{label.table}</button>
+        </div>
+      </form>
+    )
   }
-</ul>
+  <ul class="dl-grid">
+    {
+      items.map((item) => (
+        <li class="dl-card" data-arch={item.arch.join(' ')} data-kind={item.kind} data-status={item.status}>
+          <p class="dl-tags">
+            <DownloadStatus status={item.status} lang={lang} />
+            <span class="dl-tag">{arch(item)}</span>
+          </p>
+          <h3>{t(item.name)}</h3>
+          <p class="dl-format">{t(item.format)}</p>
+          <p class="dl-note">{t(item.notes)}</p>
+          {item.requires && (
+            <p class="dl-req">
+              <b>{label.requires}</b> {t(item.requires)}
+            </p>
+          )}
+          <a class="dl-link" href={item.url} target="_blank" rel="noopener noreferrer nofollow">
+            {label.open}
+            <span aria-hidden="true">↗</span>
+          </a>
+          <details class="dl-more">
+            <summary>{label.more}</summary>
+            <dl class="dl-meta">
+              {item.where && (
+                <div>
+                  <dt>{label.where}</dt>
+                  <dd>{t(item.where)}</dd>
+                </div>
+              )}
+              {item.size && (
+                <div>
+                  <dt>{label.size}</dt>
+                  <dd>{t(item.size)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{label.channel}</dt>
+                <dd>{t(item.channel)}</dd>
+              </div>
+              <div>
+                <dt>{label.licence}</dt>
+                <dd>{t(item.license)}</dd>
+              </div>
+              <div>
+                <dt>{label.vendor}</dt>
+                <dd>{item.vendor}</dd>
+              </div>
+              <div>
+                <dt>{label.checked}</dt>
+                <dd>{item.checkedAt}</dd>
+              </div>
+            </dl>
+          </details>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    explore && (
+      <div class="dl-table-wrap">
+        <table class="dl-table">
+          <thead>
+            <tr>
+              <th scope="col">{label.name}</th>
+              <th scope="col">{label.status}</th>
+              <th scope="col">{label.arch}</th>
+              <th scope="col">{label.format}</th>
+              <th scope="col">{label.licence}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr data-arch={item.arch.join(' ')} data-kind={item.kind} data-status={item.status}>
+                <th scope="row">
+                  <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">{t(item.name)}</a>
+                </th>
+                <td><DownloadStatus status={item.status} lang={lang} /></td>
+                <td>{arch(item)}</td>
+                <td>{t(item.format)}</td>
+                <td>{t(item.license)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+  {explore && <p class="dl-empty" hidden>{label.empty}</p>}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dl-root]').forEach((root) => {
+    const form = root.querySelector('form');
+    if (!form) return;
+    const cards = root.querySelectorAll<HTMLElement>('.dl-card');
+    const rows = root.querySelectorAll<HTMLElement>('.dl-table tbody tr');
+    const apply = () => {
+      const data = new FormData(form);
+      const match = (el: HTMLElement) =>
+        (['arch', 'kind', 'status'] as const).every((key) => {
+          const want = data.get(key);
+          return !want || (el.dataset[key] ?? '').split(' ').includes(String(want));
+        });
+      let shown = 0;
+      cards.forEach((el) => {
+        el.hidden = !match(el);
+        if (!el.hidden) shown += 1;
+      });
+      rows.forEach((el) => {
+        el.hidden = !match(el);
+      });
+      root.querySelector('[data-dl-count]')!.textContent = String(shown);
+      root.querySelector<HTMLElement>('.dl-empty')!.hidden = shown > 0;
+    };
+    form.addEventListener('change', apply);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    root.querySelectorAll<HTMLButtonElement>('[data-dl-view]').forEach((button) => {
+      button.addEventListener('click', () => {
+        root.dataset.view = button.dataset.dlView;
+        root.querySelectorAll('[data-dl-view]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      });
+    });
+  });
+</script>
 
 <style>
+  .dl-root {
+    margin: 20px 0 28px;
+  }
   .dl-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
     gap: 8px;
-    margin: 20px 0 28px;
+    margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .dl-root[data-view='table'] .dl-grid,
+  .dl-table-wrap {
+    display: none;
+  }
+  .dl-root[data-view='table'] .dl-table-wrap {
+    display: block;
   }
   .dl-card {
     display: flex;
@@ -62,18 +211,15 @@ const label = {
     border-radius: var(--f-r-xl);
     background: var(--f-card);
     font: 14px/20px var(--f-sans);
-    transition:
-      background-color 0.083s var(--f-ease),
-      box-shadow 0.2s var(--f-dec);
   }
-  .dl-card:hover {
-    background: var(--f-card-h);
-    box-shadow: var(--f-sh4);
+  .dl-card[hidden] {
+    display: none;
   }
   .dl-tags {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 4px 8px;
     margin: 0;
   }
@@ -81,30 +227,70 @@ const label = {
     color: var(--f-fg3);
     font: 12px/18px var(--f-sans);
   }
-  .dl-tag-strong {
-    padding: 0 6px;
-    border: 1px solid color-mix(in srgb, var(--f-brand-fg) 45%, transparent);
-    border-radius: var(--f-r-m);
-    background: color-mix(in srgb, var(--f-brand-fg) 10%, transparent);
-    color: var(--f-brand-fg);
-    font-weight: 600;
-  }
   .dl-card h3 {
     margin: 2px 0 0;
     color: var(--f-fg1);
     font: 600 16px/22px var(--f-sans);
   }
+  .dl-format {
+    margin: -6px 0 0;
+    color: var(--f-fg3);
+    font-size: 13px;
+    line-height: 18px;
+  }
   .dl-note {
+    flex: 1;
     margin: 0;
     color: var(--f-fg2);
     font-size: 13px;
     line-height: 20px;
   }
+  .dl-req {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--f-r-m);
+    background: var(--f-sub-p);
+    color: var(--f-fg2);
+    font-size: 13px;
+    line-height: 19px;
+  }
+  .dl-req b {
+    display: block;
+    color: var(--f-fg3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dl-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-top: 4px;
+    padding: 0 12px;
+    border-radius: var(--f-r-m);
+    background: var(--f-brand);
+    color: var(--f-on-brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .dl-link:hover {
+    background: var(--f-brand-h);
+  }
+  .dl-link:active {
+    background: var(--f-brand-p);
+  }
+  .dl-more summary {
+    width: fit-content;
+    color: var(--f-fg3);
+    font-size: 13px;
+    cursor: pointer;
+  }
   .dl-meta {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 2px 16px;
-    margin: 4px 0 0;
+    margin: 8px 0 0;
     padding-top: 8px;
     border-top: 1px solid var(--f-card-st);
     font-size: 13px;
@@ -121,24 +307,100 @@ const label = {
     color: var(--f-fg1);
     overflow-wrap: anywhere;
   }
-  .dl-link {
-    align-self: flex-start;
-    margin-top: auto;
-    padding-top: 6px;
-    color: var(--f-link);
+  .dl-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    font: 13px/18px var(--f-sans);
+  }
+  .dl-tools label {
+    display: grid;
+    gap: 2px;
+    color: var(--f-fg3);
+  }
+  .dl-tools select {
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--f-st2);
+    border-radius: var(--f-r-m);
+    background: var(--f-bg1);
+    color: var(--f-fg1);
+    font: inherit;
+  }
+  .dl-count {
+    margin: 0 0 7px auto;
+    color: var(--f-fg3);
+  }
+  .dl-view {
+    display: inline-flex;
+    border: 1px solid var(--f-st2);
+    border-radius: var(--f-r-m);
+    overflow: hidden;
+  }
+  .dl-view button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--f-fg2);
+    font: inherit;
+    cursor: pointer;
+  }
+  .dl-view button[aria-pressed='true'] {
+    background: var(--f-sub-s);
+    color: var(--f-fg1);
     font-weight: 600;
-    text-decoration: none;
   }
-  .dl-link span {
-    display: inline-block;
-    margin-inline-start: 4px;
-    transition: translate 0.167s var(--f-dec);
+  .dl-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
   }
-  .dl-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .dl-table {
+    width: 100%;
+    min-width: 42rem;
+    border-collapse: collapse;
+    font: 13px/19px var(--f-sans);
   }
-  .dl-link:hover span {
-    translate: 3px 0;
+  .dl-table th,
+  .dl-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--f-card-st);
+    color: var(--f-fg2);
+    text-align: start;
+    vertical-align: top;
+  }
+  .dl-table thead th {
+    color: var(--f-fg3);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dl-table tbody th {
+    font-weight: 600;
+  }
+  .dl-table a {
+    color: var(--f-link);
+  }
+  .dl-table tr[hidden] {
+    display: none;
+  }
+  .dl-empty {
+    margin: 12px 0 0;
+    color: var(--f-fg3);
+    font: 14px/20px var(--f-sans);
+  }
+  @media (max-width: 40rem) {
+    .dl-tools label {
+      flex: 1 1 40%;
+    }
+    .dl-tools select {
+      width: 100%;
+    }
+    .dl-count {
+      margin-inline-start: 0;
+    }
   }
 </style>

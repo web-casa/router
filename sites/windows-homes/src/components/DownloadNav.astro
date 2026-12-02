@@ -1,0 +1,68 @@
+---
+import { categoryCounts } from '../data/downloads';
+
+interface Props {
+  lang: 'en' | 'zh';
+  current: 'get' | 'index' | 'windows' | 'server' | 'tools' | 'lab';
+}
+
+const { lang, current } = Astro.props;
+const tabs = [
+  { key: 'index', en: 'Overview', zh: '总览' },
+  { key: 'get', en: 'Get an ISO', zh: '找 ISO' },
+  { key: 'windows', en: 'Windows', zh: 'Windows', n: categoryCounts.windows },
+  { key: 'server', en: 'Server', zh: 'Server', n: categoryCounts.server },
+  { key: 'tools', en: 'Tools', zh: '工具', n: categoryCounts.tools },
+  { key: 'lab', en: 'Lab', zh: '实验室', n: categoryCounts.lab },
+] as const;
+const href = (key: string) => `/${lang}/downloads/${key === 'index' ? '' : `${key}/`}`;
+---
+
+<nav class="dl-nav not-content" aria-label={lang === 'zh' ? '下载分类' : 'Download categories'}>
+  {
+    tabs.map((tab) => (
+      <a href={href(tab.key)} aria-current={tab.key === current ? 'page' : undefined}>
+        {tab[lang]}
+        {'n' in tab && <span>{tab.n}</span>}
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .dl-nav {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 24px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--f-card-st);
+    scrollbar-width: none;
+  }
+  .dl-nav a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-bottom: 3px solid transparent;
+    color: var(--f-fg2);
+    font: 14px/20px var(--f-sans);
+    text-decoration: none;
+  }
+  .dl-nav a:hover {
+    color: var(--f-fg1);
+    background: var(--f-sub-h);
+  }
+  .dl-nav a[aria-current='page'] {
+    border-bottom-color: var(--f-brand-fg);
+    color: var(--f-fg1);
+    font-weight: 600;
+  }
+  .dl-nav span {
+    color: var(--f-fg3);
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+title: '405 Method not allowed on GET /mcp'
+description: 在浏览器里打开 MCP 端点，或者客户端想通过 GET 拿 SSE 流，2026-07-28 的 Server 会返回 405。这个端点只接受 POST。
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, python]
+transports: [streamable-http, http-sse]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['405 Method Not Allowed', 'Method not allowed.', 'GET /mcp', 'mcp 浏览器 打开 405', 'mcp get 405', 'mcp sse get 不能用', '浏览器打开 mcp 地址 报错']
+match:
+  patterns: ['Method not allowed.', '405 Method Not Allowed']
+  regex: ['\b405\b']
+causes:
+  - id: browser
+    likelihood: high
+    anchor: '#你在浏览器里打开了端点'
+  - id: old-client
+    likelihood: medium
+    anchor: '#客户端想要一个-get-流'
+sidebar:
+  order: 11
+  label: 405 on GET /mcp
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Earlier Streamable HTTP Revisions
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#earlier-streamable-http-revisions
+    accessed: '2026-10-29'
+sourceHash: '2b95a4ced918ef1c'
+---
+
+## 这个报错是什么意思
+
+2026-07-28 的 Streamable HTTP 传输方式只有一个端点，只接受 **POST**。规范说，Server 在这个端点收到 `GET` 或 `DELETE` 时应当回答 `405 Method Not Allowed`。用 `createMcpHandler` 搭的 TypeScript SDK v2 Server 正是这样回答的：
+
+```text
+HTTP/1.1 405 Method Not Allowed
+{"jsonrpc":"2.0","error":{"code":-32000,"message":"Method not allowed."},"id":null}
+```
+
+不同的 Server 表现不一样。Python SDK 2.3.0 对同样的 `GET` 回答 `400` 和 `Bad Request: Missing session ID`（见[那一条](/zh/errors/missing-session-id/)）；而在 Express 里只注册了 `app.post('/mcp')` 的 TypeScript Server 回答 `404`。
+
+## 你在浏览器里打开了端点
+
+浏览器发的是 `GET`。在那里看到 `405` 是正常的，说明 Server 在运行。改用真正的客户端测试：[Inspector CLI](/zh/debug/inspector/)，或者 [SSE 迁移指南](/zh/migrate/sse-to-streamable-http/) 里的 curl 请求。
+
+## 客户端想要一个 GET 流
+
+有两类旧客户端会发 `GET`：
+
+- **HTTP+SSE 客户端（2024-11-05）。** 它们打开 `GET /sse`，等待一个 `endpoint` 事件。让它们连接仍提供 SSE 的 Server，或者把客户端改成 Streamable HTTP。
+- **2025 年的 Streamable HTTP 客户端**，会单独打开一个 `GET` 流来接收 Server 的通知。2026-07-28 里它被 `subscriptions/listen` 取代：这是一个 POST 请求，响应会一直保持打开。
+
+如果客户端里的 URL 以 `/sse` 结尾，说明它配置的是旧的传输方式。
+
+## 自己验证一下
+
+```bash
+curl -i http://127.0.0.1:8000/mcp
+```
+
+只要得到上面任何一种回答（`405`、`400 Missing session ID`、`404`），就说明有 Web 服务在监听，问题出在请求方法或路径，而不是网络。如果 curl 报 `Connection refused`，请看 [fetch failed](/zh/errors/fetch-failed/)。要检查 MCP 那一层，按 [415 Unsupported Media Type](/zh/errors/unsupported-media-type-415/) 里的方式发一个 POST。
+
+## 相关页面
+
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)
+- [传输方式](/zh/learn/transports/)

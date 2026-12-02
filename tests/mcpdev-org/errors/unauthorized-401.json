@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "input": "Streamable HTTP error: Error POSTing to endpoint: {\"error\":\"invalid_token\",\"error_description\":\"Missing or invalid access token\"}",
+      "top": "unauthorized-401"
+    },
+    {
+      "input": "Version negotiation failed: the server requires authorization (HTTP 401)",
+      "top": "unauthorized-401"
+    },
+    {
+      "input": "{\"error\":{\"code\":\"auth_required\",\"message\":\"Interactive OAuth requires a TTY on stdin or stderr (or MCP_AUTO_OPEN_ENABLED=true). For CI/non-interactive runs use --stored-auth-only.\"}}",
+      "top": "unauthorized-401"
+    }
+  ],
+  "note": "401 must beat endpoint-404 and version-negotiation-failed"
+}

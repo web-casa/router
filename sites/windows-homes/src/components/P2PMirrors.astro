@@ -1,0 +1,142 @@
+---
+import { p2pMirrors } from '../data/downloads';
+
+const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+---
+
+<div class="p2p not-content" data-p2p>
+  {
+    p2pMirrors.map((m) => (
+      <section>
+        <p class="p2p-tag">第三方来源 · 非微软官方</p>
+        <h3>{m.name.zh}</h3>
+        <p class="p2p-file"><code>{m.fileName}</code> · {gb(m.bytes)}</p>
+        <div class="p2p-actions">
+          <a href={m.magnet} rel="nofollow noreferrer">打开磁力链接</a>
+          <a href={m.ed2k} rel="nofollow noreferrer">打开 eMule 链接</a>
+          <button type="button" data-copy={m.magnet}>复制磁力</button>
+          <button type="button" data-copy={m.ed2k}>复制 ed2k</button>
+        </div>
+        <p class="p2p-label">微软公布的 SHA256，下载后请比对：</p>
+        <div class="p2p-hash">
+          <code>{m.sha256}</code>
+          <button type="button" data-copy={m.sha256}>复制</button>
+        </div>
+        <div class="p2p-hash">
+          <code>{`(Get-FileHash .\\${m.fileName} -Algorithm SHA256).Hash -eq '${m.sha256}'`}</code>
+          <button type="button" data-copy={`(Get-FileHash .\\${m.fileName} -Algorithm SHA256).Hash -eq '${m.sha256}'`}>复制</button>
+        </div>
+        <p class="p2p-note">返回 <code>True</code> 才是原版文件。</p>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-p2p] [data-copy]').forEach((button) => {
+    const idle = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        button.textContent = '已复制';
+        setTimeout(() => (button.textContent = idle), 1500);
+      } catch {
+        // Clipboard refused: the links can still be opened directly.
+      }
+    });
+  });
+</script>
+
+<style>
+  .p2p {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 24px;
+    font: 14px/20px var(--f-sans);
+  }
+  section {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
+  }
+  p {
+    margin: 0;
+  }
+  .p2p-tag {
+    color: var(--f-warn-fg);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  h3 {
+    margin: 2px 0 4px;
+    color: var(--f-fg1);
+    font: 600 16px/22px var(--f-sans);
+  }
+  .p2p-file,
+  .p2p-label,
+  .p2p-note {
+    color: var(--f-fg3);
+    font-size: 13px;
+  }
+  code {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .p2p-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0;
+  }
+  a,
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--f-st2);
+    border-radius: var(--f-r-m);
+    background: transparent;
+    color: var(--f-fg1);
+    font: 13px/18px var(--f-sans);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  a:first-child {
+    border-color: var(--f-brand);
+    background: var(--f-brand);
+    color: var(--f-on-brand);
+    font-weight: 600;
+  }
+  a:hover,
+  button:hover {
+    background: var(--f-sub-h);
+  }
+  a:first-child:hover {
+    background: var(--f-brand-h);
+  }
+  .p2p-hash {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 6px 6px 12px;
+    border: 1px solid var(--f-st3);
+    border-radius: var(--f-r-m);
+    background: var(--f-bg2);
+  }
+  .p2p-hash code {
+    flex: 1;
+    min-width: 0;
+    color: var(--f-fg1);
+  }
+  .p2p-note {
+    margin-top: 6px;
+  }
+</style>

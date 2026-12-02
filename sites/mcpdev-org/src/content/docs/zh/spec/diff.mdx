@@ -1,0 +1,66 @@
+---
+title: '规范差异：2025-11-25 → 2026-07-28'
+description: MCP 最近两个修订版之间改动的每个方法、类型和字段，从官方 schema.json 计算得出，并说明每项改动的含义。
+pageType: reference
+specVersion: ['2025-11-25', '2026-07-28']
+aliases: ['mcp spec diff', 'mcp 2026-07-28 changes', 'mcp schema diff', 'mcp 规范 区别', 'mcp 新版 改了什么', '2025-11-25 2026-07-28 区别']
+sidebar:
+  order: 2
+  label: 差异 2025-11-25 → 2026-07-28
+sources:
+  - label: MCP specification repository — schema/2025-11-25 and schema/2026-07-28 (commit 9850cae)
+    url: https://github.com/modelcontextprotocol/modelcontextprotocol/tree/9850cae8923b0ee3d19a4476f1010b97aa161a55/schema
+    license: Apache-2.0 (with MIT for unrelicensed contributions)
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Changelog
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Deprecated features
+    url: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+    accessed: '2026-10-29'
+sourceHash: '7d98f246adef2051'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import SpecDiff from '@components/spec/SpecDiff.astro';
+
+本页对比两个修订版的官方 `schema.json`。表格在构建网站时生成，数据来自我们仓库里保存的两份原文件，所以和 schema 的内容完全一致。方法一栏的说明是我们写的。
+
+<SpecDiff lang="zh" section="summary" />
+
+<Aside title="schema 差异看不到的东西">
+有些最大的改动是规则，不是类型：比如 `Mcp-Method` 这类 HTTP 头、`400` 和 `404` 状态码，以及哪些功能**已弃用**。已弃用的功能（Roots、Sampling、Logging、HTTP+SSE、动态客户端注册）还留在 schema 里，所以这里不会显示为删除。这些内容请看 [2026-07-28 导读](/zh/spec/2026-07-28/)和[官方 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)。
+</Aside>
+
+## 方法
+
+核心协议去掉了 13 个方法，新增了 3 个。
+
+<SpecDiff lang="zh" section="methods" />
+
+## 新增的定义
+
+新类型大多服务于三项功能：每个请求自带的 `_meta` 信封（`RequestMetaObject`、`ResultMetaObject`）、多轮往返请求（`InputRequiredResult`、`InputRequests`、`InputResponses`）和缓存（`CacheableResult`）。各个 `…ResultResponse` 是把对应结果包起来的完整 JSON-RPC 响应；各个错误类型给规范里的每个错误码单独定义了 schema。
+
+<SpecDiff lang="zh" section="added" />
+
+## 删除的定义
+
+<SpecDiff lang="zh" section="removed" />
+
+## 改动的定义
+
+`+` 表示新增的字段，`−` 表示删除的字段，`~` 表示类型或约束有变化，箭头两边是旧的和新的形状。很多行都有两个相同的规律：结果新增了必填的 `resultType`，列表类结果新增了 `ttlMs` 和 `cacheScope`。
+
+<SpecDiff lang="zh" section="changed" />
+
+## 本页怎么生成
+
+- 两份 schema 文件从规范仓库的 `9850cae` 提交原样复制，旁边记录了 SHA-256。文件变了而 hash 没更新，检查就会让构建失败。
+- 判断一个定义有没有结构变化时，忽略 `description` 和 `title` 文字。只改了措辞的定义单独列出。
+- 链接指向官方 schema 参考页。少数基础类型在那里没有锚点，这些链接到页面顶部。
+
+## 相关页面
+
+- [MCP 2026-07-28 导读](/zh/spec/2026-07-28/)
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)

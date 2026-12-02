@@ -1,0 +1,549 @@
+{
+  "ranAt": "2026-10-29T00:36:39.535Z",
+  "arch": "arm64",
+  "platform": "linux 7.2.12-orbstack-00394-gbecdd6130068",
+  "node": "v24.21.0",
+  "client": "@modelcontextprotocol/client@2.4.0",
+  "results": [
+    {
+      "id": "ts",
+      "stack": "ts-server",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-ts 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-ts 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-ts 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "stack": "python",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-python 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "java",
+      "stack": "java",
+      "expect": "legacy",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-java 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-java 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": false,
+          "error": "Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)"
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "stack": "go",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-go 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-go 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-go 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ts-http",
+      "stack": "ts-node",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-ts-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-ts-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-ts-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ts-notes",
+      "stack": "ts-server",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "notes-ts 1.0.0",
+          "tools": [
+            "search_notes"
+          ],
+          "result": {
+            "ids": [
+              "release"
+            ]
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "notes-ts 1.0.0",
+          "tools": [
+            "search_notes"
+          ],
+          "result": {
+            "ids": [
+              "release"
+            ]
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "notes-ts 1.0.0",
+          "tools": [
+            "search_notes"
+          ],
+          "result": {
+            "ids": [
+              "release"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "py-http",
+      "stack": "python",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "py-asgi",
+      "stack": "python",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-python-http 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "apps-dice",
+      "stack": "ext-apps",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "dice-app 1.0.0",
+          "tools": [
+            "roll_dice"
+          ],
+          "result": {
+            "sides": 6,
+            "value": 4
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "dice-app 1.0.0",
+          "tools": [
+            "roll_dice"
+          ],
+          "result": {
+            "sides": 6,
+            "value": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "dice-app 1.0.0",
+          "tools": [
+            "roll_dice"
+          ],
+          "result": {
+            "sides": 6,
+            "value": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "go-http",
+      "stack": "go",
+      "expect": "modern",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-go-http 1.0.0",
+          "tools": [
+            "add",
+            "count"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-go-http 1.0.0",
+          "tools": [
+            "add",
+            "count"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": true,
+          "protocolVersion": "2026-07-28",
+          "modern": true,
+          "server": "hello-go-http 1.0.0",
+          "tools": [
+            "add",
+            "count"
+          ],
+          "result": {
+            "sum": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "spring-ai",
+      "stack": "spring-ai",
+      "expect": "legacy",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-spring 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-spring 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": false,
+          "error": "Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)"
+        }
+      ]
+    },
+    {
+      "id": "spring-ai-stdio",
+      "stack": "spring-ai",
+      "expect": "legacy",
+      "attempts": [
+        {
+          "mode": "legacy",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-spring 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "auto",
+          "ok": true,
+          "protocolVersion": "2025-11-25",
+          "modern": false,
+          "server": "hello-spring 1.0.0",
+          "tools": [
+            "add"
+          ],
+          "result": {
+            "sum": 5
+          }
+        },
+        {
+          "mode": "pinned",
+          "ok": false,
+          "error": "Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)"
+        }
+      ]
+    }
+  ]
+}

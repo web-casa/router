@@ -1,0 +1,54 @@
+---
+title: 'Version negotiation failed: the server did not offer pinned protocol version'
+description: A client pinned to MCP 2026-07-28 connected to a server that only speaks 2025-era versions, such as the Java SDK 2.1.0. Let the client fall back, or upgrade the server.
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-client, inspector, java]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Version negotiation failed', 'ERA_NEGOTIATION_FAILED', 'pinned protocol version', 'protocol-era modern', 'mcp 版本协商失败', 'mcp 协议版本 不匹配']
+match:
+  patterns: ['did not offer pinned protocol version', 'no fallback in pin mode']
+  regex: ['Version negotiation failed: the server did not offer']
+causes:
+  - id: old-server
+    likelihood: high
+    anchor: '#the-server-only-speaks-2025-versions'
+  - id: pinned-client
+    likelihood: medium
+    anchor: '#the-client-is-pinned-without-fallback'
+sidebar:
+  order: 20
+  label: Version negotiation failed
+---
+
+## What it means
+
+A 2026-07-28 client asks the server which versions it supports, using `server/discover`. When the client is **pinned** to one version and the server does not list it, the client stops. We connected to the Java SDK 2.1.0 example, which only supports up to 2025-11-25:
+
+| Client | Message |
+|---|---|
+| TypeScript SDK v2 2.4.0, `versionNegotiation: { mode: { pin: '2026-07-28' } }` | `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)` (code `ERA_NEGOTIATION_FAILED`) |
+| MCP Inspector 2.12.0, `--cli --protocol-era modern` | `{"error":{"code":"error","message":"Version negotiation failed: …"}}`, exit code 1 |
+
+The same server worked with the default setting and with `auto`, which both ended at 2025-11-25.
+
+The same code `ERA_NEGOTIATION_FAILED` also appears as `Version negotiation probe failed: fetch failed` when the server cannot be reached at all; that is a [connection problem](/en/errors/fetch-failed/).
+
+## The server only speaks 2025 versions
+
+Check which versions the server's SDK supports. In our tests the TypeScript (2.4.0), Python (2.3.0) and Go (v1.8.0) SDKs served 2026-07-28; the Java SDK 2.1.0 did not. Upgrade the server's SDK when a version with 2026-07-28 support is available, or keep the client able to fall back.
+
+## The client is pinned without fallback
+
+Pinning is useful in tests that must prove a server speaks the new protocol. For everyday use, let the client fall back:
+
+- TypeScript SDK v2: `versionNegotiation: { mode: 'auto' }` tries 2026-07-28 and falls back to the `initialize` handshake.
+- MCP Inspector: `--protocol-era auto` instead of `modern`.
+
+## Related
+
+- [Test a server with the MCP Inspector](/en/debug/inspector/#which-protocol-did-i-get)
+- [Migrating from 2025-11-25 to 2026-07-28](/en/migrate/2025-11-25-to-2026-07-28/)

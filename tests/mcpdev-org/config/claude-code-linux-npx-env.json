@@ -1,0 +1,25 @@
+{
+  "input": {
+    "client": "claude-code",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "npx",
+    "name": "github",
+    "target": "@modelcontextprotocol/server-github",
+    "envVars": [
+      "GITHUB_TOKEN"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": ".mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"type\": \"stdio\",\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"@modelcontextprotocol/server-github\"\n      ],\n      \"env\": {\n        \"GITHUB_TOKEN\": \"${GITHUB_TOKEN}\"\n      }\n    }\n  }\n}",
+    "command": "claude mcp add -e 'GITHUB_TOKEN=${GITHUB_TOKEN}' --scope project github -- npx -y @modelcontextprotocol/server-github",
+    "notes": [
+      "claude-project-approval",
+      "claude-env-expansion",
+      "claude-env-order"
+    ]
+  }
+}

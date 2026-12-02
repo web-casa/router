@@ -1,14 +1,11 @@
 ---
-title: "Windows 11 与 Windows 10 ISO 官方下载"
+title: "Windows 11 ISO 官方下载（Win11 26H2 镜像，含 Arm64）"
 description: "Windows 11 26H2 x64/Arm64 ISO、媒体创建工具、安装助手、企业版与 IoT LTSC 评估版在哪下，以及 Windows 10 停止支持后还能不能下。"
 pageType: vendor
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
-aliases: ['windows 11 iso', 'windows 11 下载', 'windows 10 iso', 'windows 11 arm64 iso', '媒体创建工具']
+lastVerifiedAt: '2026-10-30'
+aliases: ['windows11下载', 'win11 iso', 'win11镜像下载', 'win10镜像下载', 'windows 11 iso', 'windows 11 下载', 'windows 10 iso', 'windows 11 arm64 iso', '媒体创建工具']
 sources:
   - label: Microsoft — 下载 Windows 11
     url: https://www.microsoft.com/zh-cn/software-download/windows11
@@ -23,31 +20,69 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { windowsClientDownloads } from '../../../../data/downloads';
+import P2PMirrors from '@components/P2PMirrors.astro';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="zh" current="windows" />
 
 ## Windows 11 是当前客户端版本
 
-下载页目前提供 **Windows 11 26H2** 多版本 ISO。家庭版、专业版、教育版是同一个文件，安装时由产品密钥决定装哪个。
+微软下载页现在提供 **Windows 11 26H2** 多版本 ISO，2026-09-29 发布。最新服务版本号是 26300.9818（2026-10-28），但 ISO 可能跟不上每月更新，版本以微软页面显示的为准。装哪个版本由产品密钥决定。生成的下载链接 24 小时有效。
 
-<DownloadGrid items={windowsClientDownloads} lang="zh" />
+<DownloadGrid items={windowsClientDownloads} lang="zh" explore />
+
+## 官网太慢？用 BT 或电驴下载
+
+微软官网下得慢，可以用磁力或 eMule 下载下面这两个文件。这些链接来自第三方 MSDN 索引站，不是微软提供的，下载速度取决于当时的做种人数。我们核对过它们的 SHA256 和微软公布的值一致，但没有实际下载测试过，所以下完**一定要自己算一遍**：结果一致，就是和官网同一个文件；不一致就删掉。
+
+<P2PMirrors />
+
+这只是换了下载方式，激活规则不变，仍然需要你自己的许可或产品密钥。
 
 ## 三个下载按钮，三件不同的事
 
 微软把一个页面塞了三个选项，却没解释差别：
 
-- **安装助手**升级你正在运行它的这台机器。它不制作介质，且仅 x64。
-- **媒体创建工具**写可启动 U 盘或 ISO 文件。仅 x64。物理机全新安装用它。
+- **安装助手**升级你正在运行它的这台机器。它不制作介质，且仅 x64；需要 Windows 10 2004 或更高版本、9 GB 可用空间和管理员权限。
+- **媒体创建工具**写可启动 U 盘或 ISO 文件。仅 x64。物理机全新安装用它。U 盘至少 8 GB，内容会被清空。
 - **磁盘映像（ISO）**是原始镜像。Proxmox、Hyper-V、VMware 里挂载用它。多版本、x64；Arm64 有独立页面。
 
 如果你在虚拟机里装，别用工具，直接拿 ISO。创建工具在 hypervisor 里只是多一步。
 
 ## x64 与 Arm64 是两个下载
 
-安装助手和媒体创建工具**无法**制作 Arm64 介质，这是微软页面上写明的。Arm64 版 Windows（骁龙笔记本、Apple 芯片或 Ampere 主机上的 Arm 虚拟机）需要单独的 Arm64 ISO 页面。
+安装助手和媒体创建工具**无法**制作 Arm64 介质，这是微软页面上写明的。Arm64 版 Windows（骁龙笔记本、Apple 芯片或 Ampere 主机上的 Arm 虚拟机）需要单独的 Arm64 ISO 页面。要做启动 U 盘，就用 Rufus 这类工具写入；微软提醒，U 盘可能还要电脑厂商的驱动才能启动。26H2 是最后一个支持骁龙 850 设备的版本。
+
+## Windows 11 26H1：老电脑升不了
+
+微软把 26H1（build 28000）限定给 2026 年初起上市的新设备，24H2、25H2 不能就地升级过去。老电脑要找的是 26H2。
+
+## 先看配置要求
+
+| 硬件 | 最低要求 |
+|---|---|
+| 处理器 | 1 GHz 或更快，2 核或以上，兼容的 64 位 CPU 或 SoC |
+| 内存 | 4 GB |
+| 存储 | 64 GB |
+| 固件 | UEFI，支持安全启动 |
+| TPM | 2.0 版 |
+| 显卡 | 支持 DirectX 12 或更高版本，WDDM 2.0 驱动 |
+| 显示器 | 720p，9 英寸或以上，每通道 8 位 |
+
+Windows 11 家庭版首次设置要联网并登录微软账户。虚拟机要用第 2 代固件、虚拟 TPM、4 GB 内存、64 GB 磁盘和至少 2 个虚拟处理器。
+
+## 其他官方渠道
+
+微软页面还列了两个要登录的来源：企业版客户用 **Microsoft 365 管理中心**，订阅用户用 **Visual Studio 订阅**，上面的列表里都有。正式部署企业版要走这些渠道，别用评估版。
+
+## 重装前先备好驱动
+
+把网卡和存储驱动从电脑厂商官网下到 U 盘或另一块硬盘。装完没有网卡驱动，再想联网下载就麻烦了。Surface 用户直接看上面列表里的专用页面。
 
 ## Windows 10：还能下，但已停止支持
 
-Windows 10 ISO 页面仍然可用，而且页面自己已经挂出提示：**2025-10-14** 之后，Windows 10 不再获得免费软件更新、技术支持和安全修复。
+Windows 10 下载页仍然可用，通过媒体创建工具提供 22H2，可以写 U 盘或生成 ISO。页面自己也挂出了提示：**2025-10-14** 之后，Windows 10 不再获得免费软件更新、技术支持和安全修复。
 
 实际含义：
 
@@ -57,11 +92,11 @@ Windows 10 ISO 页面仍然可用，而且页面自己已经挂出提示：**202
 
 ## 评估版不等于“免费 Windows”
 
-**Windows 11 企业版评估**提供企业版和企业版 LTSC 镜像，多语言。需要看组策略、AppLocker、BitLocker 行为而这些在家庭/专业版看不到时很有用。它是限时的，期限说明在注册前的页面上。
+**Windows 11 企业版评估**提供企业版和企业版 LTSC 镜像，多语言。想看家庭版没有的企业版功能时很有用。可以用 **90 天**，不需要产品密钥。到期后桌面变黑，电脑每小时关机一次。它装上就卸不掉，想退回只能全新安装原来的 Windows。
 
-**Windows 11 IoT 企业版 LTSC 2024 评估**是 90 天构建，面向固定功能设备。微软自己写得很直白：不要用它升级现有 Windows，这是会重格盘的替换安装。
+**Windows 11 IoT 企业版 LTSC 2024 评估**是 90 天构建，面向固定功能设备，只有英文版，提供 x64 和 Arm64。微软自己写得很直白：不要用它升级现有 Windows，这是会重格盘的替换安装。
 
-**预览体验 ISO**需要微软账户加入 Windows 预览体验计划。它们是预发布构建——看变化可以，作为要长期保留的实验基础不行。先做快照；有些构建无法回退。
+**预览体验 ISO**需要加入 Windows 预览体验计划并登录。它们是预发布构建——看变化可以，作为要长期保留的实验基础不行。先做快照；有些构建无法回退。
 
 <Aside type="caution" title="TPM 2.0 与安全启动">
 Windows 11 要求 UEFI、安全启动能力、TPM 2.0 和受支持的 CPU。在 Proxmox 上这意味着 OVMF + 模拟 TPM + VirtIO 磁盘。用工具改安装器跳过这些检查，得到的是微软不支持的状态——作为明确的实验选择可以，作为文档化的生产构建不行。
@@ -72,7 +107,19 @@ Windows 11 要求 UEFI、安全启动能力、TPM 2.0 和受支持的 CPU。在 
 1. 算哈希（`Get-FileHash`），与同一厂商页面、同一语言下的值比对。
 2. 虚拟机：挂 ISO 启动，安装过程中加载 VirtIO 存储驱动，否则磁盘列表是空的。
 3. 装完先跑 Windows Update，再装角色或应用。
-4. 记录 build 号；“Windows 11”不是版本号。作为参考，本站实验室跑的是 26H2 build 26300.9457。
+4. 记录 build 号；“Windows 11”不是版本号。26300.9457 是 26H2 的发布版本号，之后每月更新都会让它变大。
+
+## 下载或做 U 盘翻车了怎么办
+
+| 现象 | 怎么办 |
+|---|---|
+| 下载链接失效 | 链接只有 24 小时有效，回同一页面重新生成 |
+| 哈希对不上 | 删掉文件，回厂商页面重新下载 |
+| 开机时找不到 U 盘 | 改启动顺序。微软提到可能还要关掉安全启动 |
+| 装完还反复进安装界面 | 把启动顺序改回去 |
+| 写盘工具提示 `install.wim` 太大 | FAT32 放不下超过 4 GB 的文件。改用媒体创建工具或 Rufus，或者用 `Dism /Split-Image` 拆分镜像 |
+| 虚拟机里看不到磁盘 | 加载 VirtIO 存储驱动 |
+| 安装语言对不上 | 下载对应语言的 ISO。Arm64 要求两者一致 |
 
 ## 相关
 

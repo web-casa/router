@@ -3,11 +3,8 @@ title: "Windows admin and developer tools: WAC, RSAT, Sysinternals, PowerShell 7
 description: "Official downloads for Windows Admin Center, RSAT, Sysinternals, PowerShell 7, Windows Terminal, WinGet, .NET and the VC++ runtime — and which ones belong on a server."
 pageType: vendor
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['windows admin center download', 'rsat download', 'sysinternals download', 'powershell 7 install']
 sources:
   - label: Microsoft Learn — Windows Admin Center
@@ -23,7 +20,10 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { windowsToolDownloads } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="en" current="tools" />
 
 ## Tools that go on the server, and tools that do not
 
@@ -34,7 +34,7 @@ A common mistake is installing everything on the server. The split that ages wel
 
 Every tool on a server is another thing to patch and another thing that can be used against you after a compromise.
 
-<DownloadGrid items={windowsToolDownloads} lang="en" />
+<DownloadGrid items={windowsToolDownloads} lang="en" explore />
 
 ## Windows Admin Center
 
@@ -42,7 +42,7 @@ WAC is a browser-based management gateway: server overview, services, event logs
 
 Two things the marketing does not say loudly:
 
-- The installer is a **gateway you host yourself**; it is not a cloud service. The `aka.ms/WACDownload` short link resolves to the current MSI.
+- The installer is a **gateway you host yourself**; it is not a cloud service. The `aka.ms/WACDownload` short link starts the current EXE download (version 2606 when we checked).
 - It runs on a management host and connects out to servers. Do not expose the WAC gateway directly to the internet; put it behind a VPN or a reverse proxy with authentication, and use the HTTPS port you chose at install.
 
 The [Windows Admin Center lab guide](/en/server/roles/admin-center/) covers the install, the certificate choice and the tunnel problem we hit.
@@ -75,7 +75,7 @@ On Server Core there is no Microsoft Store, so `winget install Microsoft.Windows
 
 - Servers hosting ASP.NET Core apps need the **Hosting Bundle**, not the SDK.
 - Build machines need the SDK.
-- `vcruntime140.dll` missing (error `0xC0000135`) is what the VC++ redistributable fixes. It is the single most common reason a freshly extracted PHP or Node binary refuses to start.
+- `vcruntime140.dll` missing (error `0xC0000135`) is what the VC++ redistributable fixes. The current v14 package covers apps built with Visual Studio 2017 to 2026, and its architecture must match the app. It is the single most common reason a freshly extracted PHP or Node binary refuses to start.
 
 <Aside type="tip" title="Pin versions, do not click through wizards">
 ```powershell

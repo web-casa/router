@@ -1,0 +1,306 @@
+/*
+ * MCPDev — "wire" theme.
+ * Ink surfaces, one signal-green accent for things you act on, amber only for
+ * warnings. Facts about a page (spec, evidence, versions) read like a message
+ * header: small, monospaced, ruled. Dark is the default; light mirrors it.
+ */
+
+:root {
+  --sl-font: 'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
+    'Microsoft YaHei', sans-serif;
+  --sl-font-mono: 'Geist Mono Variable', 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas,
+    monospace;
+
+  --sl-color-white: hsl(160 14% 93%);
+  --sl-color-gray-1: hsl(165 8% 84%);
+  --sl-color-gray-2: hsl(170 6% 68%);
+  --sl-color-gray-3: hsl(175 5% 52%);
+  --sl-color-gray-4: hsl(180 5% 36%);
+  --sl-color-gray-5: hsl(190 9% 19%);
+  --sl-color-gray-6: hsl(195 12% 11.5%);
+  --sl-color-gray-7: hsl(198 14% 8.5%);
+  --sl-color-black: hsl(200 18% 6.5%);
+
+  --sl-color-accent-low: hsl(164 60% 13%);
+  --sl-color-accent: hsl(162 68% 50%);
+  --sl-color-accent-high: hsl(158 70% 78%);
+  --sl-color-text-invert: hsl(200 30% 6%);
+
+  --sl-color-bg: var(--sl-color-black);
+  --sl-color-bg-nav: hsl(200 18% 6.5%);
+  --sl-color-bg-sidebar: hsl(200 17% 7.5%);
+  --sl-color-bg-inline-code: hsl(162 40% 70% / 0.08);
+  --sl-color-hairline: hsl(190 10% 15%);
+  --sl-color-hairline-light: hsl(190 9% 21%);
+  --sl-color-hairline-shade: hsl(195 12% 11%);
+
+  --md-surface: hsl(198 14% 9%);
+  --md-line: hsl(190 10% 17%);
+  --md-warn: hsl(38 90% 60%);
+  --md-warn-low: hsl(38 90% 60% / 0.12);
+  --md-good: var(--sl-color-accent);
+  --md-good-low: hsl(162 68% 50% / 0.12);
+  --md-muted-low: hsl(180 5% 52% / 0.14);
+  --md-radius: 0.6rem;
+
+  --sl-line-height: 1.75;
+  --sl-line-height-headings: 1.15;
+  --sl-content-width: 46rem;
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: hsl(200 24% 10%);
+  --sl-color-gray-1: hsl(200 14% 17%);
+  --sl-color-gray-2: hsl(200 9% 29%);
+  --sl-color-gray-3: hsl(200 6% 43%);
+  --sl-color-gray-4: hsl(200 6% 58%);
+  --sl-color-gray-5: hsl(40 12% 83%);
+  --sl-color-gray-6: hsl(40 20% 92%);
+  --sl-color-gray-7: hsl(40 26% 95.5%);
+  --sl-color-black: hsl(42 30% 97.6%);
+
+  --sl-color-accent-low: hsl(160 55% 88%);
+  --sl-color-accent: hsl(168 85% 25%);
+  --sl-color-accent-high: hsl(170 90% 17%);
+  --sl-color-text-invert: hsl(42 30% 98%);
+
+  --sl-color-bg-nav: hsl(42 30% 97.6%);
+  --sl-color-bg-sidebar: hsl(42 26% 96%);
+  --sl-color-bg-inline-code: hsl(168 40% 30% / 0.08);
+  --sl-color-hairline: hsl(40 14% 86%);
+  --sl-color-hairline-light: hsl(40 12% 80%);
+  --sl-color-hairline-shade: hsl(40 16% 90%);
+
+  --md-surface: hsl(42 30% 99%);
+  --md-line: hsl(40 14% 84%);
+  --md-warn: hsl(32 90% 36%);
+  --md-warn-low: hsl(36 90% 50% / 0.12);
+  --md-good-low: hsl(168 85% 25% / 0.1);
+  --md-muted-low: hsl(200 6% 43% / 0.1);
+}
+
+/* Headings: tight, a little heavier than Starlight's default. */
+.sl-markdown-content :is(h2, h3) {
+  letter-spacing: -0.015em;
+}
+.sl-markdown-content h2 {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+h1#_top {
+  letter-spacing: -0.03em;
+}
+
+/* Inline code reads as wire text: method names, headers, error strings. */
+.sl-markdown-content :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.3rem;
+  font-size: 0.875em;
+}
+
+/* Page facts under the title. */
+.page-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 1rem 0 0;
+  border: 1px solid var(--md-line);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+  font-size: var(--sl-text-xs);
+  overflow: hidden;
+}
+.page-facts > div {
+  flex: 1 1 auto;
+  min-width: 9rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-end: 1px solid var(--md-line);
+}
+.page-facts > div:last-child {
+  border-inline-end: 0;
+}
+.page-facts dt {
+  font-family: var(--sl-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+.page-facts dd {
+  margin: 0.15rem 0 0;
+  color: var(--sl-color-gray-1);
+}
+.page-facts code {
+  font-size: 0.78rem;
+  background: none;
+  padding: 0;
+}
+.evidence {
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  font-family: var(--sl-font-mono);
+  background: var(--md-muted-low);
+}
+.evidence[data-level='E2'],
+.evidence[data-level='E3'] {
+  background: var(--md-good-low);
+  color: var(--sl-color-accent-high);
+}
+.arch {
+  margin-inline-start: 0.35rem;
+  font-family: var(--sl-font-mono);
+  color: var(--sl-color-gray-3);
+}
+
+/* Steps: where you are, then what to do, then what you should see. */
+.step {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--md-line);
+  border-inline-start: 3px solid var(--sl-color-accent);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+}
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.step-where {
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-accent);
+}
+.step-content > :first-child {
+  margin-top: 0.5rem;
+}
+.step-expected {
+  margin-top: 0.75rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+.step-expected span {
+  margin-inline-end: 0.5rem;
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sl-color-gray-3);
+}
+
+/* Sources and the non-affiliation line at the bottom of every page. */
+.page-sources {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+.page-sources h2 {
+  font-size: var(--sl-text-base);
+}
+.page-sources ul {
+  padding-inline-start: 1.1rem;
+  font-size: var(--sl-text-sm);
+}
+.source-meta {
+  margin-inline-start: 0.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+.disclaimer {
+  margin-top: 1.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}
+
+/* Old-tutorial warnings use the caution aside; keep it amber, not red. */
+.starlight-aside--caution {
+  --sl-color-asides-text-accent: var(--md-warn);
+  --sl-color-asides-border: var(--md-warn);
+  background-color: var(--md-warn-low);
+}
+
+/* Home: task cards. */
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.task-grid a {
+  display: block;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--md-line);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.task-grid a:hover {
+  border-color: var(--sl-color-accent);
+}
+.task-grid strong {
+  display: block;
+  color: var(--sl-color-white);
+}
+.task-grid span {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-grid a {
+    transition: none;
+  }
+}
+
+/* Inline SVG diagrams: strokes and text use currentColor, so they follow the theme. */
+.mcp-diagram {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--md-line);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+  color: var(--sl-color-gray-2);
+}
+.mcp-diagram {
+  overflow-x: auto;
+}
+.mcp-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Below this width the 13px labels shrink past legibility; scroll inside the figure instead. */
+  min-width: 30rem;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+/* Notice on pages written for an older spec revision than data/spec.json `current`. */
+.spec-notice {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--md-warn);
+  border-inline-start-width: 4px;
+  border-radius: var(--md-radius);
+  background: var(--md-warn-low);
+  font-size: var(--sl-text-sm);
+}
+.spec-notice strong {
+  display: block;
+  color: var(--md-warn);
+}
+.spec-notice p {
+  margin: 0.25rem 0 0;
+}
+.spec-notice a {
+  color: inherit;
+  font-weight: 600;
+}

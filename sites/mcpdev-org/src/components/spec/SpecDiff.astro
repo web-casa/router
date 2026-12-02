@@ -1,0 +1,167 @@
+---
+// Renders the 2025-11-25 → 2026-07-28 schema diff at build time from vendored files (no network).
+import from from '../../../../../vendor/mcp-schema/2025-11-25/schema.json';
+import to from '../../../../../vendor/mcp-schema/2026-07-28/schema.json';
+import fromAnchors from '../../../../../vendor/mcp-schema/2025-11-25/anchors.json';
+import toAnchors from '../../../../../vendor/mcp-schema/2026-07-28/anchors.json';
+import notes from '../../data/spec-notes/2025-11-25..2026-07-28.json';
+import { diffSchemas, schemaUrl, type DefinitionChange } from '../../lib/spec-diff';
+
+interface Props {
+  lang: 'en' | 'zh';
+  /** The page supplies the headings (so they reach the table of contents) and renders one section per call. */
+  section: 'summary' | 'methods' | 'added' | 'removed' | 'changed';
+}
+const { lang, section } = Astro.props;
+const FROM = '2025-11-25';
+const TO = '2026-07-28';
+const diff = diffSchemas(FROM, from as Record<string, unknown>, TO, to as Record<string, unknown>);
+const methodNotes = notes.methods as Record<string, { en: string; zh: string; spec: string }>;
+
+const t = {
+  en: {
+    summary: (c: typeof diff.counts) =>
+      `${c.from} definitions in ${FROM}, ${c.to} in ${TO}: ${c.added} added, ${c.removed} removed, ${c.changed} changed (${c.textOnly} of them only in wording).`,
+    method: 'Method',
+    change: 'Change',
+    note: 'What it means',
+    added: 'Added',
+    removed: 'Removed',
+    changed: 'Changed',
+    definition: 'Definition',
+    fields: 'Fields',
+    textOnly: (n: number) => `${n} more definitions changed only in their descriptions`,
+    required: 'required',
+    spec: 'spec',
+  },
+  zh: {
+    summary: (c: typeof diff.counts) =>
+      `${FROM} 有 ${c.from} 个定义，${TO} 有 ${c.to} 个：新增 ${c.added} 个，删除 ${c.removed} 个，改动 ${c.changed} 个（其中 ${c.textOnly} 个只改了说明文字）。`,
+    method: '方法',
+    change: '变化',
+    note: '含义',
+    added: '新增',
+    removed: '已删除',
+    changed: '改动',
+    definition: '定义',
+    fields: '字段',
+    textOnly: (n: number) => `另有 ${n} 个定义只改了说明文字`,
+    required: '必填',
+    spec: '规范',
+  },
+}[lang];
+
+const byKind = (kind: DefinitionChange['kind']) => diff.definitions.filter((d) => d.kind === kind);
+const structural = byKind('changed').filter((d) => !d.textOnly);
+const textOnly = byKind('changed').filter((d) => d.textOnly);
+const sign = { added: '+', removed: '−', changed: '~' } as const;
+const fieldLine = (d: DefinitionChange) => [
+  ...d.properties.map((p) => `${sign[p.kind]} ${p.name}${p.detail ? ` (${p.detail})` : ''}`),
+  ...(d.required?.added.length ? [`${t.required} + ${d.required.added.join(', ')}`] : []),
+  ...(d.required?.removed.length ? [`${t.required} − ${d.required.removed.join(', ')}`] : []),
+];
+---
+
+<div class="spec-diff">
+  {section === 'summary' && <p>{t.summary(diff.counts)}</p>}
+
+  {section === 'methods' && (
+  <table>
+    <thead>
+      <tr><th>{t.method}</th><th>{t.change}</th><th>{t.note}</th></tr>
+    </thead>
+    <tbody>
+      {
+        diff.methods.map((m) => (
+          <tr>
+            <td><code>{m.method}</code></td>
+            <td class={`kind kind-${m.kind}`}>{m.kind === 'added' ? t.added : t.removed}</td>
+            <td>
+              {methodNotes[m.method]?.[lang]}{' '}
+              {methodNotes[m.method] && <a href={methodNotes[m.method].spec}>{t.spec}</a>}
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  )}
+
+  {section === 'added' && (
+  <table>
+    <thead><tr><th>{t.definition}</th><th>{t.fields}</th></tr></thead>
+    <tbody>
+      {
+        byKind('added').map((d) => (
+          <tr>
+            <td><a href={schemaUrl(TO, d.name, toAnchors.definitions)}><code>{d.name}</code></a>{d.method && <><br /><code>{d.method}</code></>}</td>
+            <td>{d.properties.map((p) => <code>{p.name}</code>).reduce((acc: any[], el, i) => (i ? [...acc, ', ', el] : [el]), [])}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  )}
+
+  {section === 'removed' && (
+  <table>
+    <thead><tr><th>{t.definition}</th><th>{t.method}</th></tr></thead>
+    <tbody>
+      {
+        byKind('removed').map((d) => (
+          <tr>
+            <td><a href={schemaUrl(FROM, d.name, fromAnchors.definitions)}><code>{d.name}</code></a></td>
+            <td>{d.method && <code>{d.method}</code>}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  )}
+
+  {section === 'changed' && (<>
+  <table>
+    <thead><tr><th>{t.definition}</th><th>{t.fields}</th></tr></thead>
+    <tbody>
+      {
+        structural.map((d) => (
+          <tr>
+            <td><a href={schemaUrl(TO, d.name, toAnchors.definitions)}><code>{d.name}</code></a></td>
+            <td class="fields">{fieldLine(d).map((line) => <div>{line}</div>)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <details>
+    <summary>{t.textOnly(textOnly.length)}</summary>
+    <p>{textOnly.map((d) => <code>{d.name}</code>).reduce((acc: any[], el, i) => (i ? [...acc, ', ', el] : [el]), [])}</p>
+  </details>
+  </>)}
+</div>
+
+<style>
+  .spec-diff table {
+    font-size: var(--sl-text-sm);
+  }
+  .spec-diff td {
+    vertical-align: top;
+  }
+  .fields div {
+    font-family: var(--sl-font-mono);
+    font-size: 0.8125rem;
+    white-space: normal;
+  }
+  .spec-diff td.kind {
+    white-space: nowrap;
+  }
+  .kind-added {
+    color: var(--sl-color-green-high, var(--sl-color-accent-high));
+  }
+  .kind-removed {
+    color: var(--sl-color-red-high, var(--sl-color-orange-high));
+  }
+  .spec-diff details {
+    margin-top: 1rem;
+  }
+</style>

@@ -1,0 +1,22 @@
+---
+title: 概念
+description: 写 MCP Server 之前需要知道的 Model Context Protocol 基本组成，按 2026-07-28 规范讲解。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: 'af054052fb073417'
+---
+
+Model Context Protocol（MCP）规定了 AI 应用如何与它能使用的工具和数据通信。本节按你实际遇到的顺序讲清各个组成部分。
+
+## 阅读顺序
+
+1. [一张图看懂 MCP](/zh/learn/what-is-mcp/)：宿主、客户端、服务端，各自负责什么。
+2. [工具、资源和提示模板](/zh/learn/primitives/)：Server 能提供的三类东西，以及列表缓存。
+3. [传输方式：stdio 和 Streamable HTTP](/zh/learn/transports/)：消息怎么传，必须带哪些头，错误码是什么意思。
+4. [不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)：每个请求自带的 `_meta`、多轮往返请求、订阅，以及已弃用和已删除的区别。
+
+## 本节范围
+
+概念页以 **2026-07-28** 规范为准。规范改动了你可能在别处读到的内容时（比如已删除的 `initialize` 握手），页面会说明，并链接到[迁移指南](/zh/migrate/)。

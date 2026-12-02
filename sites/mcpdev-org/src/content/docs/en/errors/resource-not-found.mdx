@@ -1,0 +1,59 @@
+---
+title: 'Resource not found (-32602, formerly -32002)'
+description: resources/read named a URI the server does not have. The error code changed from -32002 to -32602 in 2026-07-28, so code that checks the number may miss it.
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, ts-sdk-v1, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Resource not found', '-32002', 'Unknown resource', 'resources/read error', 'mcp 资源不存在', 'mcp resource not found']
+match:
+  patterns: ['Resource not found', 'Unknown resource:', '-32002']
+  regex: ['Resource \S+ not found', '"code":\s*-32002']
+causes:
+  - id: wrong-uri
+    likelihood: high
+    anchor: '#the-uri-is-not-one-the-server-serves'
+  - id: code-check
+    likelihood: medium
+    anchor: '#your-code-checks-for--32002'
+sidebar:
+  order: 27
+  label: Resource not found
+sources:
+  - label: MCP specification 2026-07-28 — Changelog (minor change 6)
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2025-11-25 — Resources, Error Handling
+    url: https://modelcontextprotocol.io/specification/2025-11-25/server/resources#error-handling
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+The client asked to read a resource URI the server does not know. We read `greeting://nope` from servers that only have `greeting://hello`:
+
+| Server | Error |
+|---|---|
+| TypeScript SDK v2 2.4.0 | `{"code":-32602,"message":"Resource not found: greeting://nope","data":{"uri":"greeting://nope"}}` |
+| TypeScript SDK v1 1.32.2 | `MCP error -32602: Resource greeting://nope not found` |
+| Python SDK 2.3.0 | `{"code":-32602,"message":"Unknown resource: greeting://nope","data":{"uri":"greeting://nope"}}` |
+
+The 2025-11-25 specification recommended `-32002` for this case. The 2026-07-28 changelog changes it to `-32602` (Invalid Params) “to align with JSON-RPC specification”. All three current SDKs we tested already return `-32602`, on both 2025 and 2026 connections.
+
+## The URI is not one the server serves
+
+- Compare the URI character by character with `resources/list` or `resources/templates/list`. Schemes, trailing slashes and percent-encoding matter.
+- For a template such as `file:///{path}`, check that the server's handler accepts the value the client filled in.
+- A URI the model made up, rather than one from the list, is common. Describe resources clearly so the host offers real ones.
+
+## Your code checks for -32002
+
+Client code written for 2025 that treats only `-32002` as “not found” misses the new code and may show a generic error or retry. Check for both while servers of both generations are around, and prefer the error's `data.uri` over parsing the message.
+
+## Related
+
+- [Tool … not found](/en/errors/tool-not-found/)
+- [Migrating from 2025-11-25 to 2026-07-28](/en/migrate/2025-11-25-to-2026-07-28/)

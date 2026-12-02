@@ -1,0 +1,147 @@
+---
+import { allDownloads, scenarios } from '../data/downloads';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const open = lang === 'zh' ? '打开厂商页面' : 'Open vendor page';
+const legend = lang === 'zh' ? '你想做什么？' : 'What are you trying to do?';
+---
+
+<section id="dl-picker" class="dlp not-content" data-dlp>
+  <fieldset>
+    <legend>{legend}</legend>
+    <div class="dlp-opts">
+      {
+        scenarios.map((s, i) => (
+          <label>
+            <input type="radio" name="dl-scenario" value={s.id} checked={i === 0} />
+            <span>{s.label[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  {
+    scenarios.map((s) => (
+      <div class="dlp-answer" data-answer={s.id}>
+        <h3>{s.answer[lang]}</h3>
+        <p>{s.why[lang]}</p>
+        <ul>
+          {s.items.map((id) => {
+            const item = allDownloads.find((d) => d.id === id)!;
+            return (
+              <li>
+                <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${open}: ${item.name[lang]}`}>
+                  {item.name[lang]} <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))
+  }
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dlp]').forEach((root) => {
+    const show = () => {
+      const value = root.querySelector<HTMLInputElement>('input:checked')?.value;
+      root.querySelectorAll<HTMLElement>('[data-answer]').forEach((el) => {
+        el.hidden = el.dataset.answer !== value;
+      });
+    };
+    root.addEventListener('change', show);
+    show();
+  });
+</script>
+
+<style>
+  .dlp {
+    margin: 16px 0 28px;
+    padding: 16px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
+    font: 14px/20px var(--f-sans);
+    scroll-margin-top: 72px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--f-fg3);
+    font-size: 13px;
+  }
+  .dlp-opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
+    gap: 6px;
+  }
+  .dlp-opts label {
+    position: relative;
+    cursor: pointer;
+  }
+  .dlp-opts input {
+    position: absolute;
+    opacity: 0;
+  }
+  .dlp-opts span {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 4px 12px;
+    border: 1px solid var(--f-st3);
+    border-radius: var(--f-r-m);
+    color: var(--f-fg2);
+  }
+  .dlp-opts label:hover span {
+    background: var(--f-sub-h);
+  }
+  .dlp-opts input:checked + span {
+    border-color: var(--f-brand-fg);
+    background: var(--f-brand-tint);
+    color: var(--f-fg1);
+    font-weight: 600;
+  }
+  .dlp-opts input:focus-visible + span {
+    outline: 2px solid var(--f-brand-fg);
+    outline-offset: 2px;
+  }
+  .dlp-answer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--f-card-st);
+  }
+  .dlp-answer[hidden] {
+    display: none;
+  }
+  .dlp-answer h3 {
+    margin: 0;
+    color: var(--f-fg1);
+    font: 600 18px/24px var(--f-sans);
+  }
+  .dlp-answer p {
+    margin: 4px 0 10px;
+    color: var(--f-fg2);
+  }
+  .dlp-answer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dlp-answer a {
+    color: var(--f-link);
+    font-weight: 600;
+  }
+</style>

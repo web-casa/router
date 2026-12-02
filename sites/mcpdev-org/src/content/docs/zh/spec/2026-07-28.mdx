@@ -1,0 +1,128 @@
+---
+title: 大白话讲 MCP 2026-07-28 规范
+description: 逐个方法导读当前的 MCP 规范：每一部分是做什么用的，并链接到原文对应章节。
+pageType: reference
+specVersion: '2026-07-28'
+aliases: ['mcp specification 2026-07-28', 'mcp spec overview', 'mcp methods list', 'mcp error codes', 'mcp 规范 中文', 'mcp 规范 解读', 'mcp 方法 列表', 'mcp 错误码']
+sidebar:
+  order: 1
+  label: 2026-07-28 导读
+sources:
+  - label: MCP specification 2026-07-28
+    url: https://modelcontextprotocol.io/specification/2026-07-28
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Base protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Cancellation
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Deprecated features
+    url: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+    accessed: '2026-10-29'
+sourceHash: '797d1504e2981a3c'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`2026-07-28` 是 Model Context Protocol 的当前版本，上一个版本是 `2025-11-25`。本页按你写 Server 时遇到的顺序，介绍规范里有什么。它是导读，不能代替原文：需要确切规则时，请点链接看原文对应章节。规范原文只有英文版。
+
+<Aside title="规范里的用词">
+**MUST**、**SHOULD** 和 **MAY** 按 RFC 2119 理解：必须、应当、可以。**已弃用**（Deprecated）表示还在规范里，但计划删除；**已删除**（Removed）表示已经没有了。
+</Aside>
+
+## 所有消息
+
+所有消息都是 JSON-RPC 2.0：请求带 `id`，响应带同一个 `id`，通知不带 `id`。从 2026-07-28 起，每个请求还要在 `_meta` 里带协议版本和客户端能力，每个结果都带 `resultType`。→ [Base protocol](https://modelcontextprotocol.io/specification/2026-07-28/basic)
+
+错误码：
+
+| 错误码 | 含义 |
+|---|---|
+| `-32700`、`-32600` 到 `-32603` | 标准 JSON-RPC：解析错误、无效请求、方法不存在、无效参数、内部错误 |
+| `-32602` | 也用于“资源不存在”（以前是 `-32002`） |
+| `-32020` | 头不一致：HTTP 头和 body 对不上 |
+| `-32021` | 缺少必需的客户端能力 |
+| `-32022` | 不支持的协议版本 |
+| `-32000` 到 `-32019` | 留给实现自行定义。SDK 用它们表示自己的错误，所以含义取决于 SDK |
+
+`-32020` 到 `-32099` 这一段保留给规范使用。如果你要定义自己的错误码，请选 `-32768` 到 `-32000` 以外的数字。
+
+## 客户端调用的方法
+
+| 方法 | 作用 | 章节 |
+|---|---|---|
+| `server/discover` | 支持的版本、能力、Server 信息。Server 必须实现 | [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover) |
+| `tools/list` | 列出工具及其输入、输出 schema | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |
+| `tools/call` | 运行一个工具 | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) |
+| `resources/list` | 列出固定的资源 | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `resources/templates/list` | 列出 `notes://{id}` 这样的 URI 模板 | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `resources/read` | 按 URI 读取一个资源 | [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) |
+| `prompts/list` | 列出提示模板及其参数 | [Prompts](https://modelcontextprotocol.io/specification/2026-07-28/server/prompts) |
+| `prompts/get` | 填好参数，取得一个提示模板 | [Prompts](https://modelcontextprotocol.io/specification/2026-07-28/server/prompts) |
+| `completion/complete` | 为提示模板参数或 URI 模板变量提供候选值 | [Completion](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/completion) |
+| `subscriptions/listen` | 打开一个流，接收客户端选择订阅的变更通知 | [Subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions) |
+
+Server 不再有调用客户端的方法。Server 在 `tools/call`、`prompts/get` 或 `resources/read` 过程中需要输入时，返回 `resultType: "input_required"`，客户端带着答案重试。→ [Multi Round-Trip Requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)。讲解见[不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)。
+
+## Server 发送的通知
+
+| 通知 | 什么时候发 | 从哪里送达 |
+|---|---|---|
+| `notifications/progress` | 长时间请求的进度 | 那个请求的响应 |
+| `notifications/message` | 一行日志，只有请求设置了日志级别时才发 | 那个请求的响应 |
+| `notifications/subscriptions/acknowledged` | 订阅的第一条消息：会发送哪些类型 | `subscriptions/listen` 流 |
+| `notifications/tools/list_changed`、`…/prompts/list_changed`、`…/resources/list_changed` | 某个列表变了 | `subscriptions/listen` 流 |
+| `notifications/resources/updated` | 订阅的资源变了 | `subscriptions/listen` 流 |
+| `notifications/cancelled` | Server 结束一个订阅流 | `subscriptions/listen` 流 |
+
+取消请求的方式取决于传输方式：在 Streamable HTTP 上，客户端关闭响应流；在 stdio 上，客户端发送带请求 id 的 `notifications/cancelled`。→ [Cancellation](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+
+## Server 可以要的输入
+
+这些是 Server 可以放进 `input_required` 结果里的请求类型。客户端必须声明对应的能力。
+
+| 请求 | 用途 | 状态 |
+|---|---|---|
+| `elicitation/create` | 信息征询：向用户要结构化输入（表单模式），或把用户引导到一个 URL（URL 模式） | 可用 → [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation) |
+| `sampling/createMessage` | 采样：请客户端的 LLM 生成一段补全 | **已弃用** → [Sampling](https://modelcontextprotocol.io/specification/2026-07-28/client/sampling) |
+| `roots/list` | 询问用户共享了哪些目录（根目录（Roots）） | **已弃用** → [Roots](https://modelcontextprotocol.io/specification/2026-07-28/client/roots) |
+
+## 传输方式
+
+- **stdio**：客户端启动 Server；每行一条 JSON 消息；日志写 stderr。→ [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio)
+- **Streamable HTTP**：每条消息一次 POST，发到同一个端点；带 `MCP-Protocol-Version`、`Mcp-Method` 和 `Mcp-Name` 头；没有 GET，没有会话。→ [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- **HTTP+SSE**（来自 2024-11-05）：已弃用。→ [迁移指南](/zh/migrate/sse-to-streamable-http/)
+
+细节和实测示例见[传输方式](/zh/learn/transports/)。
+
+## Server 辅助功能
+
+- **缓存**：列表结果和 `resources/read` 带 `ttlMs` 和 `cacheScope`。→ [Caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+- **分页**：列表方法接受 `cursor`，返回 `nextCursor`。→ [Pagination](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+- **日志**：已弃用。日志级别按请求放在 `_meta` 里设置；`logging/setLevel` 已删除。→ [Logging](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/logging)
+
+## 授权
+
+需要鉴权的 HTTP Server 使用 OAuth 2.1，MCP Server 的角色是受保护资源（protected resource）。在 2026-07-28 里，客户端注册的首选方式是 Client ID Metadata Documents，动态客户端注册（Dynamic Client Registration）已弃用。→ [Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+
+## 扩展
+
+可选功能放在核心协议之外，通过能力里的 `extensions` 字段声明。你会遇到的两个：用于长时间运行任务的 `io.modelcontextprotocol/tasks`（这个版本从核心协议移出），以及用于交互界面的 MCP Apps（`io.modelcontextprotocol/ui`）。
+
+## 本版本弃用的功能
+
+| 功能 | 改用 | 最早删除时间 |
+|---|---|---|
+| 根目录（Roots） | 工具参数、资源 URI 或 Server 配置 | 2027-07-28 当天或之后的第一个版本 |
+| 采样（Sampling） | 直接调用 LLM 服务商的 API | 2027-07-28 当天或之后的第一个版本 |
+| 日志（Logging） | stdio 用 stderr；OpenTelemetry | 2027-07-28 当天或之后的第一个版本 |
+| 动态客户端注册 | Client ID Metadata Documents | 2027-07-28 当天或之后的第一个版本 |
+| HTTP+SSE 传输方式 | Streamable HTTP | SEP-2596 进入 Final 状态三个月后 |
+
+来源：[已弃用功能登记表](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)。
+
+## 下一步
+
+- [规范差异：2025-11-25 → 2026-07-28](/zh/spec/diff/)
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)

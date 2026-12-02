@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "macos",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "my-remote",
+    "target": "https://mcp.example.com/mcp",
+    "tokenVar": "MCP_TOKEN"
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "~/.codex/config.toml",
+    "snippet": "[mcp_servers.my-remote]\nurl = \"https://mcp.example.com/mcp\"\nbearer_token_env_var = \"MCP_TOKEN\"",
+    "command": "codex mcp add my-remote --url https://mcp.example.com/mcp --bearer-token-env-var MCP_TOKEN",
+    "notes": [
+      "codex-bearer"
+    ]
+  }
+}

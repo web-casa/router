@@ -1,0 +1,142 @@
+---
+title: 不握手、没有会话：2026-07-28 怎么工作
+description: 用每个请求自带的 _meta 取代 initialize，server/discover，用句柄取代会话，用多轮往返请求向用户要输入，subscriptions/listen，以及已弃用和已删除的区别。
+pageType: concept
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-client, python]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp stateless', 'mcp mrtr', 'multi round-trip requests', 'input_required', 'inputResponses requestState', 'mcp elicitation 2026', 'subscriptions/listen', 'mcp 无状态', 'mcp 多轮往返请求', 'mcp 没有 initialize', '-32021 missing capability']
+sidebar:
+  order: 4
+sources:
+  - label: MCP specification 2026-07-28 — Changelog
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Multi Round-Trip Requests
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Subscriptions
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Deprecated features
+    url: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+    accessed: '2026-10-29'
+sourceHash: '839a2cbae57b6eb9'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+到 2025-11-25 为止，MCP 连接像打电话：客户端先用 `initialize` 打招呼，双方记住谈好的内容，Server 还能反过来向客户端提问。到了 2026-07-28，每个请求都各自独立。本页说明原来的每一部分被什么取代了。
+
+## 每个请求自带上下文
+
+没有 `initialize`，也没有 `notifications/initialized`。取而代之的是，每个请求都在 `params._meta` 里放三样东西：
+
+| 键 | 是否必需 | 含义 |
+|---|---|---|
+| `io.modelcontextprotocol/protocolVersion` | 是 | 这个请求使用的协议版本 |
+| `io.modelcontextprotocol/clientCapabilities` | 是 | 客户端支持什么，只对这个请求有效。`{}` 表示不支持任何可选功能 |
+| `io.modelcontextprotocol/clientInfo` | 应当（SHOULD） | 客户端名称和版本，用于日志和显示 |
+
+Server 在结果的 `_meta` 里返回 `io.modelcontextprotocol/serverInfo`，每个结果都有 `resultType`：`"complete"`，或者 `"input_required"`（见下文）。
+
+Server 不能记住之前请求里的能力声明。因为没有请求依赖之前的消息，负载均衡器后面任何一个 Server 实例都能处理任何请求。
+
+## server/discover
+
+Server 必须实现 `server/discover`。它一次返回支持的版本、能力和 Server 信息：
+
+```json
+{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{"listChanged":true},…},"resultType":"complete","ttlMs":0,"cacheScope":"private"}
+```
+
+客户端不一定要调用它，可以直接发 `tools/list`；Server 不支持这个版本时，会返回 `-32022 Unsupported protocol version`，并附上支持的版本列表。在 stdio 上，同时支持新旧两代协议的客户端应当先发 `server/discover`：新 Server 会应答，旧 Server 会报错，客户端再退回 `initialize`。
+
+## 用句柄取代会话
+
+Streamable HTTP 不再有 `Mcp-Session-Id`，`tools/list` 这类列表也不能随连接变化。Server 需要跨调用保存状态时（比如一个打开的购物车或一个数据库事务），自己生成一个 ID，由工具返回。模型把它当成普通参数传回来：
+
+```text
+open_cart()               → {"cart":"c_81f2"}
+add_item(cart="c_81f2", sku="A1")
+checkout(cart="c_81f2")
+```
+
+像对待任何用户输入一样对待句柄：检查调用者有没有权限使用它。
+
+## 向用户要输入：多轮往返请求
+
+Server 有时需要在调用中途拿到更多输入：一次确认、一个缺失的字段，或者一次 LLM 补全。确认和补字段属于信息征询（Elicitation），LLM 补全属于采样（Sampling，已弃用）。以前，它会在调用还没结束时向客户端发自己的请求（`elicitation/create`、`sampling/createMessage`、`roots/list`）。在 2026-07-28 里，它改为先返回，由客户端再调用一次：
+
+1. 客户端调用 `tools/call`。
+2. Server 返回 `resultType: "input_required"`，带 `inputRequests`，还可以带一个不透明的 `requestState`。
+3. 客户端询问用户，然后**用新的 id 再发一次同样的调用**，加上 `inputResponses`，并原样带回 `requestState`。
+4. Server 完成处理，返回 `resultType: "complete"`。
+
+只有 `tools/call`、`prompts/get` 和 `resources/read` 可以返回 `input_required`。下面是一个 TypeScript SDK 2.4.0 工具在删除前先询问的完整往返：
+
+```json
+// 第一次响应
+{"resultType":"input_required","inputRequests":{"confirm":{"method":"elicitation/create",
+  "params":{"mode":"form","message":"Delete note 7?","requestedSchema":{"type":"object",
+  "properties":{"confirm":{"type":"boolean"}},"required":["confirm"]}}}}}
+
+// 重试：新的 id，同样的参数，再加上：
+"inputResponses":{"confirm":{"action":"accept","content":{"confirm":true}}}
+
+// 第二次响应
+{"content":[{"type":"text","text":"deleted 7"}],"resultType":"complete"}
+```
+
+Server 端代码：
+
+```ts
+import { McpServer, inputRequired, acceptedContent } from '@modelcontextprotocol/server';
+
+server.registerTool('delete_note', { inputSchema: z.object({ id: z.string() }) }, async ({ id }, ctx) => {
+  const schema = z.object({ confirm: z.boolean() });
+  const answer = acceptedContent(ctx.mcpReq.inputResponses, 'confirm', schema);
+  if (answer?.confirm !== true) {
+    return inputRequired({ inputRequests: { confirm: inputRequired.elicit({ message: `Delete note ${id}?`, requestedSchema: schema }) } });
+  }
+  return { content: [{ type: 'text', text: `deleted ${id}` }] };
+});
+```
+
+我们测试时看到的情况：
+
+- **客户端必须声明能力。** `clientCapabilities` 里没有 `"elicitation":{"form":{}}` 时，Server 返回 HTTP 400 和 `-32021`，消息是 `Cannot request input 'confirm' (elicitation/create): the request's client capabilities do not declare the required capability`。
+- **一个处理函数同时服务两代协议。** 走 2025-11-25 握手的 TypeScript 客户端和走 2026-07-28 的客户端，都只收到一次确认问题，结果都是 `deleted 7`。在旧协议上，SDK 会改发一个真正的 `elicitation/create` 请求。TypeScript 客户端还会在 `callTool()` 内部自动重试，用的是你通过 `setRequestHandler('elicitation/create', …)` 注册的处理函数。
+- **Python：用解析器（resolver），不要用 `ctx.elicit()`。** 在 Python SDK 2.3.0 里，`await ctx.elicit(...)` 在 2025-11-25 上能用，在 2026-07-28 上报错：`Cannot send 'elicitation/create': this transport context has no back-channel for server-initiated requests.`。改成标注为 `Annotated[Confirm, Resolve(ask_confirm)]` 的参数、让 `ask_confirm` 返回 `Elicit(...)` 之后，两代协议都能用。Python Server 还对它的 `requestState` 做了签名。
+
+<Aside type="caution" title="requestState 是从客户端传回来的">
+`requestState` 由客户端原样带回，所以要把它当作攻击者可控的数据。如果它影响权限或业务逻辑，规范要求做完整性保护（比如 HMAC），并建议把它绑定到用户、请求和较短的有效期。TypeScript SDK 为此提供了 `createRequestStateCodec()`，但不会替你自动启用。
+</Aside>
+
+## 订阅取代 GET 流
+
+变更通知（工具、提示模板或资源列表变了，某个资源更新了）现在都走一个长时间运行的请求 `subscriptions/listen` 的响应流。客户端说明要哪几类通知，Server 的第一条消息确认它会发哪些：
+
+```json
+{"method":"notifications/subscriptions/acknowledged","params":{"notifications":{"toolsListChanged":true,"promptsListChanged":true},"_meta":{"io.modelcontextprotocol/subscriptionId":9}}}
+```
+
+我们请求了 `toolsListChanged`、`promptsListChanged` 和 `resourceSubscriptions: ["config://app"]`。确认消息里没有资源订阅，因为那个资源不支持订阅。订阅 ID 就是 `subscriptions/listen` 请求的 id。某次调用自己的进度和日志通知，仍然在那次调用的响应里返回。
+
+## 已弃用不等于已删除
+
+2026-07-28 的更新日志用了两个不同的词，要分清：
+
+| | 在 2026-07-28 里还能用吗？ | 例子 |
+|---|---|---|
+| **已删除（Removed）** | 不能。我们的 TypeScript Server 对 `ping` 和 `logging/setLevel` 返回 `404` 和 `-32601 Method not found`，对 `GET /mcp` 返回 `405` | `initialize`、`ping`、`logging/setLevel`、`resources/subscribe`、`notifications/roots/list_changed`、HTTP GET 流、`Mcp-Session-Id` |
+| **已弃用（Deprecated）** | 能，但新代码不该再用 | 根目录（Roots）、采样（Sampling）、日志（Logging）、HTTP+SSE 传输、OAuth 动态客户端注册 |
+
+根目录（Roots）、采样和日志最早会在 2027-07-28 当天或之后发布的第一个版本里删除。建议的替代方案：用工具参数或配置传目录，代替根目录（Roots）；直接调用 LLM 服务商的 API，代替采样；日志写到 stderr 或用 OpenTelemetry，代替日志功能。任务（Tasks）移出了核心协议，成为扩展 `io.modelcontextprotocol/tasks`。
+
+## 下一步
+
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)
+- [规范差异：所有改动过的方法和类型](/zh/spec/diff/)

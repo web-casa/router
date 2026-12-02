@@ -1,0 +1,127 @@
+---
+title: 传输方式：stdio 和 Streamable HTTP
+description: 2026-07-28 里 MCP 消息怎么传，Streamable HTTP 每个请求必须带的头，状态码和错误码的含义，以及什么时候选 stdio、什么时候选 HTTP。
+pageType: concept
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-node, python]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp transport', 'mcp stdio vs http', 'streamable http headers', 'Mcp-Method', 'Mcp-Name', 'MCP-Protocol-Version', 'mcp 传输方式', 'mcp stdio 和 http 区别', '-32020 header mismatch']
+sidebar:
+  order: 3
+sources:
+  - label: MCP specification 2026-07-28 — stdio
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Versioning
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+    accessed: '2026-10-29'
+sourceHash: '12387246109d465e'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+
+消息格式到哪里都一样，都是 JSON-RPC 2.0。传输方式只决定这些消息怎么从客户端送到 Server。MCP 2026-07-28 定义了两种。
+
+| | stdio | Streamable HTTP |
+|---|---|---|
+| 谁启动 Server | 客户端，作为子进程 | 你自己，作为 Web 服务 |
+| 运行在哪 | 和宿主同一台机器 | 任何能通过 HTTP 访问的地方 |
+| 每个 Server 服务几个客户端 | 一个 | 多个 |
+| 鉴权 | 启动它的那个系统用户 | 要你自己做：OAuth 或其他方案 |
+| 适合 | 本地工具、文件、命令行程序 | 共享的、远程的、托管的 Server |
+
+## stdio
+
+客户端启动 Server，通过标准输入和标准输出与它通信：
+
+- 每行一条 JSON-RPC 消息，消息内部不能有换行。
+- Server 不能往 **stdout** 写任何不是 MCP 消息的内容。日志写到 **stderr**，客户端可以显示、保存或忽略。
+- Server 不能主动向客户端发请求。需要用户输入时，改用[多轮往返请求](/zh/learn/stateless-and-mrtr/#向用户要输入多轮往返请求)。
+
+在 2026-07-28 里，stdio 也不握手了。我们往一个 TypeScript Server 的 stdin 写了两行，事先没有 `initialize`，收到了两条应答：
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"_meta":{…same…},"name":"add","arguments":{"a":2,"b":3}}}
+```
+
+## Streamable HTTP
+
+Server 只暴露**一个端点**，通常是 `/mcp`，客户端发出的每条消息都是一次独立的 `POST`。对于请求，Server 二选一应答：
+
+- `Content-Type: application/json`：一条 JSON-RPC 响应；或者
+- `Content-Type: text/event-stream`：只属于这个请求的一小段 SSE 流，先推送进度或日志通知，最后是响应。
+
+客户端两种都必须能处理。我们测的 TypeScript 和 Python Server 对普通请求都返回普通 JSON。
+
+`GET` 流和会话都没有了。TypeScript Server 对 `GET /mcp` 和 `DELETE /mcp` 返回 `405 Method Not Allowed`；Python Server 同时还服务旧客户端，对 `GET` 返回 `400`。
+
+### 每个请求都要带的头
+
+| 头 | 值 | 是否必需 |
+|---|---|---|
+| `Content-Type` | `application/json` | 始终 |
+| `Accept` | `application/json, text/event-stream` | 始终 |
+| `MCP-Protocol-Version` | 和 body 里 `_meta` 相同的版本，比如 `2026-07-28` | 始终 |
+| `Mcp-Method` | JSON-RPC 的 `method`，比如 `tools/call` | 始终 |
+| `Mcp-Name` | `params.name`，资源则是 `params.uri` | `tools/call`、`prompts/get`、`resources/read` |
+
+这些头是从 body 里复制出来的，方便负载均衡器和网关不解析 JSON 就能路由。Server 必须检查它们和 body 是否一致。
+
+<Step where="terminal" title="带齐所有必需的头调用工具">
+
+```bash
+curl -s -X POST http://127.0.0.1:8101/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: add' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+        "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",
+                 "io.modelcontextprotocol/clientCapabilities":{}},
+        "name":"add","arguments":{"a":2,"b":3}}}'
+```
+
+</Step>
+
+### 错误是什么意思
+
+我们对一个 TypeScript SDK 2.4.0 Server 逐条故意违反规则：
+
+| 我们发了什么 | HTTP | JSON-RPC 错误 |
+|---|---|---|
+| 没有 `Mcp-Method` 头 | 400 | `-32020` … `the required Mcp-Method header is absent` |
+| 调用 `add` 却带 `Mcp-Name: foo` | 400 | `-32020` … `the Mcp-Name header names "foo"` |
+| 头写 `2025-11-25`，body 写 `2026-07-28` | 400 | `-32020` … `the MCP-Protocol-Version header names 2025-11-25` |
+| 两处都写版本 `2099-01-01` | 400 | `-32022 Unsupported protocol version`，带 `"supported":["2026-07-28"]` |
+| 方法 `ping` | 404 | `-32601 Method not found` |
+
+`-32020` 是 `HeaderMismatch`（头与 body 不一致），`-32022` 是 `UnsupportedProtocolVersion`（不支持的协议版本），`404` 加 `-32601` 表示这个方法在当前版本里不存在。Python SDK 2.3.0 返回同样的错误码，只是消息更短，比如 `mcp-method header does not match the request body's method`。
+
+<Aside type="caution" title="“Missing session ID”其实是缺了版本头">
+同时支持旧客户端的 Server，会把没带 `MCP-Protocol-Version` 的请求当成旧协议处理。Python SDK 这时就会回 `Bad Request: Missing session ID`。把头加上即可，见[从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)。
+</Aside>
+
+### 安全底线
+
+规范要求 Server 校验 `Origin` 头，并建议本地运行时只绑定 `127.0.0.1`、对每个连接做鉴权。TypeScript SDK 的 Node 适配器为此提供了 `localhostHostValidation()` 和 `localhostOriginValidation()` 两个守卫。绑定在 `0.0.0.0` 又没有鉴权的 Server，用户打开的任何网页都能访问到它。
+
+## 怎么选
+
+- **只有你自己、在你自己的机器上用**：stdio。不占端口，不用鉴权，进程由客户端管理。
+- **团队或很多用户共用**：Streamable HTTP，前面加鉴权。
+- **两种都要**：工具只写一次。TypeScript SDK 里同一个 Server 工厂函数既能交给 `serveStdio(factory)`，也能交给 `createMcpHandler(factory)`；Python 里分别是 `mcp.run()` 和 `mcp.run("streamable-http")`。
+
+HTTP+SSE 是 2024-11-05 的传输方式，已弃用。新 Server 不要再用它。
+
+## 下一步
+
+- [不握手、没有会话：2026-07-28 怎么工作](/zh/learn/stateless-and-mrtr/)
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)

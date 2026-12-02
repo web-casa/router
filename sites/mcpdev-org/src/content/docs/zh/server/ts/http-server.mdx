@@ -1,0 +1,133 @@
+---
+title: 用 Streamable HTTP 提供 TypeScript MCP Server
+description: 用 createMcpHandler 把 TypeScript SDK v2 的 Server 变成无状态 HTTP 端点，防住 DNS 重绑定，并用 curl 和新旧两代客户端测试。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [ts-server, ts-node, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: ts/http-server
+aliases: ['mcp streamable http typescript', 'createMcpHandler', 'toNodeHandler', 'NodeStreamableHTTPServerTransport', 'mcp server http nodejs', 'mcp http 服务', 'mcp server 远程部署 typescript', 'mcp server http 怎么写', 'mcp http 服务 typescript']
+sidebar:
+  order: 2
+  label: HTTP Server（TypeScript）
+sources:
+  - label: TypeScript SDK v2 — Serving over HTTP
+    url: https://ts.sdk.modelcontextprotocol.io/v2/serving/http
+    accessed: '2026-10-29'
+  - label: '@modelcontextprotocol/node on npm'
+    url: https://www.npmjs.com/package/@modelcontextprotocol/node
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP transport
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+sourceHash: '8b0b0cadb625cd4f'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/ts/http-server/src/server.ts?raw';
+
+stdio Server 和客户端跑在同一台机器上。想把 Server 共享给别人，或者放到云上运行，就要用 **Streamable HTTP** 提供它：一个 URL（通常是 `/mcp`），接收 `POST` 请求。
+
+本篇把[第一个 Server](/zh/server/ts/first-server/) 里的 `add` 工具改成通过 HTTP 提供。工具代码不变，只改最后几行。
+
+## 安装
+
+<Step where="terminal" title="加上 Node 适配包">
+
+```bash
+npm install --save-exact @modelcontextprotocol/server@2.4.0 @modelcontextprotocol/node@2.1.2 zod@4.6.7
+```
+
+</Step>
+
+`@modelcontextprotocol/server`（<Version stack="ts-server" show="version" />）里有 HTTP 处理器。`@modelcontextprotocol/node`（<Version stack="ts-node" show="version" />）把它接到 Node 的 `http` 模块上，并提供 `Host` 和 `Origin` 检查。
+
+## Server 代码
+
+<Step where="editor" title="编写 src/server.ts">
+
+<Code code={serverSource} lang="ts" title="src/server.ts" />
+
+</Step>
+
+HTTP 部分各自的作用：
+
+- **`createMcpHandler(buildServer)`** 返回一个处理器，带有 Web 标准的 `fetch(request)` 方法。每个请求它都调用一次你的工厂函数，请求之间不共享任何东西。这就是 2026-07-28 规范的无状态模型。
+- **`toNodeHandler(...)`** 把这个处理器包装成 `http.createServer` 能用的形式。Express、Fastify、Hono 各有自己的适配包，SDK 指南里有列表。
+- **`localhostHostValidation()` 和 `localhostOriginValidation()`** 拒绝 `Host` 或 `Origin` 头不是本机的请求。没有 `Host` 检查的话，一个把自己域名解析到 `127.0.0.1` 的网页就能从用户的浏览器调用你的本地 Server（DNS 重绑定）。官方指南写明，处理器本身不校验 `Host`、`Origin`，也不校验令牌。
+- **`listen(port, '127.0.0.1')`** 只绑定回环地址。只有当 Server 放在会自己做检查的反向代理后面时，才改它。
+
+<Step where="terminal" title="启动" expected="hello-ts-http: listening on http://127.0.0.1:3000/mcp">
+
+```bash
+node src/server.ts
+```
+
+</Step>
+
+## 用 curl 测试
+
+<Step where="terminal" title="一个请求调用工具" expected="structuredContent 为 {&quot;sum&quot;:5}，resultType 为 complete。">
+
+```bash
+curl -s -X POST http://127.0.0.1:3000/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: add' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add","arguments":{"a":2,"b":3},"_meta":{
+        "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+</Step>
+
+不需要 `initialize`，也没有会话头：请求本身带齐了所有信息。2026-07-28 要求 `Mcp-Method` 头重复一遍 JSON-RPC 方法名，`Mcp-Name` 头写工具名。我们去掉 `Mcp-Method` 后，Server 返回：
+
+```json
+{"jsonrpc":"2.0","error":{"code":-32020,"message":"Bad Request: the request headers and body disagree: the body names method tools/list but the required Mcp-Method header is absent", …}}
+```
+
+这个 Server 对其他请求的回应：
+
+| 请求 | 回应 |
+|---|---|
+| `GET /mcp` | `405 Method Not Allowed`，`allow: POST` |
+| 带 `Host: evil.example` 的 `POST /mcp` | `403`，`Invalid Host: evil.example` |
+| 带 `Origin: https://evil.example` 的 `POST /mcp` | `403`，`Invalid Origin: evil.example` |
+| 不带任何 2026-07-28 请求头、也没先 `initialize` 的 `POST` | 按无状态的 2025 版请求处理并返回结果 |
+
+## 旧客户端
+
+`createMcpHandler` 默认也应答 2025 代的客户端：每个旧式请求都由同一个工厂函数新建一个 Server 来处理，没有会话。我们用 TypeScript 客户端 SDK 以三种方式连接：
+
+| 客户端设置 | 协商出的版本 | `add(2, 3)` |
+|---|---|---|
+| 默认 | 2025-11-25 | `{"sum":5}` |
+| `versionNegotiation: { mode: 'auto' }` | 2026-07-28 | `{"sum":5}` |
+| `versionNegotiation: { mode: { pin: '2026-07-28' } }` | 2026-07-28 | `{"sum":5}` |
+
+只想接受 2026-07-28 的请求，就给 `createMcpHandler` 传第二个参数 `{ legacy: 'reject' }`。
+
+<Aside type="caution" title="无状态也意味着没有 GET 流">
+2025 代客户端如果打开 `GET` 流，或者发 `DELETE` 结束会话，会收到 `405`。2026-07-28 下想接收变更通知的客户端改用 `subscriptions/listen`。必须依赖会话的旧客户端需要旧的有会话传输方式，SDK 指南里讲了这种情况。
+</Aside>
+
+## 用 Inspector 测试
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:3000/mcp --protocol-era auto --method tools/list
+```
+
+URL 以 `/mcp` 结尾，Inspector 就选 Streamable HTTP。见[用 MCP Inspector 测试 Server](/zh/debug/inspector/)。
+
+## 下一步
+
+- [TypeScript 里的资源和提示模板](/zh/server/ts/resources-and-prompts/)
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)

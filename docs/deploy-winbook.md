@@ -8,7 +8,7 @@
 | 生产分支 | `main` |
 | 账户 | `d21ea03ded5500cc6d6bb84f8f27b7d0`（cjw.bbs@gmail.com） |
 | 构建产物 | `sites/windows-homes/dist` |
-| 上次部署 | 2026-10-30，1410 文件，433 页 |
+| 上次部署 | 2026-10-31，部署 `c4d42e20`，435 页 |
 
 ## 日常部署
 

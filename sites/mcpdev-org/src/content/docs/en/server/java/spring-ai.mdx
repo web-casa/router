@@ -1,0 +1,158 @@
+---
+title: An MCP server with Spring AI
+description: Build an MCP server with the Spring AI starter and @McpTool, serve it over stateless HTTP or stdio, and know which protocol versions it speaks.
+pageType: tutorial
+specVersion: '2025-11-25'
+stacks: [spring-ai, java, inspector]
+transports: [streamable-http, stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: java/spring-ai-server
+aliases: ['spring ai mcp server', 'java mcp server 开发', 'spring ai mcp', '@McpTool', 'spring-ai-starter-mcp-server-webmvc', 'spring boot mcp server', 'spring ai mcp stdio', 'java mcp 服务端']
+sidebar:
+  order: 1
+  label: Spring AI server
+sources:
+  - label: Spring AI reference — MCP Server Boot Starter
+    url: https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html
+    accessed: '2026-10-29'
+  - label: Spring AI reference — Stateless Streamable-HTTP MCP servers
+    url: https://docs.spring.io/spring-ai/reference/api/mcp/mcp-stateless-server-boot-starter-docs.html
+    accessed: '2026-10-29'
+  - label: Maven Central — spring-ai-starter-mcp-server-webmvc
+    url: https://repo1.maven.org/maven2/org/springframework/ai/spring-ai-starter-mcp-server-webmvc/
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import pom from '@examples/java/spring-ai-server/pom.xml?raw';
+import tools from '@examples/java/spring-ai-server/src/main/java/dev/mcpdev/springai/AddTools.java?raw';
+import appYml from '@examples/java/spring-ai-server/src/main/resources/application.yml?raw';
+import stdioYml from '@examples/java/spring-ai-server/src/main/resources/application-stdio.yml?raw';
+
+Spring AI turns any Spring bean method into an MCP tool with one annotation. This guide builds the same `add` tool as the other server guides, serves it over HTTP, then over stdio, and shows two settings that make the stdio version fail without a clear error.
+
+<Aside type="caution" title="2025-11-25 only, for now">
+The starter, <Version stack="spring-ai" />, is built on the official Java SDK <Version stack="java" show="version" />. In our tests it speaks **only the 2025-11-25 protocol**. Clients that try 2026-07-28 first and fall back still work. A client pinned to 2026-07-28 cannot connect. See [protocol versions](#protocol-versions) below.
+</Aside>
+
+## Before you start
+
+- **JDK 17 or later** and **Maven**. Spring AI 2.0.2 builds on Spring Boot 4.1.2. We built for Java 17 and ran on JDK 25 with Maven 3.9.9.
+- Node.js 22.19 or later, for the MCP Inspector used to test.
+
+## Build it
+
+<Step where="editor" title="pom.xml">
+
+<Code code={pom} lang="xml" title="pom.xml" />
+
+</Step>
+
+The Spring AI BOM manages all Spring AI versions. HTTP and stdio need **different starters**: `spring-ai-starter-mcp-server-webmvc` for HTTP and `spring-ai-starter-mcp-server` for stdio. The two Maven profiles pick one per build.
+
+<Step where="editor" title="The tool">
+
+<Code code={tools} lang="java" title="src/main/java/dev/mcpdev/springai/AddTools.java" />
+
+</Step>
+
+- **`@McpTool`** on a method of any Spring bean registers a tool. The annotation scanner is on by default. The annotations live in `org.springframework.ai.mcp.annotation`.
+- **`@McpToolParam`** describes each argument; the starter turns the method signature into the tool's input schema.
+- **`generateOutputSchema = true`** with a record return type gives the tool an output schema, and the result arrives as `structuredContent` (`{"sum": 5}`).
+- **`annotations`** sets the hints clients read before calling a tool. Without them, Spring AI 2.0.2 advertised `destructiveHint: true` and `openWorldHint: true` for our `add` tool, and a client that respects hints may ask for approval on every call.
+
+<Step where="editor" title="application.yml">
+
+<Code code={appYml} lang="yaml" title="src/main/resources/application.yml" />
+
+</Step>
+
+## Run it over HTTP
+
+<Step where="terminal" title="Build and start" expected="Started Application in about 2–3 seconds, listening on 127.0.0.1:8332.">
+
+```bash
+mvn -q -B package -DskipTests
+java -jar target/spring-ai-server.jar
+```
+
+</Step>
+
+<Step where="terminal" title="Call the tool with the Inspector" expected="structuredContent is {&quot;sum&quot;: 5}.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8332/mcp --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+The endpoint is `/mcp`. To change it, set `spring.ai.mcp.server.streamable-http.mcp-endpoint`. That is the property name in the starter's configuration metadata; one table in the Spring AI docs shows a different prefix.
+
+### STATELESS or STREAMABLE
+
+`spring.ai.mcp.server.protocol` picks the HTTP mode. What we saw with each:
+
+| | `STATELESS` | `STREAMABLE` (the default) |
+|---|---|---|
+| `Mcp-Session-Id` | Not used | Returned by `initialize`; required afterwards |
+| `GET /mcp` | `405` | `400` without a session |
+| Server-to-client requests (sampling, elicitation, ping) | Not supported, per the Spring AI docs | Supported |
+| Behind a load balancer | Any instance can answer | Needs sticky sessions |
+
+Choose `STATELESS` unless your tools need to ask the client something mid-call. It is also closer to the direction of the 2026-07-28 spec, which has no protocol sessions.
+
+## Protocol versions
+
+We connected with the TypeScript client SDK in its three negotiation modes:
+
+| Client setting | Result |
+|---|---|
+| Default (2025 handshake) | Connected, 2025-11-25 |
+| `auto` (try 2026-07-28, fall back) | Connected, 2025-11-25 |
+| Pinned to 2026-07-28 | `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)` |
+
+A raw `server/discover` request to the `STATELESS` server returned `Method not found: server/discover` (`-32601`). The Inspector with `--protocol-era auto` falls back on its own; `--protocol-era modern` fails the same way the pinned client does.
+
+## Run it over stdio
+
+Desktop clients such as Claude Desktop or Codex start a local server as a child process. Build the stdio variant:
+
+<Step where="terminal" title="Build the stdio jar">
+
+```bash
+mvn -q -B package -DskipTests -Pstdio
+```
+
+</Step>
+
+<Step where="editor" title="application-stdio.yml">
+
+<Code code={stdioYml} lang="yaml" title="src/main/resources/application-stdio.yml" />
+
+</Step>
+
+The client's command is then:
+
+```bash
+java -jar /absolute/path/to/target/spring-ai-server-stdio.jar --spring.profiles.active=stdio
+```
+
+Two settings in that file matter:
+
+- **`protocol: STREAMABLE`.** The stdio transport is only configured for non-stateless servers. With `STATELESS` inherited from `application.yml`, the application started, printed nothing on stdout and exited. Our client reported `Connection closed`. The same happens with the HTTP starter and `stdio: true`: there is no stdio transport in it.
+- **`logging.threshold.console: "OFF"`.** Spring Boot writes its log to stdout, the same stream that carries JSON-RPC. With the console log on, about a dozen log lines came before the first response. Our TypeScript client skipped them, but nothing guarantees that every client does. Keep stdout for protocol messages only; log to a file if you need logs.
+
+## Before you expose it
+
+Per the Spring AI docs, the HTTP transports accept unauthenticated requests: anyone who can reach the port can list and call your tools. In our test the server also accepted a request with any `Host` header, so it has no DNS rebinding protection of its own. The example binds to `127.0.0.1` for that reason. To share it, put it behind a proxy and add authentication. See [Deploy behind a reverse proxy](/en/deploy/docker-reverse-proxy/) and [OAuth for MCP servers](/en/deploy/oauth-basics/).
+
+## Related
+
+- [Test a server with the MCP Inspector](/en/debug/inspector/)
+- [`MCP error -32000: Connection closed`](/en/errors/stdio-connection-closed/)
+- [Go: your first server](/en/server/go/first-server/)

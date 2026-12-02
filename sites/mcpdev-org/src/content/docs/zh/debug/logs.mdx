@@ -1,0 +1,130 @@
+---
+title: 各客户端的 MCP 日志位置
+description: Claude Code、Claude Desktop、Codex、Cursor、Cherry Studio 和 MCP Inspector 把 MCP 连接日志和 Server 的 stderr 放在哪里，以及怎么打开更详细的日志。
+pageType: reference
+specVersion: '2026-07-28'
+clients: [claude-code, claude-desktop, codex, cursor, cherry-studio]
+stacks: [inspector]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['mcp 日志', 'mcp log 位置', 'mcp logs location', 'claude desktop mcp log', 'claude code mcp-logs', 'codex-tui.log', 'cursor mcp logs', 'mcp server stderr 在哪看', 'mcp 日志在哪里']
+sidebar:
+  order: 3
+  label: 日志位置
+sources:
+  - label: MCP documentation — Debugging (Claude Desktop logs)
+    url: https://modelcontextprotocol.io/docs/tools/debugging
+    accessed: '2026-10-29'
+  - label: Claude Code documentation — MCP
+    url: https://code.claude.com/docs/en/mcp
+    accessed: '2026-10-29'
+  - label: Codex documentation — Environment variables (RUST_LOG, log_dir)
+    url: https://learn.chatgpt.com/docs/config-file/environment-variables
+    accessed: '2026-10-29'
+  - label: Cursor documentation — MCP
+    url: https://cursor.com/docs/context/mcp
+    accessed: '2026-10-29'
+  - label: Cherry Studio documentation — MCP 与外部工具
+    url: https://docs.cherryai.com.cn/advanced-basic/extensions/mcp
+    accessed: '2026-10-29'
+sourceHash: '8fcadf37761935e0'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+stdio Server 出问题时，原因几乎总在它自己的 stderr 输出里，而客户端会把这些输出存在某个地方。本页列出存在哪。走 Streamable HTTP 时，客户端看不到 Server 的 stderr，要去看 Server 进程自己的日志。
+
+| 客户端 | 去哪看 | 我们核实过 |
+|---|---|---|
+| Claude Code | Linux 上是 `~/.cache/claude-cli-nodejs/<项目>/mcp-logs-<server>/`；会话里用 `/mcp` | 是，Linux，2.1.312 |
+| Claude Desktop | macOS `~/Library/Logs/Claude/mcp*.log`；Windows `%APPDATA%\Claude\logs\mcp*.log` | 否 |
+| Codex | `codex exec` 直接输出在终端；纯文本日志要用 `-c log_dir=…` 打开 | 部分，0.164.0 |
+| Cursor | Output 面板 → **MCP Logs** | 否 |
+| Cherry Studio | 【设置】→【MCP】里该 Server 的详情 | 否 |
+| MCP Inspector | 你的终端 | 是，2.12.0 |
+
+## Claude Code
+
+Claude Code 每次连接写一个 JSON Lines 文件：
+
+```text
+~/.cache/claude-cli-nodejs/<项目路径，/ 换成 ->/mcp-logs-<server 名>/<时间戳>.jsonl
+```
+
+这个位置是我们在 Linux 上找到的，设置了 `CLAUDE_CONFIG_DIR` 也没有变。macOS 和 Windows 我们还没有查。
+
+每行是一个事件。一个因为缺变量而退出的 Server，文件里有这样几行：
+
+```json
+{"debug":"Starting connection with timeout of 30000ms", …}
+{"error":"Server stderr: needs-env: DEMO_API_KEY is not set\n", …}
+{"debug":"Connection failed after 401ms, 402ms of it awake (CONNECTION_CLOSED): Connection closed", …}
+```
+
+连接成功时会记录协商出的协议，例如 `"protocolEra":"modern","negotiatedProtocolVersion":"2026-07-28"`。
+
+更快看到同一个问题的办法：
+
+- `claude mcp get <name>` 会打出一行 `Issue:`，比如 `CONNECTION_CLOSED: Connection closed` 或 `ENOENT: Executable not found in $PATH: "…"`。
+- 会话里的 `/mcp` 显示每个 Server 的状态和同样的问题说明。
+- `claude --debug-file /tmp/claude-debug.log` 把 Claude Code 自己的调试日志写到文件里。
+
+## Claude Desktop
+
+以下来自 MCP 官方文档，我们没有实测：
+
+```bash
+# macOS
+tail -n 20 -F ~/Library/Logs/Claude/mcp*.log
+```
+
+```powershell
+# Windows
+type "$env:AppData\Claude\logs\mcp*.log"
+```
+
+日志文件名形如 `mcp*.log`。按文档说法，里面记录连接事件、配置问题、运行时错误和消息往来。应用本身的错误，文档给的办法是在 Claude 配置目录的 `developer_settings.json` 里写 `{"allowDevTools": true}` 打开 Chrome DevTools，然后按 `Command-Option-I`（macOS）或 `Ctrl+Alt+I`（Windows）。
+
+## Codex
+
+- **`codex exec`** 把信息直接打到终端，不写日志文件。输出多少由 `RUST_LOG` 控制；不设置时 `codex exec` 只显示错误，要看更多就设成 `RUST_LOG=debug` 之类。
+- **交互式 `codex`** 默认把诊断信息记在 `~/.codex`（或 `$CODEX_HOME`）下的本地存储里。纯文本日志要手动打开：
+
+  ```bash
+  RUST_LOG=debug codex -c log_dir=./.codex-log
+  tail -F ./.codex-log/codex-tui.log
+  ```
+
+<Aside type="caution" title="启动失败的 Server 可能悄无声息地消失">
+我们测试时，一个启动就退出的 stdio Server，在默认的 `codex exec` 输出里没有留下任何提示。模型只是拿不到它的工具，并如实说了。工具不见了的时候，先自己运行一遍 Server 的命令，再去怀疑模型。我们遇到的环境变量问题见 [Codex](/zh/clients/codex/)。
+</Aside>
+
+## Cursor
+
+以下来自 Cursor 文档，我们没有实测：打开 Output 面板（macOS 上是 `Cmd+Shift+U`），在下拉框里选 **MCP Logs**。里面有 Server 启动、工具调用和错误信息。
+
+## Cherry Studio
+
+以下来自 Cherry Studio 文档，我们没有实测：打开【设置】→【MCP】，进入出问题的 Server 的详情，在那里看日志。文档建议先看日志、逐项修正，而不是直接删掉重加。
+
+## MCP Inspector
+
+Inspector 自己启动 Server，会把 Server 的 stderr 打到你的终端上，然后才是它自己的结果或错误。所以要看 Server 为什么退出，它是最快的办法：
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node /absolute/path/to/server.js --protocol-era auto --method tools/list
+```
+
+见[用 MCP Inspector 测试 Server](/zh/debug/inspector/)。
+
+## 日志里有敏感信息
+
+连接日志里可能有命令、参数、环境变量名和 Server 的报错内容。把日志贴到 issue 或聊天里之前，删掉令牌、密钥、内部 URL 和个人路径。
+
+## 相关页面
+
+- [stdio Server 启动不了的排查清单](/zh/debug/stdio-checklist/)
+- [`MCP error -32000: Connection closed`](/zh/errors/stdio-connection-closed/)

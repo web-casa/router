@@ -1,0 +1,96 @@
+---
+title: Serve a Python MCP server over Streamable HTTP
+description: Run a Python SDK 2.x server over Streamable HTTP with mcp.run, mount it inside a Starlette app, and avoid the Host header and lifespan errors.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [python, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: python/http-server
+aliases: ['mcp python streamable http', 'streamable_http_app', 'stateless_http', 'Task group is not initialized', 'Invalid Host header', '421 Misdirected Request', 'mcp python http 服务', 'mcp starlette mount']
+sidebar:
+  order: 2
+  label: HTTP server (Python)
+sources:
+  - label: MCP Python SDK v2 — Migration guide
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP transport
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import serverSource from '@examples/python/http-server/server.py?raw';
+import appSource from '@examples/python/http-server/app.py?raw';
+
+The [first Python server](/en/server/python/first-server/) speaks stdio. This page serves the same tool over **Streamable HTTP** at `http://127.0.0.1:8000/mcp`, first on its own, then inside a larger web app.
+
+## Run it on its own
+
+<Code code={serverSource} lang="python" title="server.py" />
+
+In SDK 2.x, `host`, `port` and the HTTP options are arguments of `run()`. Passing them to `MCPServer()` fails: we got `TypeError: MCPServer.__init__() got an unexpected keyword argument 'host'`.
+
+- **`stateless_http=True`** creates a fresh transport for each request and keeps no session. That fits the 2026-07-28 model, and it lets you run several copies behind a load balancer.
+- **`json_response=True`** (not used here) asks the SDK to answer with plain JSON instead of an SSE stream.
+
+<Step where="terminal" title="Start it" expected="Uvicorn reports that it is running on http://127.0.0.1:8000.">
+
+```bash
+uv run server.py
+```
+
+</Step>
+
+<Step where="terminal" title="List the tools" expected="One tool, add.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8000/mcp --protocol-era auto --method tools/list
+```
+
+</Step>
+
+We connected with the TypeScript client SDK in its default mode (2025-11-25), in `auto` mode and pinned to 2026-07-28. All three called `add(2, 3)` and got `{"sum": 5}`.
+
+## Mount it in a Starlette app
+
+If you already have a web app, mount the MCP app inside it instead of running a second server:
+
+<Code code={appSource} lang="python" title="app.py" />
+
+```bash
+uv run uvicorn app:app --port 8000
+```
+
+Two details matter:
+
+1. **Call `streamable_http_app()` before you use `mcp.session_manager`.** The session manager only exists after that call.
+2. **Start the session manager in the outer app's lifespan.** A mounted app's own lifespan never runs. When we left the lifespan out, every MCP request returned `500 Internal Server Error`, and the log showed:
+
+```text
+RuntimeError: Task group is not initialized. Make sure to use run().
+```
+
+## The Host header check
+
+When the server binds to `127.0.0.1`, `localhost` or `::1`, the SDK turns on DNS rebinding protection: requests whose `Host` header is not local are refused. We sent `Host: evil.example` and got:
+
+```text
+HTTP/1.1 421 Misdirected Request
+Invalid Host header
+```
+
+This protects a server on your own machine from web pages that point their domain at `127.0.0.1`. It also means a reverse proxy in front of the server must pass a local `Host`, or you must configure the allowed hosts.
+
+<Aside type="caution" title="Binding to 0.0.0.0 turns the check off">
+When we started the same server with `host="0.0.0.0"`, the `Host: evil.example` request succeeded. That is what you want inside a container behind a proxy, but then the proxy or your own code must decide which hosts are allowed. The SDK's `TransportSecuritySettings` (from `mcp.server.transport_security`) configures the allowed hosts and origins; we have not tested it yet.
+</Aside>
+
+## Next
+
+- [Upgrade from SDK 1.x](/en/server/python/upgrade-to-v2/)
+- [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/)

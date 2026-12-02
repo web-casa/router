@@ -1,0 +1,54 @@
+---
+title: 'Output validation error: Invalid structured content for tool'
+description: A tool declared an outputSchema but returned structuredContent that does not match it. The SDK replaced the result with an error. Fix the handler or the schema.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Output validation error', 'Invalid structured content for tool', 'structuredContent', 'outputSchema', 'mcp 输出校验失败', 'mcp structuredContent 报错']
+match:
+  patterns: ['Output validation error', 'Invalid structured content for tool', 'has an output schema but no structured content']
+  regex: ['structured content.*(does not match|Invalid)', 'outputSchema']
+causes:
+  - id: handler-shape
+    likelihood: high
+    anchor: '#the-handler-returns-a-different-shape'
+  - id: missing-structured
+    likelihood: medium
+    anchor: '#the-handler-returns-no-structuredcontent'
+sidebar:
+  order: 25
+  label: Output validation error
+---
+
+## What it means
+
+When a tool declares an `outputSchema`, the server SDK checks `structuredContent` against it before the result leaves the server. Our tool declared `{ sum: number }` and returned `{ total: 'five' }`. The TypeScript SDK v2 turned the result into an error result:
+
+```text
+Output validation error: Invalid structured content for tool bad_output: sum: Invalid input: expected number, received undefined
+```
+
+with `isError: true`. This is a bug in the server, not in the client or the model: the tool ran, but its answer was thrown away.
+
+## The handler returns a different shape
+
+Compare the field names and types in the message with what the handler builds. Typical slips: a renamed field (`total` vs `sum`), a number serialized as a string, or a nested object where the schema says flat. Fix whichever side is wrong, and add a test that calls the tool, for example with the [Inspector CLI](/en/debug/inspector/).
+
+## The handler returns no structuredContent
+
+If a tool declares `outputSchema`, every successful result must include `structuredContent`. A tool that returned only `content: [{ type: 'text', … }]` got this instead:
+
+```text
+Output validation error: Tool text_only has an output schema but no structured content was provided
+```
+
+Either return both (text for clients that only show text, structured data for programs), or remove `outputSchema` if the tool does not produce structured data.
+
+## Related
+
+- [Input validation error](/en/errors/tool-input-validation-error/)
+- [Your first server in TypeScript](/en/server/ts/first-server/): a tool with both `content` and `structuredContent`.

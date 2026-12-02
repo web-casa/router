@@ -1,0 +1,134 @@
+{
+  "ts-server": {
+    "label": "TypeScript SDK (server)",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/server",
+    "version": "2.4.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "ts/hello-server",
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "ts-client": {
+    "label": "TypeScript SDK (client)",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/client",
+    "version": "2.4.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "ts/hello-server",
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "ts-sdk-v1": {
+    "label": "TypeScript SDK v1",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/sdk",
+    "version": "1.32.2",
+    "verifiedAt": null,
+    "arch": null,
+    "example": null,
+    "protocols": null
+  },
+  "python": {
+    "label": "Python SDK",
+    "ecosystem": "pypi",
+    "package": "mcp",
+    "version": "2.3.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "python/hello-server",
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "java": {
+    "label": "Java SDK",
+    "ecosystem": "maven",
+    "package": "io.modelcontextprotocol.sdk:mcp",
+    "version": "2.1.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "java/hello-server",
+    "protocols": [
+      "2025-11-25"
+    ]
+  },
+  "spring-ai": {
+    "label": "Spring AI MCP server starter",
+    "ecosystem": "maven",
+    "package": "org.springframework.ai:spring-ai-starter-mcp-server-webmvc",
+    "version": "2.0.2",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "java/spring-ai-server",
+    "protocols": [
+      "2025-11-25"
+    ]
+  },
+  "go": {
+    "label": "Go SDK",
+    "ecosystem": "go",
+    "package": "github.com/modelcontextprotocol/go-sdk",
+    "version": "v1.8.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "go/hello-server",
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "inspector": {
+    "label": "MCP Inspector",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/inspector",
+    "version": "2.12.0",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": null,
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "ext-apps": {
+    "label": "MCP Apps SDK",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/ext-apps",
+    "version": "2.0.4",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "apps/dice-app",
+    "protocols": null
+  },
+  "ts-node": {
+    "label": "TypeScript SDK v2 (Node HTTP)",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/node",
+    "version": "2.1.2",
+    "verifiedAt": "2026-10-29",
+    "arch": "arm64",
+    "example": "ts/http-server",
+    "protocols": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  "ts-express": {
+    "label": "TypeScript SDK v2 (Express)",
+    "ecosystem": "npm",
+    "package": "@modelcontextprotocol/express",
+    "version": "2.0.2",
+    "verifiedAt": null,
+    "arch": null,
+    "example": null,
+    "protocols": null
+  }
+}

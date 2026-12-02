@@ -7,7 +7,7 @@ testedBuilds: ['26100.33650']
 edition: Standard / Datacenter
 arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['windows server 2025 download', 'windows server 2022 iso', 'windows server evaluation', 'hyper-v server 2019']
 sources:
   - label: Microsoft Evaluation Center — Windows Server 2025
@@ -23,13 +23,16 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { windowsServerDownloads } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="en" current="server" />
 
 ## Server 2025 is the one to start on
 
 Windows Server 2025 (LTSC, build 26100) is in mainstream support until **2029-11-13**, with extended support to **2034-11-14**. If you are building a lab today and nothing forces you back, start here.
 
-<DownloadGrid items={windowsServerDownloads} lang="en" />
+<DownloadGrid items={windowsServerDownloads} lang="en" explore />
 
 ## What the evaluation actually gives you
 
@@ -48,7 +51,7 @@ The clock is real: 180 days from install, and a shutdown is not a graceful remin
 | Version | Reach for it when | Watch out |
 |---|---|---|
 | **2025** | New lab, new app, you want the current role set | Some third-party agents still certify 2022 first |
-| **2022** | A vendor requires it, or you need a known-good baseline | Mainstream support ends 2026-10-13 |
+| **2022** | A vendor requires it, or you need a known-good baseline | Mainstream support ended 2026-10-13; extended to 2031-10-14 |
 | **2019** | Reproducing a legacy app or an old IIS/AD layout | No mainstream support since 2024-01-09 |
 | **2016** | A very old app, or an exam lab pinned to 1607 | Extended support ends 2027-01-12 |
 
@@ -60,13 +63,13 @@ It is a standalone, command-line-only hypervisor, and 2019 was the last release 
 
 ## Deployment kits
 
-**Windows ADK + WinPE add-on** is what you need for WinPE boot images, DISM scripting and MDT task sequences. The WinPE add-on is a separate download and the ADK version must match the Windows release you deploy — a 2022 ADK producing a 2025 image is a supported-source-of-confusion, not a supported deployment.
+**Windows ADK + WinPE add-on** is what you need for WinPE boot images, Sysprep and image customisation. The WinPE add-on is a separate download. ADK 10.1.26100.9457 covers Windows 11 26H2, 25H2, 24H2 and Server 2025 and 2022. Windows 11 26H1 has its own ADK, 10.1.28000.3481. Microsoft's advice is to use the ADK that matches the newest Windows in your environment, and to apply the latest ADK servicing patch.
 
 **MDT** still exists for on-prem LiteTouch imaging. Microsoft's current guidance points new work at Windows Autopilot or Configuration Manager task sequences. Use MDT when you inherit it, not when you are choosing.
 
 ## Server Insider builds
 
-The Server Insider Preview page is separate from the client Insider page. These are vNext pre-release builds: hypervisor behaviour, drivers and role features change between builds, and a build can be withdrawn. Treat them as disposable VMs with snapshots, never as the base of a lab you intend to keep.
+The Server Insider Preview page is separate from the client Insider page, and it requires Windows Insider membership and sign-in. These are vNext pre-release builds: hypervisor behaviour, drivers and role features change between builds, and a build can be withdrawn. Treat them as disposable VMs with snapshots, never as the base of a lab you intend to keep.
 
 ## After the download
 

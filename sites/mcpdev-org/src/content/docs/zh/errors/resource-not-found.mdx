@@ -1,0 +1,60 @@
+---
+title: 'Resource not found (-32602, formerly -32002)'
+description: resources/read 指定了一个 Server 没有的 URI。2026-07-28 把错误码从 -32002 改成了 -32602，按数字判断的代码可能会漏掉它。
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, ts-sdk-v1, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Resource not found', '-32002', 'Unknown resource', 'resources/read error', 'mcp 资源不存在', 'mcp resource not found', 'mcp 资源 读取失败']
+match:
+  patterns: ['Resource not found', 'Unknown resource:', '-32002']
+  regex: ['Resource \S+ not found', '"code":\s*-32002']
+causes:
+  - id: wrong-uri
+    likelihood: high
+    anchor: '#这个-uri-不在-server-提供的范围里'
+  - id: code-check
+    likelihood: medium
+    anchor: '#你的代码在判断--32002'
+sidebar:
+  order: 27
+  label: Resource not found
+sources:
+  - label: MCP specification 2026-07-28 — Changelog (minor change 6)
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2025-11-25 — Resources, Error Handling
+    url: https://modelcontextprotocol.io/specification/2025-11-25/server/resources#error-handling
+    accessed: '2026-10-29'
+sourceHash: 'bb33ba249a813ac0'
+---
+
+## 这个报错是什么意思
+
+客户端要读取一个 Server 不认识的资源 URI。我们向只有 `greeting://hello` 的 Server 读取 `greeting://nope`：
+
+| Server | 错误 |
+|---|---|
+| TypeScript SDK v2 2.4.0 | `{"code":-32602,"message":"Resource not found: greeting://nope","data":{"uri":"greeting://nope"}}` |
+| TypeScript SDK v1 1.32.2 | `MCP error -32602: Resource greeting://nope not found` |
+| Python SDK 2.3.0 | `{"code":-32602,"message":"Unknown resource: greeting://nope","data":{"uri":"greeting://nope"}}` |
+
+2025-11-25 规范对这种情况推荐 `-32002`。2026-07-28 的变更记录把它改成 `-32602`（Invalid Params），理由是“与 JSON-RPC 规范保持一致”。我们测试的三个当前 SDK 都已经返回 `-32602`，2025 和 2026 的连接都一样。
+
+## 这个 URI 不在 Server 提供的范围里
+
+- 把 URI 和 `resources/list` 或 `resources/templates/list` 的结果逐个字符对比。scheme、末尾斜杠和百分号编码都有影响。
+- 对 `file:///{path}` 这样的模板，检查 Server 的处理函数是否接受客户端填入的值。
+- 模型自己编出来的 URI（而不是列表里的）很常见。把资源描述清楚，让宿主提供真实存在的 URI。
+
+## 你的代码在判断 -32002
+
+为 2025 写的客户端代码如果只把 `-32002` 当作“找不到”，就会漏掉新的错误码，可能显示一个笼统的错误或者重试。在两代 Server 并存期间两个都判断，并且优先使用错误的 `data.uri`，不要解析消息文本。
+
+## 相关页面
+
+- [Tool … not found](/zh/errors/tool-not-found/)
+- [从 2025-11-25 迁移到 2026-07-28](/zh/migrate/2025-11-25-to-2026-07-28/)

@@ -1,0 +1,159 @@
+---
+title: 用 Spring AI 写 MCP Server
+description: 用 Spring AI starter 和 @McpTool 写一个 MCP Server，分别通过无状态 HTTP 和 stdio 提供服务，并弄清它支持哪些协议版本。
+pageType: tutorial
+specVersion: '2025-11-25'
+stacks: [spring-ai, java, inspector]
+transports: [streamable-http, stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: java/spring-ai-server
+aliases: ['spring ai mcp server', 'java mcp server 开发', 'spring ai mcp', '@McpTool', 'spring-ai-starter-mcp-server-webmvc', 'spring boot mcp server', 'spring ai mcp stdio', 'java mcp 服务端', 'spring ai mcp 教程', 'spring ai mcp 配置']
+sidebar:
+  order: 1
+  label: Spring AI Server
+sources:
+  - label: Spring AI reference — MCP Server Boot Starter
+    url: https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html
+    accessed: '2026-10-29'
+  - label: Spring AI reference — Stateless Streamable-HTTP MCP servers
+    url: https://docs.spring.io/spring-ai/reference/api/mcp/mcp-stateless-server-boot-starter-docs.html
+    accessed: '2026-10-29'
+  - label: Maven Central — spring-ai-starter-mcp-server-webmvc
+    url: https://repo1.maven.org/maven2/org/springframework/ai/spring-ai-starter-mcp-server-webmvc/
+    accessed: '2026-10-29'
+sourceHash: 'b3f111599dc2bb29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import pom from '@examples/java/spring-ai-server/pom.xml?raw';
+import tools from '@examples/java/spring-ai-server/src/main/java/dev/mcpdev/springai/AddTools.java?raw';
+import appYml from '@examples/java/spring-ai-server/src/main/resources/application.yml?raw';
+import stdioYml from '@examples/java/spring-ai-server/src/main/resources/application-stdio.yml?raw';
+
+在 Spring AI 里，任何 Spring Bean 的方法加一个注解就能变成 MCP 工具。本篇和其他语言的教程一样写一个 `add` 工具，先通过 HTTP 提供服务，再改成 stdio，并讲清两个会让 stdio 版本悄无声息失败的配置。
+
+<Aside type="caution" title="目前只支持 2025-11-25">
+这个 starter（<Version stack="spring-ai" />）基于官方 Java SDK <Version stack="java" show="version" />。我们实测它**只支持 2025-11-25 协议**。先试 2026-07-28、不行再回退的客户端可以正常连接；锁定 2026-07-28 的客户端连不上。详见下文[协议版本](#协议版本)。
+</Aside>
+
+## 开始之前
+
+- **JDK 17 或更高**，以及 **Maven**。Spring AI 2.0.2 基于 Spring Boot 4.1.2。我们以 Java 17 为编译目标，在 JDK 25、Maven 3.9.9 上运行。
+- Node.js 22.19 或更高，用来跑测试用的 MCP Inspector。
+
+## 写代码
+
+<Step where="editor" title="pom.xml">
+
+<Code code={pom} lang="xml" title="pom.xml" />
+
+</Step>
+
+Spring AI 的版本由 BOM 统一管理。HTTP 和 stdio 需要**不同的 starter**：HTTP 用 `spring-ai-starter-mcp-server-webmvc`，stdio 用 `spring-ai-starter-mcp-server`。两个 Maven profile 各选一个，每次构建只打一种。
+
+<Step where="editor" title="工具">
+
+<Code code={tools} lang="java" title="src/main/java/dev/mcpdev/springai/AddTools.java" />
+
+</Step>
+
+- **`@McpTool`** 加在任意 Spring Bean 的方法上就注册了一个工具。注解扫描默认开启。注解位于 `org.springframework.ai.mcp.annotation` 包。
+- **`@McpToolParam`** 描述每个参数，starter 根据方法签名生成工具的输入 schema。
+- **`generateOutputSchema = true`** 配合 record 返回类型，工具就有了输出 schema，结果以 `structuredContent`（`{"sum": 5}`）返回。
+- **`annotations`** 设置客户端调用前会读的提示。不写的话，Spring AI 2.0.2 给我们的 `add` 工具标的是 `destructiveHint: true` 和 `openWorldHint: true`，尊重这些提示的客户端可能每次调用都要你批准。
+
+<Step where="editor" title="application.yml">
+
+<Code code={appYml} lang="yaml" title="src/main/resources/application.yml" />
+
+</Step>
+
+## 通过 HTTP 运行
+
+<Step where="terminal" title="构建并启动" expected="大约 2–3 秒后出现 Started Application，监听 127.0.0.1:8332。">
+
+```bash
+mvn -q -B package -DskipTests
+java -jar target/spring-ai-server.jar
+```
+
+</Step>
+
+<Step where="terminal" title="用 Inspector 调用工具" expected="structuredContent 为 {&quot;sum&quot;: 5}。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8332/mcp --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+端点是 `/mcp`。要改路径，设置 `spring.ai.mcp.server.streamable-http.mcp-endpoint`。这是 starter 配置元数据里的属性名；Spring AI 文档里有一张表写的是另一个前缀。
+
+### STATELESS 还是 STREAMABLE
+
+`spring.ai.mcp.server.protocol` 决定 HTTP 模式。两种模式下我们看到的行为：
+
+| | `STATELESS` | `STREAMABLE`（默认） |
+|---|---|---|
+| `Mcp-Session-Id` | 不使用 | `initialize` 时返回，之后每个请求都要带 |
+| `GET /mcp` | `405` | 没有会话时 `400` |
+| Server 向客户端发请求（采样（Sampling，已弃用）、信息征询（Elicitation）、ping） | 按 Spring AI 文档，不支持 | 支持 |
+| 放在负载均衡后面 | 任意实例都能应答 | 需要会话粘滞 |
+
+除非你的工具要在调用过程中反过来问客户端，否则选 `STATELESS`。它也更接近 2026-07-28 规范的方向：协议层不再有会话。
+
+## 协议版本
+
+我们用 TypeScript 客户端 SDK 的三种协商方式分别连接：
+
+| 客户端设置 | 结果 |
+|---|---|
+| 默认（2025 握手） | 连接成功，2025-11-25 |
+| `auto`（先试 2026-07-28，再回退） | 连接成功，2025-11-25 |
+| 锁定 2026-07-28 | `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28 via server/discover (no fallback in pin mode)` |
+
+直接向 `STATELESS` Server 发 `server/discover` 请求，返回 `Method not found: server/discover`（`-32601`）。Inspector 用 `--protocol-era auto` 会自动回退；用 `--protocol-era modern` 则和锁定版本的客户端一样失败。
+
+## 通过 stdio 运行
+
+Claude Desktop、Codex 这类桌面客户端会把本地 Server 作为子进程启动。构建 stdio 版本：
+
+<Step where="terminal" title="构建 stdio jar">
+
+```bash
+mvn -q -B package -DskipTests -Pstdio
+```
+
+</Step>
+
+<Step where="editor" title="application-stdio.yml">
+
+<Code code={stdioYml} lang="yaml" title="src/main/resources/application-stdio.yml" />
+
+</Step>
+
+客户端里配置的命令是：
+
+```bash
+java -jar /absolute/path/to/target/spring-ai-server-stdio.jar --spring.profiles.active=stdio
+```
+
+这个文件里有两项设置很关键：
+
+- **`protocol: STREAMABLE`。** stdio 传输方式只在非无状态的 Server 上配置。如果沿用 `application.yml` 里的 `STATELESS`，应用会正常启动，但 stdout 上什么也不输出，随后直接退出，我们的客户端报 `Connection closed`。用 HTTP 的 starter 再加 `stdio: true` 也是同样结果：那个 starter 里根本没有 stdio 传输。
+- **`logging.threshold.console: "OFF"`。** Spring Boot 默认把日志写到 stdout，而 stdout 正是传 JSON-RPC 的地方。开着控制台日志时，第一条响应前面有十来行日志。我们的 TypeScript 客户端跳过了这些行，但不能保证每个客户端都会这样。stdout 只留给协议消息；需要日志就写到文件里。
+
+## 对外开放之前
+
+按 Spring AI 文档的说法，HTTP 传输方式默认不做认证：能访问这个端口的人都能列出并调用你的工具。我们测试时，它对任意 `Host` 头都照常应答，也就是说它自己没有 DNS 重绑定防护。所以示例只绑定 `127.0.0.1`。要共享出去，请放在反向代理后面并加上鉴权，见[用 Docker 和 nginx 部署](/zh/deploy/docker-reverse-proxy/)和[MCP Server 的 OAuth](/zh/deploy/oauth-basics/)。
+
+## 相关页面
+
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)
+- [`MCP error -32000: Connection closed`](/zh/errors/stdio-connection-closed/)
+- [Go：第一个 Server](/zh/server/go/first-server/)

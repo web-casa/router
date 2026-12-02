@@ -1,0 +1,66 @@
+---
+title: "ModuleNotFoundError: No module named 'mcp'"
+description: The Python that runs your server is not the one where the MCP SDK is installed. Point the client at the project's environment, usually with uv run or the virtual environment's python.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [python]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ["No module named 'mcp'", 'ModuleNotFoundError mcp', 'python mcp 找不到模块', 'mcp python 虚拟环境', 'mcp uv run']
+match:
+  patterns: ["No module named 'mcp'"]
+  regex: ["No module named 'mcp'(?!\\.)"]
+causes:
+  - id: wrong-python
+    likelihood: high
+    anchor: '#the-client-starts-a-different-python'
+  - id: not-installed
+    likelihood: medium
+    anchor: '#the-sdk-is-not-installed-yet'
+sidebar:
+  order: 7
+  label: No module named 'mcp'
+---
+
+## What it means
+
+The server's first `import` failed:
+
+```text
+ModuleNotFoundError: No module named 'mcp'
+```
+
+We got this by running `import mcp` with the system `python3`, while the SDK was installed only in the project's virtual environment. The process exits right away, so the client usually shows [Connection closed](/en/errors/stdio-connection-closed/), and this line is in the server's log.
+
+If the message names a submodule, such as `mcp.server.fastmcp`, the SDK is installed but its version does not match your code: see [No module named 'mcp.server.fastmcp'](/en/errors/no-module-named-mcp-server-fastmcp/).
+
+## The client starts a different Python
+
+`"command": "python"` means whichever `python` is first on the client's PATH. That is rarely your project's virtual environment. Use one of these instead:
+
+- **uv** (recommended): let uv pick the project's environment.
+
+  ```json
+  { "command": "uv", "args": ["run", "--directory", "/absolute/path/to/project", "python", "server.py"] }
+  ```
+
+- **The virtual environment's interpreter**, by full path: `/absolute/path/to/project/.venv/bin/python` on macOS and Linux, `C:\path\to\project\.venv\Scripts\python.exe` on Windows.
+
+If `uv` itself cannot be found, the client reports [spawn uv ENOENT](/en/errors/spawn-enoent/); use the full path of `uv` too.
+
+## The SDK is not installed yet
+
+In the project directory:
+
+```bash
+uv add mcp        # or: pip install mcp
+```
+
+Then run the exact command from the client config in a terminal. It should start and wait silently.
+
+## Related
+
+- [Upgrade a Python server to SDK 2.x](/en/server/python/upgrade-to-v2/)
+- [stdio troubleshooting checklist](/en/debug/stdio-checklist/)

@@ -1,0 +1,73 @@
+---
+title: "No module named 'mcp.server.fastmcp'"
+description: Code written for the Python SDK 1.x runs on SDK 2.x, where FastMCP is now MCPServer. Either update the import or pin mcp below 2.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp.server.fastmcp', 'FastMCP', 'cannot import name FastMCP', 'fastmcp renamed MCPServer', 'mcp python 2.0 FastMCP', 'FastMCP 找不到', 'mcp python sdk 升级 报错']
+match:
+  patterns: ["No module named 'mcp.server.fastmcp'", "cannot import name 'FastMCP'", 'FastMCP was renamed to MCPServer']
+  regex: ['mcp\.server\.fastmcp', "cannot import name 'FastMCP' from 'mcp"]
+causes:
+  - id: v2-installed
+    likelihood: high
+    anchor: '#sdk-2x-is-installed-and-the-code-is-for-1x'
+  - id: unpinned
+    likelihood: medium
+    anchor: '#the-dependency-is-not-pinned'
+sidebar:
+  order: 30
+  label: No module named mcp.server.fastmcp
+sources:
+  - label: MCP Python SDK — Migration guide (v2)
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+The Python SDK 2.x renamed `FastMCP` to `MCPServer`. With `mcp` 2.3.0 installed, the import from almost every 1.x tutorial fails:
+
+```text
+ModuleNotFoundError: No module named 'mcp.server.fastmcp'. This is mcp 2.x, where FastMCP was renamed to MCPServer (from mcp.server.mcpserver import MCPServer) and other APIs changed; see the migration guide at https://py.sdk.modelcontextprotocol.io/v2/migration/#fastmcp-renamed-to-mcpserver or pin 'mcp<2' to keep running v1 code.
+```
+
+Importing the old name from its new package fails differently:
+
+```text
+ImportError: cannot import name 'FastMCP' from 'mcp.server'
+```
+
+The server stops at import, so a client usually shows [Connection closed](/en/errors/stdio-connection-closed/) and the text above is in the server's log.
+
+## SDK 2.x is installed and the code is for 1.x
+
+Update the code. The migration guide gives the new import:
+
+```python
+# SDK 1.x
+from mcp.server.fastmcp import FastMCP
+mcp = FastMCP("Demo")
+
+# SDK 2.x
+from mcp.server.mcpserver import MCPServer
+mcp = MCPServer("Demo")
+```
+
+Our example server uses `from mcp.server import MCPServer`, which also works in 2.3.0. The rename is not the only change: the guide also lists `ctx.fastmcp` becoming `ctx.mcp_server` and `FastMCPError` becoming `MCPServerError`. See [Upgrade a Python server to SDK 2.x](/en/server/python/upgrade-to-v2/).
+
+## The dependency is not pinned
+
+If the code worked yesterday and nobody changed it, a fresh install picked up 2.x. Until you migrate, pin the old line, as the error message suggests:
+
+```bash
+uv add "mcp<2"        # or in requirements.txt: mcp<2
+```
+
+## Related
+
+- [ModuleNotFoundError: No module named 'mcp'](/en/errors/no-module-named-mcp/): the SDK is not installed at all.

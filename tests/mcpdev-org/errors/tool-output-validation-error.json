@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Output validation error: Invalid structured content for tool bad_output: sum: Invalid input: expected number, received undefined",
+      "top": "tool-output-validation-error"
+    },
+    {
+      "input": "Output validation error: Tool text_only has an output schema but no structured content was provided",
+      "top": "tool-output-validation-error"
+    }
+  ]
+}

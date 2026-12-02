@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "McpError: MCP error -32001: Request timed out",
+      "top": "request-timed-out"
+    },
+    {
+      "input": "SdkError: Request timed out (REQUEST_TIMEOUT)",
+      "top": "request-timed-out"
+    }
+  ]
+}

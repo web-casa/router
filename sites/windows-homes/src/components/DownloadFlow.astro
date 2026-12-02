@@ -1,0 +1,665 @@
+---
+import { buildDate, lifecycle, lifecycleState, stateLabel, wizardLeaves, wizardSystems, type L10n, type WizardRelease } from '../data/downloads';
+import { win11IsoLanguages } from '../data/win11-iso-hashes';
+import DownloadNav from './DownloadNav.astro';
+import DownloadStatus from './DownloadStatus.astro';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const c = zh
+  ? {
+      title: ['想装哪个 Windows 或 Office，', '点几下就找到'],
+      lede: '不用再翻微软那几个藏得很深的页面。选好版本、架构和语言，直接去官方下载，校验值也一起给你。',
+      cta: '开始选',
+      stat: `${wizardLeaves.length} 条下载路线 · ${win11IsoLanguages.length} 种语言的校验值`,
+      system: '选系统', release: '选版本', arch: '选架构', method: '怎么装', language: '选语言',
+      search: '搜索语言', none: '没有匹配的语言', done: '下载', ghost: '选完就能下载',
+      open: '去微软页面下载', openOther: '打开官方页面', where: '在页面哪里', requires: '前提', license: '许可', size: '大小',
+      restart: '重新选择', info: '查看微软生命周期页', noDl: '不提供下载', pickLang: '在微软页面的语言下拉框里选', hash: '微软公布的 SHA256', copy: '复制', copied: '已复制', check: '下载后运行（把 Win11.iso 换成你的文件名），返回 True 才是原版：',
+    }
+  : {
+      title: ['Find the Windows or Office you need', 'in a few clicks'],
+      lede: 'Skip the digging through Microsoft’s pages. Pick the version, architecture and language, then go straight to the official download with its checksum in hand.',
+      cta: 'Get started',
+      stat: `${wizardLeaves.length} download routes · checksums for ${win11IsoLanguages.length} languages`,
+      system: 'System', release: 'Version', arch: 'Architecture', method: 'How to install', language: 'Language',
+      search: 'Search languages', none: 'No matching language', done: 'Download', ghost: 'Your download appears here',
+      open: 'Download from Microsoft', openOther: 'Open the official page', where: 'Where on the page', requires: 'You need', license: 'Licence', size: 'Size',
+      restart: 'Start over', info: 'See Microsoft’s lifecycle page', noDl: 'No download offered', pickLang: 'In Microsoft’s language menu, choose', hash: 'SHA256 published by Microsoft', copy: 'Copy', copied: 'Copied', check: 'Run this after downloading, using your file name. True means the file is genuine:',
+    };
+const groups: Record<WizardRelease['group'], L10n> = {
+  release: { en: 'Releases', zh: '正式版' },
+  trial: { en: 'Free evaluations', zh: '免费评估版' },
+  access: { en: 'Preview and licensed access', zh: '预览与授权渠道' },
+};
+const chips = [
+  { label: { en: 'Windows 11 x64', zh: 'Windows 11 x64' }, get: 'win11.retail.x64.iso' },
+  { label: { en: 'Windows 11 Arm64', zh: 'Windows 11 Arm64' }, get: 'win11.retail.arm64' },
+  { label: { en: 'Make a USB', zh: '做 U 盘' }, get: 'win11.retail.x64.usb' },
+  { label: { en: 'Server 2025', zh: 'Server 2025' }, get: 'server.2025' },
+  { label: { en: 'Windows 10', zh: 'Windows 10' }, get: 'win10.22h2' },
+  { label: { en: 'Office', zh: 'Office' }, get: 'office' },
+];
+const home = zh ? 'zh-cn' : 'en-us';
+const languages = [...win11IsoLanguages].sort((a, b) => Number(b.id === home) - Number(a.id === home) || Number(b.id.startsWith(lang)) - Number(a.id.startsWith(lang)));
+
+type Option = { value: string; label: string; hint?: string; tone?: string; group?: string };
+type Step = { parent: string; n: number; legend: string; options: Option[] };
+const steps: Step[] = [{ parent: '', n: 1, legend: c.system, options: wizardSystems.map((s) => ({ value: s.id, label: s.label[lang] })) }];
+for (const system of wizardSystems) {
+  steps.push({
+    parent: system.id,
+    n: 2,
+    legend: c.release,
+    options: system.releases.map((release) => {
+      const row = lifecycle.find((r) => r.product.en === release.lifecycle);
+      const state = row?.state ?? (release.until && lifecycleState({ mainstream: release.until, extended: null }, buildDate));
+      const end = row ? (row.extended ?? row.mainstream) : release.until;
+      return {
+        value: `${system.id}.${release.id}`,
+        label: release.label[lang],
+        group: groups[release.group][lang],
+        hint: state ? `${stateLabel[state][lang]} · ${release.lifecycleScope?.[lang] ?? ''}${zh ? '支持到' : 'until'} ${end}` : undefined,
+        tone: state || undefined,
+      };
+    }),
+  });
+  for (const release of system.releases) {
+    const base = `${system.id}.${release.id}`;
+    const several = release.arches.length > 1;
+    if (several) steps.push({ parent: base, n: 3, legend: c.arch, options: release.arches.map((a) => ({ value: `${base}.${a.id}`, label: a.label[lang] })) });
+    for (const arch of release.arches) {
+      const archBase = several ? `${base}.${arch.id}` : base;
+      if (arch.methods.length > 1) {
+        steps.push({ parent: archBase, n: several ? 4 : 3, legend: c.method, options: arch.methods.map((m) => ({ value: `${archBase}.${m.id}`, label: m.label[lang], hint: m.hint?.[lang] })) });
+      }
+    }
+  }
+}
+const depth = (path: string) => path.split('.').length + 1;
+---
+
+<div class="dlf">
+  <section class="dlf-hero not-content">
+    <svg class="dlf-pattern" aria-hidden="true" width="100%" height="100%">
+      <defs>
+        <pattern id="dlf-iso" width="96" height="112" patternUnits="userSpaceOnUse">
+          <path d="M20 12h36l20 20v68H20z M56 12v20h20" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+          <circle cx="48" cy="66" r="17" fill="none" stroke="currentColor" stroke-width="3" />
+          <circle cx="48" cy="66" r="4" fill="none" stroke="currentColor" stroke-width="3" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#dlf-iso)" />
+    </svg>
+    <div class="dlf-hero-in">
+      <h1><span>{c.title[0]}</span><span class="dim">{c.title[1]}</span></h1>
+      <p>{c.lede}</p>
+      <a class="dlf-cta" href="#dlf-steps">{c.cta} <span aria-hidden="true">↓</span></a>
+      <small>{c.stat}</small>
+      <div class="dlf-chips">{chips.map((chip) => <a href={`?get=${chip.get}#dlf-steps`}>{chip.label[lang]}</a>)}</div>
+    </div>
+  </section>
+
+  <div class="not-content"><DownloadNav lang={lang} current="get" /></div>
+
+  <section id="dlf-steps" class="dlf-steps not-content" data-dlf data-copied={c.copied}>
+    {
+      steps.map((step) => (
+        <fieldset class="dlf-step" data-parent={step.parent}>
+          <legend><span class="dlf-n" aria-hidden="true">{step.n}</span><span class="dlf-t">{step.legend}</span></legend>
+          <div class="dlf-opts">
+            {step.options.map((o, i) => (
+              <>
+                {o.group && o.group !== step.options[i - 1]?.group && <p class="dlf-group">{o.group}</p>}
+                <label>
+                  <input type="radio" name={`dlf-${step.parent || 'root'}`} value={o.value} />
+                  <span class="dlf-card"><span class="dlf-text"><b>{o.label}</b>{o.hint && <small class={o.tone}>{o.hint}</small>}</span></span>
+                </label>
+              </>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
+    {
+      wizardLeaves.filter((leaf) => leaf.hashes).map((leaf) => (
+        <fieldset class="dlf-step" data-parent={leaf.path} data-languages>
+          <legend><span class="dlf-n" aria-hidden="true">{depth(leaf.path)}</span><span class="dlf-t">{c.language}</span></legend>
+          <input class="dlf-search" type="search" placeholder={c.search} aria-label={c.search} data-search />
+          <div class="dlf-opts dlf-langs">
+            {languages.map((l) => (
+              <label data-names={`${l.en} ${l.zh} ${l.id}`.toLowerCase()}>
+                <input type="radio" name={`dlf-${leaf.path}`} value={`${leaf.path}.${l.id}`} data-sha={l[leaf.hashes!]} data-name={l[lang]} data-p2p={l.id === 'zh-cn' ? '' : undefined} />
+                <span class="dlf-card"><span class="dlf-text"><b>{l[lang]}</b></span></span>
+              </label>
+            ))}
+          </div>
+          <p class="dlf-none" data-none hidden>{c.none}</p>
+        </fieldset>
+      ))
+    }
+    <div class="dlf-step dlf-ghost" data-ghost>
+      <span class="dlf-n" aria-hidden="true">↓</span><span class="dlf-t">{c.done}</span><small>{c.ghost}</small>
+    </div>
+    {
+      wizardLeaves.map(({ path, item, p2p, hashes }) => (
+        <article class="dlf-step dlf-result" data-path={path}>
+          <span class="dlf-n" aria-hidden="true">↓</span>
+          <h2 class="dlf-t">{item.noDownload ? c.noDl : c.done}</h2>
+          <div class="dlf-box">
+            <h3>{item.name[lang]} <DownloadStatus status={item.status} lang={lang} /></h3>
+            <p>{item.notes[lang]}</p>
+            <a class="dlf-go" href={item.url} target="_blank" rel="noopener noreferrer nofollow">{item.noDownload ? c.info : item.url.includes('microsoft.com') ? c.open : c.openOther} <span aria-hidden="true">↗</span></a>
+            {hashes && <p class="dlf-pick">{c.pickLang} <b data-lang-name /></p>}
+            {zh && p2p && (
+              <div class="dlf-p2p" data-p2p-box>
+                <p><b>官网太慢？</b>用 BT 或电驴下同一个文件（第三方来源，非微软官方）：</p>
+                <div class="btns">
+                  <a href={p2p.magnet} rel="nofollow noreferrer">磁力下载</a>
+                  <a href={p2p.ed2k} rel="nofollow noreferrer">电驴下载</a>
+                </div>
+                <a class="more" href="/zh/downloads/windows/#官网太慢用-bt-或电驴下载">复制链接和详细说明 →</a>
+              </div>
+            )}
+            <dl>
+              {item.where && <div><dt>{c.where}</dt><dd>{item.where[lang]}</dd></div>}
+              {item.requires && <div><dt>{c.requires}</dt><dd>{item.requires[lang]}</dd></div>}
+              <div><dt>{c.license}</dt><dd>{item.license[lang]}</dd></div>
+              {item.size && <div><dt>{c.size}</dt><dd>{item.size[lang]}</dd></div>}
+            </dl>
+            {hashes && (
+              <div class="dlf-hash">
+                <p>{c.hash}</p>
+                <div><code data-sha-out /><button type="button" data-copy-from="code">{c.copy}</button></div>
+                <p>{c.check}</p>
+                <div><code data-cmd-out /><button type="button" data-copy-from="code">{c.copy}</button></div>
+              </div>
+            )}
+          </div>
+        </article>
+      ))
+    }
+    <button class="dlf-restart" type="button" data-restart hidden>↺ {c.restart}</button>
+  </section>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dlf]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLFieldSetElement>('fieldset[data-parent]')];
+    const results = [...root.querySelectorAll<HTMLElement>('[data-path]')];
+    const ghost = root.querySelector<HTMLElement>('[data-ghost]')!;
+    const restart = root.querySelector<HTMLButtonElement>('[data-restart]')!;
+
+    const render = () => {
+      let path = '';
+      let picked: HTMLInputElement | null = null;
+      const shown = new Set<HTMLElement>();
+      for (;;) {
+        const step = steps.find((s) => s.dataset.parent === path);
+        if (!step) break;
+        shown.add(step);
+        picked = step.querySelector<HTMLInputElement>('input:checked');
+        if (!picked) break;
+        path = picked.value;
+      }
+      const lang = picked?.dataset.sha ? picked : null;
+      const open = shown.size > 0 && !picked;
+      const result = open ? undefined : results.find((r) => r.dataset.path === (lang ? path.slice(0, path.lastIndexOf('.')) : path));
+      if (result) {
+        shown.add(result);
+        if (lang) {
+          const sha = lang.dataset.sha!;
+          result.querySelector('[data-lang-name]')!.textContent = lang.dataset.name!;
+          result.querySelector('[data-sha-out]')!.textContent = sha;
+          result.querySelector('[data-cmd-out]')!.textContent = `(Get-FileHash .\\Win11.iso -Algorithm SHA256).Hash -eq '${sha}'`;
+          const box = result.querySelector<HTMLElement>('[data-p2p-box]');
+          if (box) box.hidden = lang.dataset.p2p === undefined;
+        }
+      }
+      [...steps, ...results].forEach((el) => (el.hidden = !shown.has(el)));
+      ghost.hidden = Boolean(result);
+      restart.hidden = !path;
+      const url = new URL(location.href);
+      if (path) url.searchParams.set('get', path);
+      else url.searchParams.delete('get');
+      history.replaceState(null, '', url);
+      return result ?? [...shown].at(-1);
+    };
+
+    root.addEventListener('change', (event) => {
+      if ((event.target as HTMLElement).matches('[data-search]')) return;
+      const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      render()?.scrollIntoView({ block: 'center', behavior });
+    });
+    root.addEventListener('input', (event) => {
+      const box = event.target as HTMLInputElement;
+      if (!box.matches('[data-search]')) return;
+      const step = box.closest('fieldset')!;
+      const term = box.value.trim().toLowerCase();
+      let hits = 0;
+      step.querySelectorAll<HTMLElement>('label[data-names]').forEach((label) => {
+        label.hidden = !label.dataset.names!.includes(term);
+        if (!label.hidden) hits += 1;
+      });
+      step.querySelector<HTMLElement>('[data-none]')!.hidden = hits > 0;
+    });
+    root.addEventListener('click', async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy-from]');
+      if (!button) return;
+      const idle = button.textContent;
+      try {
+        await navigator.clipboard.writeText(button.parentElement!.querySelector('code')!.textContent!);
+        button.textContent = root.dataset.copied!;
+        setTimeout(() => (button.textContent = idle), 1500);
+      } catch {
+        button.textContent = idle;
+      }
+    });
+    restart.addEventListener('click', () => {
+      root.querySelectorAll<HTMLInputElement>('input:checked').forEach((input) => (input.checked = false));
+      render();
+      root.scrollIntoView({ block: 'start' });
+    });
+
+    // Restore a shared link such as ?get=win11.retail.arm64.zh-cn
+    const parts = (new URLSearchParams(location.search).get('get') ?? '').split('.');
+    parts.forEach((_, i) => {
+      const input = root.querySelector<HTMLInputElement>(`input[value="${CSS.escape(parts.slice(0, i + 1).join('.'))}"]`);
+      if (input) input.checked = true;
+    });
+    render();
+  });
+</script>
+
+<style>
+  :global(:root:has(.dlf)) {
+    --sl-content-width: 67.5rem;
+  }
+  .dlf {
+    font: 15px/22px var(--f-sans);
+  }
+  .dlf-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 72px 24px 56px;
+    border-radius: var(--f-r-xl);
+    background: var(--f-brand);
+    color: var(--f-on-brand);
+    text-align: center;
+  }
+  .dlf-pattern {
+    position: absolute;
+    inset: 0;
+    color: #fff;
+    opacity: 0.09;
+  }
+  .dlf-hero-in {
+    position: relative;
+    max-width: 44rem;
+    margin: auto;
+  }
+  .dlf-hero h1 {
+    margin: 0;
+    color: inherit;
+    font: 700 clamp(2.25rem, 6vw, 3.5rem)/1.15 var(--f-sans);
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+  .dlf-hero h1 span {
+    display: block;
+  }
+  .dlf-hero h1 .dim {
+    opacity: 0.72;
+  }
+  .dlf-hero p {
+    margin: 20px auto 28px;
+    max-width: 34rem;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .dlf-cta {
+    display: inline-block;
+    padding: 14px 28px;
+    border-radius: var(--f-r-l, 8px);
+    background: #fff;
+    color: #0c3b66;
+    font-weight: 700;
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .dlf-cta:hover {
+    background: #e8f1fa;
+  }
+  .dlf-hero small {
+    display: block;
+    margin-top: 14px;
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  .dlf-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .dlf-chips a {
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.28);
+    color: #fff;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .dlf-chips a:hover {
+    background: rgb(0 0 0 / 0.42);
+  }
+  .dlf-steps {
+    max-width: 36rem;
+    margin: 48px auto 32px;
+    scroll-margin-top: 72px;
+    text-align: center;
+  }
+  .dlf-step {
+    display: block;
+    margin: 0 0 56px;
+    padding: 0;
+    border: 0;
+    animation: dlf-in 0.3s var(--f-dec, ease-out);
+  }
+  .dlf-step[hidden],
+  .dlf-restart[hidden],
+  .dlf-none[hidden],
+  .dlf-p2p[hidden],
+  label[hidden] {
+    display: none;
+  }
+  @keyframes dlf-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dlf-step {
+      animation: none;
+    }
+  }
+  legend {
+    display: block;
+    width: 100%;
+    padding: 0;
+  }
+  .dlf-n {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--f-brand-tint);
+    color: var(--f-brand-fg);
+    font: 700 26px/1 var(--f-sans);
+  }
+  .dlf-t {
+    display: block;
+    margin: 0 0 20px;
+    color: var(--f-fg1);
+    font: 700 26px/32px var(--f-sans);
+  }
+  .dlf-opts {
+    display: grid;
+    gap: 12px;
+    text-align: left;
+  }
+  .dlf-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 0;
+    color: var(--f-fg3);
+    font-size: 13px;
+  }
+  .dlf-group::before,
+  .dlf-group::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--f-card-st);
+  }
+  label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  label input {
+    position: absolute;
+    opacity: 0;
+  }
+  .dlf-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 10px 16px;
+    border: 2px solid var(--f-st3);
+    border-radius: 12px;
+    background: var(--f-card);
+    color: var(--f-fg1);
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .dlf-card::before {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--f-st3);
+    border-radius: 50%;
+  }
+  .dlf-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .dlf-text b {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .dlf-text small {
+    color: var(--f-fg3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .dlf-text small.ended {
+    color: var(--f-danger-fg, #c50f1f);
+  }
+  label:hover .dlf-card {
+    border-color: var(--f-brand-fg);
+  }
+  input:checked + .dlf-card {
+    border-color: var(--f-brand-fg);
+    background: var(--f-brand-tint);
+  }
+  input:checked + .dlf-card::before {
+    border: 5px solid var(--f-brand-fg);
+  }
+  input:focus-visible + .dlf-card {
+    outline: 2px solid var(--f-brand-fg);
+    outline-offset: 2px;
+  }
+  .dlf-search {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 2px solid var(--f-st3);
+    border-radius: 12px;
+    background: var(--f-card);
+    color: var(--f-fg1);
+    font: inherit;
+  }
+  .dlf-langs {
+    max-height: 21rem;
+    padding: 2px 6px 2px 2px;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .dlf-langs .dlf-card {
+    min-height: 48px;
+  }
+  .dlf-none {
+    color: var(--f-fg3);
+  }
+  .dlf-ghost {
+    opacity: 0.4;
+  }
+  .dlf-ghost .dlf-t {
+    margin-bottom: 4px;
+  }
+  .dlf-box {
+    padding: 24px;
+    border: 2px solid var(--f-brand-fg);
+    border-radius: 16px;
+    background: var(--f-card);
+    text-align: left;
+  }
+  .dlf-box h3 {
+    margin: 0 0 8px;
+    color: var(--f-fg1);
+    font: 700 19px/26px var(--f-sans);
+  }
+  .dlf-box > p {
+    margin: 0 0 16px;
+    color: var(--f-fg2);
+  }
+  .dlf-go {
+    display: block;
+    margin-bottom: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--f-brand);
+    color: var(--f-on-brand);
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+    text-decoration: none;
+  }
+  .dlf-go:hover {
+    filter: brightness(1.1);
+  }
+  .dlf-box > .dlf-pick {
+    color: var(--f-fg1);
+    text-align: center;
+  }
+  dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--f-card-st);
+    font-size: 14px;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 8px;
+  }
+  dt {
+    color: var(--f-fg3);
+  }
+  dd {
+    margin: 0;
+    color: var(--f-fg1);
+  }
+  .dlf-hash {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--f-card-st);
+    font-size: 13px;
+  }
+  .dlf-hash p {
+    margin: 0 0 6px;
+    color: var(--f-fg3);
+  }
+  .dlf-hash div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .dlf-hash code {
+    overflow-wrap: anywhere;
+    color: var(--f-fg1);
+  }
+  .dlf-hash button {
+    padding: 2px 10px;
+    border: 1px solid var(--f-st3);
+    border-radius: var(--f-r-m);
+    background: none;
+    color: var(--f-fg1);
+    font: inherit;
+    cursor: pointer;
+  }
+  .dlf-p2p {
+    margin-bottom: 16px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--f-brand-tint);
+    color: var(--f-fg1);
+    font-size: 14px;
+  }
+  .dlf-p2p p {
+    margin: 0 0 10px;
+  }
+  .dlf-p2p .btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .dlf-p2p .btns a {
+    padding: 12px 8px;
+    border: 2px solid var(--f-brand-fg);
+    border-radius: 10px;
+    background: var(--f-card);
+    color: var(--f-brand-fg);
+    font-weight: 700;
+    font-size: 15px;
+    text-align: center;
+    text-decoration: none;
+  }
+  .dlf-p2p .btns a:hover {
+    background: var(--f-brand);
+    border-color: var(--f-brand);
+    color: var(--f-on-brand);
+  }
+  .dlf-p2p .more {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--f-link);
+    font-size: 13px;
+  }
+  .dlf-restart {
+    padding: 10px 20px;
+    border: 1px solid var(--f-st3);
+    border-radius: 10px;
+    background: none;
+    color: var(--f-fg1);
+    font: 600 14px/20px var(--f-sans);
+    cursor: pointer;
+  }
+  @media (max-width: 480px) {
+    .dlf-hero {
+      padding: 44px 16px 32px;
+    }
+    .dlf-box {
+      padding: 16px;
+    }
+    dl div {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>

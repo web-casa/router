@@ -1,0 +1,23 @@
+---
+title: Error catalog
+description: MCP error messages from servers and clients, each with the likely causes in order and how to check them. Paste an error to find its entry.
+pageType: hub
+sidebar:
+  order: 0
+  label: Overview
+---
+
+import ErrorLookup from '@components/errors/ErrorLookup.astro';
+import ErrorList from '@components/errors/ErrorList.astro';
+
+Each entry starts from the text the client printed, lists the likely causes from most to least common, and gives the order to check them in. Every message on these pages was either reproduced by us or quoted from a first-party source; each entry says which.
+
+## Find an error
+
+<ErrorLookup lang="en" />
+
+## All entries
+
+<ErrorList lang="en" />
+
+If your error is not here, start with the [stdio checklist](/en/debug/stdio-checklist/) or [where to find the logs](/en/debug/logs/).

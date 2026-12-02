@@ -1,0 +1,68 @@
+---
+title: 'Unexpected token … is not valid JSON'
+description: Server 往 stdout 打印了不是 JSON-RPC 消息的内容。客户端每遇到一行这样的内容就记一条解析错误；视客户端而定，Server 可能照常工作、超时，或者被显示为失败。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-sdk-v1]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['is not valid JSON', 'Unexpected token', 'SyntaxError Unexpected token', 'mcp stdout', 'mcp console.log', 'mcp print 日志', 'mcp 日志 不是 json', 'mcp unexpected token', 'mcp stdout 打印日志']
+match:
+  patterns: ['is not valid JSON', 'Unexpected token']
+  regex: ["Unexpected token '?.'?,? .*is not valid JSON"]
+causes:
+  - id: log-to-stdout
+    likelihood: high
+    anchor: '#你的代码把日志写到了-stdout'
+  - id: dependency-prints
+    likelihood: medium
+    anchor: '#依赖库或启动脚本往-stdout-打印'
+sidebar:
+  order: 4
+  label: is not valid JSON
+sourceHash: 'c03c4ec295675494'
+---
+
+## 这个报错是什么意思
+
+在 stdio 上，**stdout 专门用来传协议消息**：每行一个 JSON-RPC 对象。其他任何内容进了 stdout，都会被送进客户端的 JSON 解析器。我们在一个正常的 Server 里加了 `console.log('Server starting...')`，再用 TypeScript SDK v1 客户端连接（很多桌面客户端用的就是它）。它的错误处理函数收到：
+
+```text
+SyntaxError: Unexpected token 'S', "Server starting..." is not valid JSON
+```
+
+引号里是出问题那一行的开头，靠它找来源最快。
+
+接下来会怎样取决于客户端。我们测试时，v1 客户端记下错误后继续工作，TypeScript v2 客户端则直接忽略了这一行。把解析错误当成致命错误的客户端会把 Server 显示为失败；如果 Server 的回复和多余的输出混在一起，也可能最后变成 [Request timed out](/zh/errors/request-timed-out/)。
+
+## 你的代码把日志写到了 stdout
+
+Node.js 的 `console.log` 和 Python 的 `print()` 都写到 stdout。把日志改写到 stderr：
+
+```ts
+console.error('Server starting...');
+```
+
+```python
+import sys
+print("Server starting...", file=sys.stderr)
+```
+
+大多数客户端会把 Server 的 stderr 抄进自己的日志，所以什么都不会丢。
+
+## 依赖库或启动脚本往 stdout 打印
+
+如果你自己的代码没问题，就看进程里还运行了什么：
+
+- 导入时打印横幅或弃用提示的库。
+- 启动 Server 之前先 `echo` 的包装脚本。
+- 包运行器：`npx` 第一次安装时的确认提示会在同一个流上等输入。用 `npx -y`，让它不再询问。
+
+在终端里运行客户端配置里的那条命令。在你输入任何内容之前，stdout 必须保持为空。
+
+## 相关页面
+
+- [stdio 排查清单](/zh/debug/stdio-checklist/)
+- [各客户端的 MCP 日志在哪里](/zh/debug/logs/)

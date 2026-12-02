@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "MCP tool call requires approval, but approval policy is never",
+      "top": "codex-tool-call-requires-approval"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+---
+title: '401 Unauthorized / invalid_token from an MCP server'
+description: Server 要求授权，客户端没有发送有效的令牌。官方客户端和 Inspector 会打印什么，以及怎么提供令牌或完成 OAuth 流程。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1, inspector]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['401 Unauthorized', 'invalid_token', 'requires authorization', 'auth_required', 'WWW-Authenticate', 'mcp 401', 'mcp 鉴权 失败', 'mcp oauth 报错', 'mcp token 无效', 'mcp 令牌 过期']
+match:
+  patterns: ['invalid_token', 'requires authorization (HTTP 401)', 'auth_required', 'Interactive OAuth requires a TTY']
+  regex: ['\b401\b', 'Unauthorized', 'invalid_token']
+causes:
+  - id: no-token
+    likelihood: high
+    anchor: '#客户端没有发送令牌'
+  - id: bad-token
+    likelihood: medium
+    anchor: '#令牌不对或者过期了'
+  - id: non-interactive
+    likelihood: medium
+    anchor: '#没有终端就无法进行-oauth'
+sidebar:
+  order: 50
+  label: 401 Unauthorized
+sourceHash: '0ce95ee2b1ca5bef'
+---
+
+## 这个报错是什么意思
+
+受保护的 MCP Server 对没有有效凭据的请求回答 HTTP `401`，并带一个 `WWW-Authenticate` 响应头，告诉客户端去哪里找授权信息。我们运行了一个对所有请求都这样回答的 Server：
+
+| 客户端 | 报错 |
+|---|---|
+| TypeScript SDK v1 | `Streamable HTTP error: Error POSTing to endpoint: {"error":"invalid_token","error_description":"Missing or invalid access token"}`（错误码 `401`） |
+| TypeScript SDK v2，默认设置 | `Error POSTing to endpoint: {"error":"invalid_token",…}` |
+| TypeScript SDK v2，`versionNegotiation: 'auto'` | `Version negotiation failed: the server requires authorization (HTTP 401)`（错误码 `CLIENT_HTTP_AUTHENTICATION`） |
+| MCP Inspector 2.12.0 `--cli` | `{"error":{"code":"auth_required","message":"Interactive OAuth requires a TTY on stdin or stderr (or MCP_AUTO_OPEN_ENABLED=true). For CI/non-interactive runs use --stored-auth-only."}}` |
+
+`Error POSTing to endpoint:` 后面是 Server 发回的内容，所以措辞会变。
+
+## 客户端没有发送令牌
+
+要么配置一个令牌，要么让客户端走 Server 的 OAuth 流程：
+
+- **固定令牌。** 很多客户端为 HTTP Server 提供了请求头或令牌设置。在 Codex 里，`bearer_token_env_var` 指定一个存放令牌的环境变量，见 [Codex](/zh/clients/codex/)。
+- **OAuth。** 支持 MCP 授权的客户端会读取 `WWW-Authenticate` 响应头，打开浏览器让你登录，并保存令牌。在客户端 SDK 里，这需要一个 auth provider；没有它就会得到上面的报错。
+
+## 令牌不对或者过期了
+
+属于别的 Server 的令牌、别的环境的令牌（测试环境和生产环境），或者已经过期的令牌，都会得到同样的 `401`。有些 Server 会在响应体或 `WWW-Authenticate` 里写 `invalid_token`，两处都看看。重新获取令牌，或者重新登录让客户端刷新它。
+
+## 没有终端就无法进行 OAuth
+
+Inspector 的 CLI 在没有终端时（比如在 CI 里）会拒绝启动交互式登录。先交互式登录一次，然后在脚本里按报错的提示使用 `--stored-auth-only`。
+
+## 相关页面
+
+- [MCP Server 的 OAuth 基础](/zh/deploy/oauth-basics/)
+- [Error POSTing to endpoint](/zh/errors/endpoint-404/)

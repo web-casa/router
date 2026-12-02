@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Error: listen EADDRINUSE: address already in use 127.0.0.1:8502",
+      "top": "eaddrinuse"
+    },
+    {
+      "input": "ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8510): [errno 98] address already in use",
+      "top": "eaddrinuse"
+    }
+  ]
+}

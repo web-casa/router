@@ -3,10 +3,13 @@ import { readFile, readdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { parseFleetConfig, type SiteConfig } from '@fleet/docs-kit';
 
-export const SITE_ID = 'router-homes';
+/** Site these scripts act on: `FLEET_SITE=mcpdev-org pnpm i18n status`. Defaults to Router.Homes. */
+export const SITE_ID = process.env.FLEET_SITE || 'router-homes';
 export const siteDir = path.join('sites', SITE_ID);
 export const docsDir = path.join(siteDir, 'src/content/docs');
-export const translationsDir = 'content/translations';
+export const distDir = path.join(siteDir, 'dist');
+// Router.Homes predates per-site folders and keeps its in-progress translations at the top level.
+export const translationsDir = SITE_ID === 'router-homes' ? 'content/translations' : path.join('content/translations', SITE_ID);
 
 export async function exists(file: string) {
   try { await access(file); return true; } catch { return false; }

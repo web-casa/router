@@ -1,0 +1,150 @@
+---
+title: 用 Docker 和 nginx 部署 MCP Server
+description: 把 Streamable HTTP MCP Server 装进容器、放到 nginx 后面，保证进度事件实时到达，避开 504 超时，并绕过 Host 检查。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [go, inspector]
+transports: [streamable-http]
+os: [linux]
+evidenceLevel: E2
+evidenceArch: arm64
+example: deploy
+aliases: ['mcp server docker', 'mcp nginx', 'mcp 反向代理', 'mcp server 部署', 'mcp 504 gateway timeout', 'mcp sse nginx buffering', 'docker 部署 mcp server', 'mcp streamable http nginx', 'mcp nginx 配置', 'mcp server 上线']
+sidebar:
+  order: 1
+  label: Docker 与 nginx
+sources:
+  - label: nginx — ngx_http_proxy_module
+    url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP transport
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+sourceHash: '5b6c6f3109cc59a1'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import dockerfile from '@examples/deploy/Dockerfile?raw';
+import nginxConf from '@examples/deploy/nginx.conf?raw';
+import compose from '@examples/deploy/compose.yaml?raw';
+
+Streamable HTTP Server 本质上就是一个普通的 Web 服务，只是有两点会影响代理：一次响应可能是持续好几秒的事件流；一次工具调用可能很久都没有输出，最后才给结果。本篇用 Docker Compose 把 [Go HTTP 示例](/zh/server/go/first-server/#通过-streamable-http)部署到 nginx 后面，并实测哪些配置会出问题。
+
+测试环境：Linux（arm64）上的 Docker 29.2，`nginx:1.29-alpine`（nginx 1.29.8）。
+
+## 文件
+
+<Step where="editor" title="Dockerfile">
+
+<Code code={dockerfile} lang="dockerfile" title="examples/mcp/deploy/Dockerfile" />
+
+</Step>
+
+两阶段构建：先用 Go 工具链编译出静态二进制，最终镜像只在 Alpine 上放这个二进制，并以非 root 用户运行。我们打出来的镜像是 25 MB。Server 在容器内监听 `0.0.0.0:8080`，不需要从外部直接访问。
+
+<Step where="editor" title="nginx.conf">
+
+<Code code={nginxConf} lang="nginx" title="examples/mcp/deploy/nginx.conf" />
+
+</Step>
+
+<Step where="editor" title="compose.yaml">
+
+<Code code={compose} lang="yaml" title="examples/mcp/deploy/compose.yaml" />
+
+</Step>
+
+只有代理发布端口，这里绑定在 `127.0.0.1`。真实服务器上应发布 443，并在 nginx 上终止 TLS。
+
+## 启动并测试
+
+<Step where="terminal" title="构建并启动" expected="两个容器在运行，代理在 127.0.0.1:8380。">
+
+```bash
+cd examples/mcp/deploy
+docker compose up --build -d
+docker compose ps
+```
+
+</Step>
+
+<Step where="terminal" title="通过代理调用工具" expected="structuredContent 为 {&quot;sum&quot;: 5}。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8380/mcp --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+经过代理后，TypeScript 客户端 SDK 默认仍用 2025-11-25 握手连接，`auto` 和锁定模式下用 2026-07-28，和不走代理时一样。
+
+## 让事件实时到达
+
+示例里的 `count` 工具每秒发一条进度事件。我们调用 `count`（`n = 3`），记录每条事件经不同代理配置到达 `curl` 的时间：
+
+| nginx 配置 | 事件到达情况 |
+|---|---|
+| 上面的配置（`proxy_buffering off`、`gzip off`） | 每秒一条 |
+| 缓冲保持默认 | 每秒一条 |
+| 只有 `proxy_pass`，别的都不写 | 每秒一条 |
+| `gzip on`，且 `gzip_types` 包含 `text/event-stream` | 3 秒后一次性全部到达 |
+
+也就是说，在我们的测试里，nginx 的默认缓冲没有扣住事件，**压缩却会**：调用结束之前客户端看不到任何进度。MCP 所在的 location 要保持 `gzip off`，`proxy_buffering off` 也照样加上。它在这里没有代价，而别的代理、CDN 或版本可能会缓冲。
+
+想自己复现：发一个调用 `count` 的 `tools/call` 请求，在 `_meta` 里带上 `progressToken`，并用 `curl -N`，免得 `curl` 自己缓冲。
+
+## 避免长调用 504
+
+上游在 `proxy_read_timeout`（默认 60 秒）内没有任何输出，nginx 就会断开。我们把它设成 2 秒，然后**不带**进度令牌调用 `count` 3 秒，Server 全程没有输出：
+
+```text
+504 Gateway Time-out
+```
+
+nginx 日志是 `upstream timed out (110: Operation timed out) while reading response header from upstream`。Inspector 报：
+
+```text
+{"error":{"code":"error","message":"Error POSTing to endpoint: <html>…504 Gateway Time-out…","status":504}}
+```
+
+带上进度令牌后，同样的调用成功了：每条事件都会重置计时。两种办法最好一起用：
+
+- 把 `proxy_read_timeout` 设得比最慢的工具调用更长。上面的配置用的是 300 秒。
+- 耗时长的工具要汇报进度，别让流长时间没有输出。
+
+## 代理和 Server 在同一台机器上
+
+Go SDK 会拒绝经 localhost 地址到达、但 `Host` 头不是 localhost 的请求，以防 DNS 重绑定。在上面的 Compose 部署里不会触发，因为 nginx 是通过容器网络访问 Server 的。但如果 nginx 和 Server 在同一台主机上，nginx 转发到 `127.0.0.1` 时又带上了公网域名，就会触发：
+
+```nginx
+location = /mcp {
+    proxy_pass http://127.0.0.1:8331;
+    proxy_set_header Host $host;   # 客户端的 Host，例如 mcp.example.com
+}
+```
+
+```text
+403 Forbidden: invalid Host header "mcp.example.com"
+```
+
+删掉 `proxy_set_header Host` 这一行。nginx 就会发送 `proxy_pass` 里的主机（`127.0.0.1:8331`），请求就能通过。另一个办法是关掉检查（Go SDK 的 `DisableLocalhostProtection`），但那会对所有请求取消这层防护。
+
+不是每个 SDK 都有这项检查。我们测试时，Spring AI starter 对任意 `Host` 都照常应答。不要指望 Server 自己挡住本不该到达它的请求。
+
+<Aside type="caution" title="反向代理不等于鉴权">
+能访问代理的人就能调用所有工具。发布端口之前先加上鉴权，见[MCP Server 的 OAuth](/zh/deploy/oauth-basics/)。
+</Aside>
+
+## 清理
+
+```bash
+docker compose down --rmi local
+```
+
+## 相关页面
+
+- [用 Go 写第一个 MCP Server](/zh/server/go/first-server/)
+- [从 HTTP+SSE 迁移到 Streamable HTTP](/zh/migrate/sse-to-streamable-http/)

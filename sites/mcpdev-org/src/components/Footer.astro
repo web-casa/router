@@ -1,0 +1,48 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { pick } from '../lib/i18n';
+
+const route = Astro.locals.starlightRoute;
+const locale = route.locale ?? 'en';
+const sources = route.entry.data.sources ?? [];
+
+const t = pick(locale, {
+  en: {
+    sources: 'Sources',
+    accessed: 'accessed',
+    adapted: 'adapted',
+    disclaimer:
+      'MCPDev is community documentation. It is not affiliated with the Model Context Protocol project or with the vendors of the clients it covers.',
+  },
+  zh: {
+    sources: '来源',
+    accessed: '访问于',
+    adapted: '已改写',
+    disclaimer: 'MCPDev 是社区文档，与 Model Context Protocol 项目及文中各客户端的厂商无隶属关系。',
+  },
+});
+---
+
+{
+  sources.length > 0 && (
+    <section class="page-sources" aria-labelledby="page-sources">
+      <h2 id="page-sources">{t.sources}</h2>
+      <ul>
+        {sources.map((source: { label: string; url: string; license?: string; accessed?: string; adapted?: boolean }) => (
+          <li>
+            <a href={source.url} rel="noopener noreferrer">{source.label}</a>
+            {(source.license || source.accessed || source.adapted) && (
+              <span class="source-meta">
+                {[source.license, source.accessed && `${t.accessed} ${source.accessed}`, source.adapted && t.adapted]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+<Default />
+<p class="disclaimer">{t.disclaimer}</p>

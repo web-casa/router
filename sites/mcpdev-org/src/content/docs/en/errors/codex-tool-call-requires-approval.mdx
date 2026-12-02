@@ -1,0 +1,62 @@
+---
+title: 'MCP tool call requires approval, but approval policy is never'
+description: In codex exec, nobody can approve an MCP tool call, so Codex refuses it. Approve the tools of a trusted server in its config, or run interactively.
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['requires approval', 'approval policy is never', 'codex exec mcp', 'default_tools_approval_mode', 'codex mcp 需要批准', 'codex exec 工具调用 失败']
+match:
+  patterns: ['MCP tool call requires approval', 'approval policy is never']
+  regex: ['requires approval, but approval policy is (never|\w+)']
+causes:
+  - id: non-interactive
+    likelihood: high
+    anchor: '#codex-exec-cannot-ask-you'
+sidebar:
+  order: 40
+  label: Codex requires approval
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## What it means
+
+Codex asks before it runs an MCP tool. In the non-interactive `codex exec` there is nobody to ask, and the approval policy is `never`, so the call is refused. With Codex CLI 0.164.0 and our example server, the tool call failed with:
+
+```text
+MCP tool call requires approval, but approval policy is never
+```
+
+The server itself was fine: listing its tools worked, and the same call succeeded once the tools were approved.
+
+## Codex exec cannot ask you
+
+For a server you trust, approve its tools ahead of time in `config.toml`:
+
+```toml
+[mcp_servers.hello-ts]
+command = "node"
+args = ["/absolute/path/to/server.ts"]
+default_tools_approval_mode = "approve"
+```
+
+or for one run only, on the command line:
+
+```bash
+codex exec -c 'mcp_servers.hello-ts.default_tools_approval_mode="approve"' "…" < /dev/null
+```
+
+With this setting our call to `add` returned `{"sum":5}`.
+
+<Aside type="caution">This runs every tool of that server without a person looking at the arguments. Only do it for servers whose tools are safe to run unattended, such as read-only ones.</Aside>
+
+If you need to approve each call, run Codex interactively instead of `codex exec`.
+
+## Related
+
+- [Connect an MCP server to Codex](/en/clients/codex/)
+- [Codex: config.toml parse error](/en/errors/codex-config-toml-parse-error/)

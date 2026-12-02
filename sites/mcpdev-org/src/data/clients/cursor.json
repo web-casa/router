@@ -1,0 +1,19 @@
+{
+  "id": "cursor",
+  "name": "Cursor",
+  "format": "json",
+  "configFile": {
+    "macos": "~/.cursor/mcp.json",
+    "linux": "~/.cursor/mcp.json",
+    "windows": "%USERPROFILE%\\.cursor\\mcp.json"
+  },
+  "configFileNote": "global-or-project",
+  "rootKey": "mcpServers",
+  "transports": ["stdio", "http"],
+  "secrets": "env-interpolation",
+  "windowsNpx": "cmd-c",
+  "cli": false,
+  "verified": null,
+  "page": "clients/cursor",
+  "sources": ["https://cursor.com/docs/context/mcp"]
+}

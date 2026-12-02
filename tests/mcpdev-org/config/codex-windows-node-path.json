@@ -1,0 +1,22 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "windows",
+    "transport": "stdio",
+    "runtime": "node",
+    "name": "hello-ts",
+    "target": "C:\\mcp\\hello-server\\server.js"
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "%USERPROFILE%\\.codex\\config.toml",
+    "snippet": "[mcp_servers.hello-ts]\ncommand = \"node\"\nargs = ['C:\\mcp\\hello-server\\server.js']",
+    "command": "codex mcp add hello-ts -- node 'C:\\mcp\\hello-server\\server.js'",
+    "notes": [
+      "windows-toml-literal",
+      "absolute-path",
+      "windows-shell"
+    ]
+  }
+}

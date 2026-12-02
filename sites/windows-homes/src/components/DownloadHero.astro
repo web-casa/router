@@ -1,0 +1,154 @@
+---
+import { allDownloads, checkedAt } from '../data/downloads';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+
+const { lang } = Astro.props;
+const main = allDownloads.find((item) => item.id === 'win11-iso-x64')!;
+const arm = allDownloads.find((item) => item.id === 'win11-arm64-iso')!;
+const c = {
+  en: {
+    eyebrow: 'Most people come for this', title: 'Windows 11 26H2', sub: 'Official x64 multi-edition ISO. Microsoft generates the link, and it lasts 24 hours.',
+    cta: 'Get the x64 ISO from Microsoft', arm: 'Arm64 ISO', build: 'Latest build', date: 'Released', updates: 'Home/Pro updates until', checked: 'Checked', server: 'Windows Server', pick: 'Not sure which one?',
+  },
+  zh: {
+    eyebrow: '大多数人是来下这个的', title: 'Windows 11 26H2', sub: '微软官方 x64 多版本 ISO。下载链接由微软生成，24 小时有效。',
+    cta: '去微软下载 x64 ISO', arm: 'Arm64 ISO', build: '最新版本号', date: '发布日期', updates: '家庭/专业版更新到', checked: '核验日期', server: 'Windows Server', pick: '不确定下哪个？',
+  },
+}[lang];
+---
+
+<section class="dlh not-content" aria-labelledby="dlh-title">
+  <div class="dlh-main">
+    <p class="dlh-eyebrow">{c.eyebrow}</p>
+    <h2 id="dlh-title">{c.title}</h2>
+    <p class="dlh-sub">{c.sub}</p>
+    <div class="dlh-actions">
+      <a class="dlh-cta" href={main.url} target="_blank" rel="noopener noreferrer nofollow">{c.cta} <span aria-hidden="true">↗</span></a>
+      <a class="dlh-alt" href={arm.url} target="_blank" rel="noopener noreferrer nofollow">{c.arm}</a>
+      <a class="dlh-alt" href={`/${lang}/downloads/server/`}>{c.server}</a>
+    </div>
+    <a class="dlh-pick" href="#dl-picker">{c.pick}</a>
+  </div>
+  <dl class="dlh-facts">
+    <div><dt>{c.build}</dt><dd>26300.9818</dd></div>
+    <div><dt>{c.date}</dt><dd>2026-09-29</dd></div>
+    <div><dt>{c.updates}</dt><dd>2028-10-10</dd></div>
+    <div><dt>{c.checked}</dt><dd>{checkedAt}</dd></div>
+  </dl>
+</section>
+
+<style>
+  .dlh {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    margin: 0 0 32px;
+    border: 1px solid var(--f-card-st);
+    border-radius: var(--f-r-xl);
+    background: var(--f-card);
+    box-shadow: var(--f-sh4);
+    overflow: hidden;
+    font-family: var(--f-sans);
+  }
+  .dlh-main {
+    padding: 24px;
+  }
+  .dlh-eyebrow {
+    margin: 0;
+    color: var(--f-brand-fg);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+  }
+  .dlh h2 {
+    margin: 4px 0 0;
+    border: 0;
+    padding: 0;
+    color: var(--f-fg1);
+    font: 600 32px/40px var(--f-sans);
+  }
+  .dlh-sub {
+    margin: 6px 0 18px;
+    color: var(--f-fg2);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .dlh-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dlh-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--f-r-m);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .dlh-cta {
+    background: var(--f-brand);
+    color: var(--f-on-brand);
+  }
+  .dlh-cta:hover {
+    background: var(--f-brand-h);
+  }
+  .dlh-alt {
+    border: 1px solid var(--f-st2);
+    color: var(--f-fg1);
+  }
+  .dlh-alt:hover {
+    background: var(--f-sub-h);
+  }
+  .dlh-pick {
+    display: inline-block;
+    margin-top: 14px;
+    color: var(--f-link);
+    font-size: 13px;
+  }
+  .dlh-facts {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    margin: 0;
+    padding: 24px;
+    border-inline-start: 1px solid var(--f-card-st);
+    background: var(--f-sub-p);
+  }
+  .dlh-facts dt {
+    color: var(--f-fg3);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .dlh-facts dd {
+    margin: 0;
+    color: var(--f-fg1);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 21px;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 46rem) {
+    .dlh {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dlh-main {
+      padding: 18px;
+    }
+    .dlh-actions a {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+    .dlh-facts {
+      grid-template-columns: 1fr 1fr;
+      padding: 18px;
+      border-inline-start: 0;
+      border-top: 1px solid var(--f-card-st);
+    }
+  }
+</style>

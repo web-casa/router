@@ -1,0 +1,131 @@
+---
+title: 用 MCP Inspector 测试 Server
+description: 在浏览器或终端里用 MCP Inspector 2.12 直接调用你的 Server，查看原始消息，确认它用的是哪一版协议。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [inspector]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['mcp inspector', 'mcp inspector cli', 'mcp inspector 2', 'mcp 调试工具', 'mcp inspector 使用', 'mcp inspector 怎么用', 'mcp server 调试']
+sidebar:
+  order: 1
+sources:
+  - label: MCP documentation — Inspector
+    url: https://modelcontextprotocol.io/docs/tools/inspector
+    accessed: '2026-10-29'
+  - label: MCP Inspector on npm
+    url: https://www.npmjs.com/package/@modelcontextprotocol/inspector
+    accessed: '2026-10-29'
+sourceHash: '6c34844e5d39df7e'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import Step from '@components/Step.astro';
+import connected from '../../../../assets/lab/inspector-2.12-connected-modern.webp';
+
+客户端只告诉你“Server 失败了”的时候，你分不清是 Server 坏了还是客户端配错了。Inspector 把客户端这一层拿掉：它直接启动或调用你的 Server，并显示每一条消息。
+
+## 安装和运行
+
+不用安装，用 `npx` 运行，并锁定版本：
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --help
+```
+
+2.12.0 版在包信息里声明需要 **Node.js 22.19 或更高**。我们只在 Node 24.21 上测试过。
+
+它有三种界面，用第一个参数选择：
+
+| 参数 | 得到什么 |
+|---|---|
+| `--web`（默认） | 浏览器界面，带消息日志 |
+| `--cli` | 一条命令出一个结果，适合脚本和 CI |
+| `--tui` | 交互式终端界面 |
+
+模式参数必须放在**最前面**，后面的参数原样传下去。
+
+<Aside type="caution" title="选好协议代">
+直接给 Inspector 一条命令或一个 URL 时，它**默认用 2025-11-25 握手**连接（`--protocol-era legacy`）。要测 2026-07-28 协议，加 `--protocol-era auto`（先试新协议，不行再回退）或 `--protocol-era modern`（只用新协议）。
+</Aside>
+
+## 在终端里
+
+快速检查用 CLI。下面的命令适用于任何 stdio Server，把 `node src/server.ts` 换成你自己的启动命令即可。
+
+<Step where="terminal" title="列出工具">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto --method tools/list
+```
+
+</Step>
+
+<Step where="terminal" title="带参数调用工具">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  node src/server.ts --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+<Step where="terminal" title="测试 HTTP Server">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8931/mcp --protocol-era auto --method tools/list
+```
+
+</Step>
+
+传输方式按目标自动判断：给的是命令就用 stdio，URL 以 `/mcp` 结尾就用 Streamable HTTP，以 `/sse` 结尾就用旧的 HTTP+SSE。要手动指定，用 `--transport`。
+
+调用失败时，CLI 输出 `{"error": …}` 并以非零退出码结束，脚本里可以直接判断。
+
+## 在浏览器里
+
+<Step where="terminal" title="启动网页界面">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --web \
+  --protocol-era auto node src/server.ts
+```
+
+</Step>
+
+它会打印一个带一次性令牌的本地地址，例如 `http://127.0.0.1:6274?MCP_INSPECTOR_API_TOKEN=…`。照原样打开，令牌也要带上。它只监听 127.0.0.1，MCP Apps 在 6275 端口的独立沙箱里渲染。
+
+因为是用命令启动的，页面会显示 **Read-only session**（只读会话）：Server 列表不能编辑。打开 Server 卡片上的开关即可连接。
+
+<figure>
+  <Image src={connected} alt="MCP Inspector 2.12.0 通过 stdio 连上 hello-ts 示例。Server 卡片显示 MCP 2026-07-28，消息面板标着 MODERN，可以看到 tools/list 和 subscriptions/listen 消息。" />
+  <figcaption>Inspector 2.12.0 用 <code>--protocol-era auto</code> 连上 TypeScript 示例。</figcaption>
+</figure>
+
+截图里看两处：
+
+- Server 卡片上是协商出的版本，这里是 **MCP 2026-07-28**。
+- 消息面板标着 **MODERN**，能看到 `subscriptions/listen`，这是 2026-07-28 接收变更通知的方式。
+
+点顶部的 **Tools**，可以在表单里调用工具。
+
+## 我用的是哪一版协议？
+
+- CLI 输出里，结果带有含 `io.modelcontextprotocol/serverInfo` 的 `_meta`，说明走的是 **2026-07-28**；没有就是旧握手。
+- 如果 `--protocol-era modern` 报 `Version negotiation failed: the server did not offer pinned protocol version 2026-07-28`，说明 Server 只支持旧版本。我们测试时，Java SDK 2.1.0 就是这样。
+
+## 没有钥匙串的 Linux
+
+在没有桌面钥匙串的 Linux 上，Inspector 会提示它把 OAuth 令牌之类的秘密以未加密方式存在 `~/.mcp-inspector/secrets.json`，文件权限 0600。在服务器和容器里这是正常现象。可以用 `MCP_INSPECTOR_SECRET_STORE` 换一种存储方式。
+
+## 下一步
+
+- [`MCP error -32000: Connection closed`](/zh/errors/stdio-connection-closed/)
+- [Codex：接入 Server](/zh/clients/codex/)
+- [stdio Server 启动不了的排查清单](/zh/debug/stdio-checklist/)
+- [各客户端的 MCP 日志位置](/zh/debug/logs/)

@@ -1,0 +1,25 @@
+{
+  "input": {
+    "client": "cursor",
+    "os": "macos",
+    "transport": "stdio",
+    "runtime": "uvx",
+    "name": "fetch",
+    "target": "mcp-server-fetch",
+    "envVars": [
+      "FETCH_PROXY"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": "~/.cursor/mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"fetch\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"mcp-server-fetch\"\n      ],\n      \"env\": {\n        \"FETCH_PROXY\": \"${env:FETCH_PROXY}\"\n      }\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cursor-scope",
+      "cursor-env",
+      "not-tested"
+    ]
+  }
+}

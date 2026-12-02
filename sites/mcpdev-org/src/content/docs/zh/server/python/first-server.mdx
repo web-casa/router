@@ -1,0 +1,111 @@
+---
+title: 用 Python 写第一个 MCP Server
+description: 用 Python SDK 2.x 的 MCPServer 写一个 MCP Server，用 uv 管理项目，用 MCP Inspector 测试，再接入客户端。
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [python, inspector]
+transports: [stdio]
+evidenceLevel: E2
+evidenceArch: arm64
+example: python/hello-server
+aliases: ['mcp server python', 'MCPServer', 'mcp python sdk 2', 'mcp python 教程', 'python 写 mcp server', 'mcp server uv', 'fastmcp python', 'python mcp 开发']
+sidebar:
+  order: 1
+  label: 第一个 Server（Python）
+sources:
+  - label: MCP Python SDK v2 documentation
+    url: https://py.sdk.modelcontextprotocol.io/v2/
+    accessed: '2026-10-29'
+  - label: MCP Python SDK v2 — Migration guide
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+sourceHash: 'c2c860cb3bac0d08'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import Version from '@components/Version.astro';
+import serverSource from '@examples/python/hello-server/server.py?raw';
+
+本篇用 Python 写一个和 [TypeScript 版](/zh/server/ts/first-server/)相同的单工具 Server：工具 `add` 以结构化数据返回两个数的和。
+
+## 开始之前
+
+- **Python 3.10 或更高。** 我们在 3.13 上测试。
+- **[uv](https://docs.astral.sh/uv/)**，用来管理项目和虚拟环境。用 `pip` 加 `venv` 也行，下面的命令以 uv 为例。
+- Node.js 22.19 或更高，只用于运行测试用的 MCP Inspector。
+
+## 写代码
+
+<Step where="terminal" title="创建项目并添加 SDK">
+
+```bash
+uv init --bare hello-server && cd hello-server
+uv add mcp==2.3.0
+```
+
+</Step>
+
+PyPI 上的包名叫 `mcp`，本篇用的是 <Version stack="python" />。2.x 把主类改了名：从 `mcp.server.fastmcp` 导入 `FastMCP` 的教程是按 1.x 写的。见[从 SDK 1.x 升级](/zh/server/python/upgrade-to-v2/)。
+
+<Step where="editor" title="编写 server.py">
+
+<Code code={serverSource} lang="python" title="server.py" />
+
+</Step>
+
+每部分的作用：
+
+- **`MCPServer("hello-python", version="1.0.0")`** 创建 Server。`version` 要自己设置：不设的话，Server 报告的版本是空字符串。
+- **`@mcp.tool()`** 把函数变成工具。名称取自函数名，描述取自 docstring，输入 schema 取自类型标注。
+- **返回类型**决定有没有结构化结果。我们测试时，返回 `TypedDict`（这里是 `Sum`）、Pydantic 模型或 dataclass，工具都会有输出 schema 和 `structuredContent`；只写 `-> dict` 则只有文本结果。
+- **`mcp.run()`** 默认用 stdio。给人看的输出都要写到 `sys.stderr`，stdout 用来传协议。
+
+## 测试
+
+<Step where="terminal" title="通过 Inspector 调用工具" expected="structuredContent 为 {&quot;sum&quot;: 5}，_meta 里是 hello-python 1.0.0。">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  uv run server.py --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+```json
+{"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"hello-python","version":"1.0.0"}},
+ "content":[{"type":"text","text":"{\n  \"sum\": 5.0\n}"}],"structuredContent":{"sum":5},"isError":false}}
+```
+
+把同一条命令改成 `--protocol-era legacy`，`_meta` 字段就没了：这时 Inspector 用的是 2025-11-25 握手。Server 不用写任何额外代码就能同时处理两种。我们用 TypeScript 客户端 SDK 测试时，默认设置协商出 2025-11-25，`auto` 或锁定版本时协商出 2026-07-28。
+
+`--method tools/list` 可以看到 SDK 根据类型标注生成的 schema：`a`、`b` 是数字，输出 schema 的标题是 `Sum`。
+
+## 接入客户端
+
+客户端需要一条在任何目录下都能运行的命令。uv 的 `--directory` 选项可以让项目在原地运行：
+
+```bash
+uv --directory /absolute/path/to/hello-server run server.py
+```
+
+写进 JSON 格式的客户端配置就是：
+
+```json
+{
+  "command": "uv",
+  "args": ["--directory", "/absolute/path/to/hello-server", "run", "server.py"]
+}
+```
+
+<Aside type="caution" title="客户端可能找不到 uv">
+桌面应用不读你的 shell 配置文件，所以它的 `PATH` 里可能没有 `uv`。如果客户端报 `spawn uv ENOENT` 或 [Connection closed](/zh/errors/stdio-connection-closed/)，就写 `uv` 的完整路径（`which uv` 可以查到）。
+</Aside>
+
+完整的客户端示例见 [Codex](/zh/clients/codex/)。
+
+## 下一步
+
+- [通过 HTTP 提供](/zh/server/python/http-server/)
+- [用 MCP Inspector 测试 Server](/zh/debug/inspector/)

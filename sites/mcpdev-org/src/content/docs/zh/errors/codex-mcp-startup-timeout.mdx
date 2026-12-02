@@ -1,0 +1,82 @@
+---
+title: 'Codex: MCP client timed out after 30 seconds'
+description: Codex 等不到 MCP Server 完成启动就放弃了。启动慢的 Server 调大 startup_timeout_sec，否则查明 Server 为什么一直不回答。也涵盖 “failed to start” 和 “MCP startup incomplete”。
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['MCP client for timed out', 'startup_timeout_sec', 'MCP startup incomplete', 'MCP startup failed', 'codex mcp 超时', 'codex mcp 启动失败', 'codex mcp 没有工具', 'codex mcp 启动超时']
+match:
+  patterns: ['startup_timeout_sec', 'MCP startup incomplete', 'MCP startup failed']
+  regex: ['MCP client for `[^`]+` (timed out after \d+ seconds|failed to start)']
+causes:
+  - id: slow-start
+    likelihood: high
+    anchor: '#server-启动慢'
+  - id: never-answers
+    likelihood: medium
+    anchor: '#server-一直不回答'
+  - id: failed-to-start
+    likelihood: medium
+    anchor: '#是-failed-to-start-而不是-timed-out'
+sidebar:
+  order: 42
+  label: Codex MCP startup timeout
+sources:
+  - label: GitHub issue openai/codex#11851 — MCP client timed out at startup
+    url: https://github.com/openai/codex/issues/11851
+    accessed: '2026-10-29'
+sourceHash: '390a3a080c0586a3'
+---
+
+## 这个报错是什么意思
+
+Codex 启动时会启动所有配置好的 MCP Server，并等待每一个回应。到时间没回应的 Server 会在本次会话中被丢弃。在 Codex CLI 0.164.0 的终端界面里，这些警告要按 <kbd>F2</kbd> 才能看到。对一个从不回应的 Server，我们得到：
+
+```text
+MCP client for `hang` timed out after 30 seconds. Add or adjust `startup_timeout_sec` in your config.toml:
+[mcp_servers.hang]
+startup_timeout_sec = XX
+
+MCP startup incomplete (failed: ghost, hang)
+```
+
+在 0.164.0 里默认值是 **30 秒**。一份公开报告（见下方来源）显示的是 `timed out after 10 seconds`，所以请以你自己报错里的数字为准，不要只信教程。
+
+在 `codex exec` 里我们完全没看到警告：那个 Server 的工具只是不见了。
+
+## Server 启动慢
+
+运行在 JVM 上的 Server、要加载模型的 Server，以及第一次运行时要由 `npx` 或 `uvx` 下载的包，都可能超过默认时间。为这个 Server 调大限制：
+
+```toml
+[mcp_servers.my-server]
+command = "npx"
+args = ["-y", "some-mcp-server"]
+startup_timeout_sec = 90
+```
+
+设置 `startup_timeout_sec = 5` 后，报错变成了 `timed out after 5 seconds`，说明这个配置项在 0.164.0 里有效。我们也试了一些旧教程里的 `startup_timeout_ms = 4000`，没有看到任何效果。
+
+对 `npx` 类的 Server，先在终端里装一次包，这样 Codex 第一次启动时就不包含下载时间。
+
+## Server 一直不回答
+
+如果调大超时也没用，说明 Server 是卡住了，不是慢。在终端里运行那条命令：它应该启动后等待，不往 stdout 打印任何东西。然后用 [Inspector](/zh/debug/inspector/) 测试。常见原因有：在等输入的提示、缺了某个环境变量导致它一直等某个连接，以及[往 stdout 输出了内容](/zh/errors/stdout-not-valid-json/)。
+
+## 是 “failed to start” 而不是 “timed out”
+
+同一个警告面板也会带着 Server 名称显示其他启动失败：
+
+```text
+MCP client for `ghost` failed to start: MCP startup failed: No such file or directory (os error 2)
+```
+
+这表示命令不存在，见 [spawn … ENOENT](/zh/errors/spawn-enoent/)。启动过程中退出的 Server 会显示 `handshaking with MCP server failed: connection closed: initialize response`，见 [Connection closed](/zh/errors/stdio-connection-closed/)。
+
+## 相关页面
+
+- [把 MCP Server 接入 Codex](/zh/clients/codex/)

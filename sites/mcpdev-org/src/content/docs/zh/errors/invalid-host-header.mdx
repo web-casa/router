@@ -1,0 +1,75 @@
+---
+title: 'Invalid Host header (403 or 421)'
+description: 本地 MCP Server 的 DNS 重绑定防护拒绝了请求，因为 Host 请求头不是 localhost。常见于反向代理后面、容器里，以及用 IP 或域名访问 Server 时。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-node, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Invalid Host header', 'Invalid Host', '421 Misdirected Request', 'DNS rebinding', 'mcp 反向代理 403', 'mcp docker 访问 403', 'mcp host header', 'mcp nginx 421', 'DNS 重绑定']
+match:
+  patterns: ['Invalid Host header', 'Invalid Host:', '421 Misdirected Request']
+  regex: ['Invalid Host\b', '\b421\b']
+causes:
+  - id: proxy-host
+    likelihood: high
+    anchor: '#代理或容器改变了-host'
+  - id: remote-access
+    likelihood: medium
+    anchor: '#你用-ip-或域名访问一个只允许本机的-server'
+sidebar:
+  order: 14
+  label: Invalid Host header
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Security & Endpoint
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint
+    accessed: '2026-10-29'
+sourceHash: '0e3655b58069964b'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## 这个报错是什么意思
+
+你访问的网站可以通过它控制的域名，让你的浏览器向 `127.0.0.1` 发请求。这叫 DNS 重绑定，规范要求本地 Server 防范它。官方 SDK 对绑定在 localhost 上的 Server 默认就做了防护：只接受 `Host` 请求头是 localhost 名称的请求。我们发送了 `Host: evil.example.com`：
+
+| Server | 响应 |
+|---|---|
+| TypeScript SDK v2，使用 `@modelcontextprotocol/node` 的 `localhostHostValidation()`（也是 `createMcpExpressApp()` 的默认行为） | `403` `{"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: evil.example.com"},"id":null}` |
+| Python SDK 2.3.0，`mcp.run("streamable-http", host="127.0.0.1")` | `421 Misdirected Request` `Invalid Host header` |
+
+请求根本到不了你的工具。
+
+## 代理或容器改变了 Host
+
+在 nginx、Caddy、隧道或 Docker 端口映射后面，请求到达时 `Host` 里是公开域名（`mcp.example.com`）或容器地址。按你的需要选一种改法：
+
+- **保留防护，并允许你真实使用的主机名。** TypeScript SDK 里，用 `@modelcontextprotocol/node` 的 `hostHeaderValidation(['mcp.example.com'])` 代替 localhost 版本。Python SDK 里，把允许的主机传给 `run()`，`host:*` 表示任意端口。这样设置后，我们的 Server 接受了 `Host: mcp.example.com`，其他名字仍被拒绝：
+
+  ```python
+  from mcp.server.transport_security import TransportSecuritySettings
+
+  mcp.run(
+      "streamable-http",
+      host="127.0.0.1",
+      port=8000,
+      transport_security=TransportSecuritySettings(
+          allowed_hosts=["mcp.example.com", "127.0.0.1:*"],
+      ),
+  )
+  ```
+
+- **让代理发送 `Host: 127.0.0.1:<端口>`**，比如 nginx 里的 `proxy_set_header Host $proxy_host;`，前提是 Server 只需要接受来自代理的请求。
+
+<Aside type="caution">不要在监听公网地址的 Server 上直接关掉这项检查。在它前面加上认证，见 [OAuth 基础](/zh/deploy/oauth-basics/)。</Aside>
+
+## 你用 IP 或域名访问一个只允许本机的 Server
+
+从另一台机器访问 `http://192.168.1.20:8000/mcp` 时，`Host` 是这个 IP，只允许 localhost 的 Server 会拒绝它。先想清楚这个 Server 到底该不该在网络上可访问。如果该，绑定到正确的网卡，允许这个主机名，并加上认证。
+
+## 相关页面
+
+- [Invalid Origin](/zh/errors/invalid-origin/)：同一种防护在浏览器那一侧的部分。
+- [用 Docker 和反向代理运行 Server](/zh/deploy/docker-reverse-proxy/)

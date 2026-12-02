@@ -1,0 +1,18 @@
+---
+title: Debug
+description: Find out why an MCP server does not show up or does not respond, starting with the MCP Inspector.
+pageType: hub
+sidebar:
+  order: 0
+  label: Overview
+---
+
+When a client says nothing useful, take the client out of the loop. Connect to the server directly, look at the raw messages, and only then go back to the client's configuration.
+
+## Start here
+
+1. [Test a server with the MCP Inspector](/en/debug/inspector/): call the server without any client.
+2. [Checklist for a stdio server that will not start](/en/debug/stdio-checklist/): stdout, environment, PATH and paths, in a fixed order.
+3. [Where clients write MCP logs](/en/debug/logs/): find the server's own error output.
+
+If you already have an error message, search the [error catalog](/en/errors/) for its exact text.

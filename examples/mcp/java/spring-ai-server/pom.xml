@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MCP server with the Spring AI starter.
+     HTTP (default):  mvn -q -B package -DskipTests           java -jar target/spring-ai-server.jar
+     stdio:           mvn -q -B package -DskipTests -Pstdio   java -jar target/spring-ai-server-stdio.jar
+     The two transports need different starters, so each build picks one. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.1.2</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>dev.mcpdev</groupId>
+  <artifactId>spring-ai-server</artifactId>
+  <version>1.0.0</version>
+
+  <properties>
+    <java.version>17</java.version>
+    <spring-ai.version>2.0.2</spring-ai.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <profiles>
+    <profile>
+      <!-- Streamable HTTP on Spring MVC (Tomcat). -->
+      <id>http</id>
+      <activation><activeByDefault>true</activeByDefault></activation>
+      <properties><jar.name>spring-ai-server</jar.name></properties>
+      <dependencies>
+        <dependency>
+          <groupId>org.springframework.ai</groupId>
+          <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+        </dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <!-- stdio: no web server; uses src/main/resources/application-stdio.yml. -->
+      <id>stdio</id>
+      <properties><jar.name>spring-ai-server-stdio</jar.name></properties>
+      <dependencies>
+        <dependency>
+          <groupId>org.springframework.ai</groupId>
+          <artifactId>spring-ai-starter-mcp-server</artifactId>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
+
+  <build>
+    <finalName>${jar.name}</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

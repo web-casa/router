@@ -3,11 +3,8 @@ title: "Lab downloads: Proxmox VE, VirtIO drivers, Rufus, Ventoy"
 description: "The utilities this site's Windows lab actually uses — Proxmox VE ISO, VirtIO Windows drivers, USB writers and 7-Zip — with the verification steps before first boot."
 pageType: vendor
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['proxmox ve iso', 'virtio drivers windows', 'rufus download', 'ventoy download']
 sources:
   - label: Proxmox VE downloads
@@ -23,13 +20,16 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { labDownloads } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="en" current="lab" />
 
 ## The short list that actually gets used
 
 Nothing here is Microsoft, and none of it is required to read this site. It is the set that shows up in every Windows lab build: a hypervisor, the drivers that make Windows work inside it, and something to write USB media with.
 
-<DownloadGrid items={labDownloads} lang="en" />
+<DownloadGrid items={labDownloads} lang="en" explore />
 
 ## VirtIO is the one people forget
 

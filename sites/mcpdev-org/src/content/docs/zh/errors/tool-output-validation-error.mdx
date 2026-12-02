@@ -1,0 +1,55 @@
+---
+title: 'Output validation error: Invalid structured content for tool'
+description: 工具声明了 outputSchema，但返回的 structuredContent 不符合它，SDK 把结果换成了错误。修改处理函数或 schema。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Output validation error', 'Invalid structured content for tool', 'structuredContent', 'outputSchema', 'mcp 输出校验失败', 'mcp structuredContent 报错', 'mcp 结构化结果 报错']
+match:
+  patterns: ['Output validation error', 'Invalid structured content for tool', 'has an output schema but no structured content']
+  regex: ['structured content.*(does not match|Invalid)', 'outputSchema']
+causes:
+  - id: handler-shape
+    likelihood: high
+    anchor: '#处理函数返回的结构不一样'
+  - id: missing-structured
+    likelihood: medium
+    anchor: '#处理函数没有返回-structuredcontent'
+sidebar:
+  order: 25
+  label: Output validation error
+sourceHash: 'd96b541036926d8a'
+---
+
+## 这个报错是什么意思
+
+工具声明了 `outputSchema` 时，Server SDK 会在结果发出之前按它检查 `structuredContent`。我们的工具声明的是 `{ sum: number }`，返回的却是 `{ total: 'five' }`。TypeScript SDK v2 把结果变成了错误结果：
+
+```text
+Output validation error: Invalid structured content for tool bad_output: sum: Invalid input: expected number, received undefined
+```
+
+并带 `isError: true`。这是 Server 的 bug，不是客户端或模型的问题：工具运行了，但它的结果被丢掉了。
+
+## 处理函数返回的结构不一样
+
+对比报错里的字段名和类型，与处理函数构造的内容。典型的疏忽：字段改了名（`total` 和 `sum`），数字被序列化成字符串，或者 schema 是扁平的却返回了嵌套对象。哪边错了改哪边，再加一个调用这个工具的测试，比如用 [Inspector CLI](/zh/debug/inspector/)。
+
+## 处理函数没有返回 structuredContent
+
+工具声明了 `outputSchema`，每个成功的结果就都必须包含 `structuredContent`。一个只返回 `content: [{ type: 'text', … }]` 的工具得到的是：
+
+```text
+Output validation error: Tool text_only has an output schema but no structured content was provided
+```
+
+要么两样都返回（文本给只显示文本的客户端，结构化结果给程序），要么在工具不产生结构化结果时去掉 `outputSchema`。
+
+## 相关页面
+
+- [Input validation error](/zh/errors/tool-input-validation-error/)
+- [用 TypeScript 写第一个 Server](/zh/server/ts/first-server/)：一个同时返回 `content` 和 `structuredContent` 的工具。

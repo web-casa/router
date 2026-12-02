@@ -1,0 +1,57 @@
+---
+title: 'Unsupported protocol version (-32022)'
+description: Server 没有实现请求里的协议版本。要么客户端要的版本 Server 没有，要么 TypeScript Server 用的是旧的“每个请求一个传输对象”写法，只认识 2025 年的版本。
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [ts-server, ts-node, python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Unsupported protocol version', '-32022', 'UnsupportedProtocolVersionError', 'supported versions: 2025-11-25', 'mcp 不支持的协议版本', 'mcp 2026-07-28 不支持', 'mcp 协议版本 报错']
+match:
+  patterns: ['Unsupported protocol version', '-32022']
+  regex: ['Unsupported protocol version: \d{4}-\d{2}-\d{2}', '"code":\s*-32022']
+causes:
+  - id: old-wiring
+    likelihood: high
+    anchor: '#typescript-server-用的是旧的传输写法'
+  - id: unknown-version
+    likelihood: medium
+    anchor: '#客户端要的版本-server-不认识'
+sidebar:
+  order: 21
+  label: Unsupported protocol version
+sources:
+  - label: MCP specification 2026-07-28 — Streamable HTTP, Protocol Version Header
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#protocol-version-header
+    accessed: '2026-10-29'
+sourceHash: '253d7219d7da04b2'
+---
+
+## 这个报错是什么意思
+
+规范规定，没有实现所请求版本的 Server 必须回答 `400 Bad Request`，并带上一个列出它所支持版本的 `UnsupportedProtocolVersionError`。2026-07-28 把这个错误编号为 `-32022`。我们见到了几种形式：
+
+| 情况 | 响应 |
+|---|---|
+| 向一个按请求创建 `new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined })` 的 TypeScript v2 Server 发 2026-07-28 请求 | `400` `Bad Request: Unsupported protocol version: 2026-07-28 (supported versions: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05, 2024-10-07)` |
+| 向用 `createMcpHandler` 搭的 TypeScript Server 请求 `2099-01-01` | `400` `{"code":-32022,"message":"Unsupported protocol version: 2099-01-01","data":{"supported":["2026-07-28"],"requested":"2099-01-01"}}` |
+| 同样的请求发给 Python SDK 2.3.0 | `400` `{"code":-32022,"message":"Unsupported protocol version","data":{"supported":["2026-07-28"],…}}` |
+
+看报错里的支持列表，它告诉你该改哪一边。
+
+## TypeScript Server 用的是旧的传输写法
+
+如果列表到 `2025-11-25` 为止，说明 Server 是按 2025 年的方式搭的。很多示例里仍在用的写法，即每个请求新建一个 `sessionIdGenerator: undefined` 的 `NodeStreamableHTTPServerTransport`，只能处理 2025 年的请求。当前的客户端会先尝试 2026-07-28 再回退：我们测试时，`versionNegotiation: 'auto'` 的 TypeScript v2 客户端以 2025-11-25 连上了，只有锁定 2026-07-28 的客户端失败。
+
+要同时服务两代协议，用 `@modelcontextprotocol/server` 的 `createMcpHandler` 搭端点，再用 `@modelcontextprotocol/node` 的 `toNodeHandler` 接到 Node.js 上。它能回答 2026-07-28 请求，也用同一个 Server 工厂以无状态方式服务 2025 年的客户端。见 [用 TypeScript 写 Streamable HTTP Server](/zh/server/ts/http-server/)。
+
+## 客户端要的版本 Server 不认识
+
+如果列表里有 `2026-07-28`，而请求写的是别的值，说明客户端比 Server 新，或者发了错误的值。客户端必须在 `MCP-Protocol-Version` 请求头和 `_meta` 里发送同一个版本。用 `supported` 列表里的版本，或者让客户端通过 `server/discover` 协商。
+
+## 相关页面
+
+- [Version negotiation failed](/zh/errors/version-negotiation-failed/)
+- [请求头和请求体不一致（-32020）](/zh/errors/header-mismatch/)

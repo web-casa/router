@@ -3,11 +3,8 @@ title: "实验室下载：Proxmox VE、VirtIO 驱动、Rufus、Ventoy"
 description: "本站 Windows 实验室实际用到的工具——Proxmox VE ISO、VirtIO Windows 驱动、U 盘写入工具和 7-Zip——以及首次启动前的校验步骤。"
 pageType: vendor
 tested: false
-testedBuilds: ['26100.33650']
-edition: Standard / Datacenter
-arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-10-30'
 aliases: ['proxmox ve iso', 'virtio 驱动 windows', 'rufus 下载', 'ventoy 下载']
 sources:
   - label: Proxmox VE 下载
@@ -23,13 +20,16 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import DownloadGrid from '@components/DownloadGrid.astro';
 import { labDownloads } from '../../../../data/downloads';
+import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
+
+<DownloadNav lang="zh" current="lab" />
 
 ## 真正会被用到的短清单
 
 这里没有微软的东西，阅读本站也不需要它们。但每次搭 Windows 实验环境都绕不开：一个 hypervisor、让 Windows 能在里面跑起来的驱动、以及写 U 盘介质的工具。
 
-<DownloadGrid items={labDownloads} lang="zh" />
+<DownloadGrid items={labDownloads} lang="zh" explore />
 
 ## VirtIO 是最容易被忘的那个
 

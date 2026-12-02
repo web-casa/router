@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension \".ts\" for /home/me/server.ts",
+      "top": "unknown-file-extension-ts"
+    }
+  ]
+}

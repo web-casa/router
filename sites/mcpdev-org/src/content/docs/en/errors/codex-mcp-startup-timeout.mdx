@@ -1,0 +1,81 @@
+---
+title: 'Codex: MCP client timed out after 30 seconds'
+description: Codex gave up waiting for an MCP server to finish starting. Raise startup_timeout_sec for slow servers, or find out why the server never answers. Also covers "failed to start" and "MCP startup incomplete".
+pageType: error
+specVersion: '2026-07-28'
+clients: [codex]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E3
+evidenceArch: arm64
+aliases: ['MCP client for timed out', 'startup_timeout_sec', 'MCP startup incomplete', 'MCP startup failed', 'codex mcp 超时', 'codex mcp 启动失败', 'codex mcp 没有工具']
+match:
+  patterns: ['startup_timeout_sec', 'MCP startup incomplete', 'MCP startup failed']
+  regex: ['MCP client for `[^`]+` (timed out after \d+ seconds|failed to start)']
+causes:
+  - id: slow-start
+    likelihood: high
+    anchor: '#the-server-is-slow-to-start'
+  - id: never-answers
+    likelihood: medium
+    anchor: '#the-server-never-answers'
+  - id: failed-to-start
+    likelihood: medium
+    anchor: '#failed-to-start-instead-of-timed-out'
+sidebar:
+  order: 42
+  label: Codex MCP startup timeout
+sources:
+  - label: GitHub issue openai/codex#11851 — MCP client timed out at startup
+    url: https://github.com/openai/codex/issues/11851
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+When Codex starts, it starts every configured MCP server and waits for each to answer. A server that does not answer in time is dropped for that session. In the Codex CLI 0.164.0 terminal UI the warnings are behind <kbd>F2</kbd>. With a server that never answered, we got:
+
+```text
+MCP client for `hang` timed out after 30 seconds. Add or adjust `startup_timeout_sec` in your config.toml:
+[mcp_servers.hang]
+startup_timeout_sec = XX
+
+MCP startup incomplete (failed: ghost, hang)
+```
+
+In 0.164.0 the default was **30 seconds**. A public report (in the sources below) shows `timed out after 10 seconds`, so read the number in your own message rather than trusting a guide.
+
+In `codex exec` we saw no warning at all: the server's tools were simply missing.
+
+## The server is slow to start
+
+Servers on the JVM, servers that load a model, and packages that `npx` or `uvx` download on first run can take longer than the default. Raise the limit for that server:
+
+```toml
+[mcp_servers.my-server]
+command = "npx"
+args = ["-y", "some-mcp-server"]
+startup_timeout_sec = 90
+```
+
+With `startup_timeout_sec = 5` the message changed to `timed out after 5 seconds`, so this key works in 0.164.0. We also tried `startup_timeout_ms = 4000`, which some older guides use; it had no visible effect.
+
+For `npx` servers, install the package once in a terminal first, so the first Codex start does not include the download.
+
+## The server never answers
+
+If raising the timeout does not help, the server is stuck rather than slow. Run the exact command in a terminal: it should start and wait without printing anything to stdout. Then test it with the [Inspector](/en/debug/inspector/). Common causes are a prompt waiting for input, a missing environment variable that makes it wait on a connection, and [output on stdout](/en/errors/stdout-not-valid-json/).
+
+## “failed to start” instead of “timed out”
+
+The same warning panel shows other startup failures with the server name:
+
+```text
+MCP client for `ghost` failed to start: MCP startup failed: No such file or directory (os error 2)
+```
+
+means the command does not exist: see [spawn … ENOENT](/en/errors/spawn-enoent/). A server that exits during startup shows `handshaking with MCP server failed: connection closed: initialize response`: see [Connection closed](/en/errors/stdio-connection-closed/).
+
+## Related
+
+- [Connect an MCP server to Codex](/en/clients/codex/)

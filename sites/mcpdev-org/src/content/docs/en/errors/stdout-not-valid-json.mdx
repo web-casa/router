@@ -1,0 +1,67 @@
+---
+title: 'Unexpected token … is not valid JSON'
+description: The server printed something that is not a JSON-RPC message to stdout. The client logs a parse error for every such line; depending on the client, the server keeps working, times out, or is shown as failed.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-sdk-v1]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['is not valid JSON', 'Unexpected token', 'SyntaxError Unexpected token', 'mcp stdout', 'mcp console.log', 'mcp print 日志', 'mcp 日志 不是 json', 'mcp unexpected token']
+match:
+  patterns: ['is not valid JSON', 'Unexpected token']
+  regex: ["Unexpected token '?.'?,? .*is not valid JSON"]
+causes:
+  - id: log-to-stdout
+    likelihood: high
+    anchor: '#your-code-logs-to-stdout'
+  - id: dependency-prints
+    likelihood: medium
+    anchor: '#a-dependency-or-launcher-prints-to-stdout'
+sidebar:
+  order: 4
+  label: is not valid JSON
+---
+
+## What it means
+
+On stdio, **stdout is reserved for protocol messages**: one JSON-RPC object per line. Anything else on stdout reaches the client's JSON parser. We added `console.log('Server starting...')` to a working server and connected with the TypeScript SDK v1 client, which is what many desktop clients use. Its error handler received:
+
+```text
+SyntaxError: Unexpected token 'S', "Server starting..." is not valid JSON
+```
+
+The quoted part is the start of the offending line, which is the fastest way to find where it comes from.
+
+What happens next depends on the client. In our test the v1 client logged the error and carried on, and the TypeScript v2 client ignored the line silently. Clients that treat a parse error as fatal show the server as failed, and a server whose replies are interleaved with stray output can end in [Request timed out](/en/errors/request-timed-out/).
+
+## Your code logs to stdout
+
+`console.log` in Node.js and `print()` in Python write to stdout. Write logs to stderr instead:
+
+```ts
+console.error('Server starting...');
+```
+
+```python
+import sys
+print("Server starting...", file=sys.stderr)
+```
+
+Most clients copy the server's stderr into their own log, so nothing is lost.
+
+## A dependency or launcher prints to stdout
+
+If your own code is clean, look at what else runs in the process:
+
+- Libraries that print banners or deprecation notices on import.
+- Wrapper scripts that `echo` before starting the server.
+- Package runners: a first-run `npx` install prompt waits for input on the same stream. Use `npx -y` so it never asks.
+
+Run the exact command from the client config in a terminal. Before you type anything, stdout must stay empty.
+
+## Related
+
+- [stdio troubleshooting checklist](/en/debug/stdio-checklist/)
+- [Where clients keep their MCP logs](/en/debug/logs/)

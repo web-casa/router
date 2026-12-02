@@ -1,0 +1,1026 @@
+{
+  "version": 1,
+  "topK": 5,
+  "queries": [
+    {
+      "id": "en-learn-01",
+      "locale": "en",
+      "query": "what is mcp",
+      "expectedUrls": [
+        "/en/learn/what-is-mcp/"
+      ],
+      "category": "learn",
+      "aliasCase": true
+    },
+    {
+      "id": "en-learn-02",
+      "locale": "en",
+      "query": "mcp host client server",
+      "expectedUrls": [
+        "/en/learn/what-is-mcp/"
+      ],
+      "category": "learn",
+      "aliasCase": true
+    },
+    {
+      "id": "en-learn-03",
+      "locale": "en",
+      "query": "mcp tools resources prompts difference",
+      "expectedUrls": [
+        "/en/learn/primitives/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-learn-04",
+      "locale": "en",
+      "query": "mcp resource template uriTemplate",
+      "expectedUrls": [
+        "/en/learn/primitives/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-learn-05",
+      "locale": "en",
+      "query": "mcp stdio vs streamable http",
+      "expectedUrls": [
+        "/en/learn/transports/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-learn-06",
+      "locale": "en",
+      "query": "Mcp-Method Mcp-Name header",
+      "expectedUrls": [
+        "/en/learn/transports/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-learn-07",
+      "locale": "en",
+      "query": "mcp input_required inputResponses",
+      "expectedUrls": [
+        "/en/learn/stateless-and-mrtr/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-learn-08",
+      "locale": "en",
+      "query": "mcp 2026-07-28 no initialize",
+      "expectedUrls": [
+        "/en/learn/stateless-and-mrtr/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-09",
+      "locale": "en",
+      "query": "mcp server typescript",
+      "expectedUrls": [
+        "/en/server/ts/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server-10",
+      "locale": "en",
+      "query": "serveStdio registerTool",
+      "expectedUrls": [
+        "/en/server/ts/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-11",
+      "locale": "en",
+      "query": "createMcpHandler",
+      "expectedUrls": [
+        "/en/server/ts/http-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-12",
+      "locale": "en",
+      "query": "registerResource ResourceTemplate",
+      "expectedUrls": [
+        "/en/server/ts/resources-and-prompts/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-13",
+      "locale": "en",
+      "query": "mcp server python MCPServer",
+      "expectedUrls": [
+        "/en/server/python/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-14",
+      "locale": "en",
+      "query": "Task group is not initialized",
+      "expectedUrls": [
+        "/en/server/python/http-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-15",
+      "locale": "en",
+      "query": "fastmcp to mcpserver",
+      "expectedUrls": [
+        "/en/server/python/upgrade-to-v2/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-16",
+      "locale": "en",
+      "query": "spring ai mcp server",
+      "expectedUrls": [
+        "/en/server/java/spring-ai/"
+      ],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server-17",
+      "locale": "en",
+      "query": "go mcp server",
+      "expectedUrls": [
+        "/en/server/go/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-18",
+      "locale": "en",
+      "query": "NewStreamableHTTPHandler",
+      "expectedUrls": [
+        "/en/server/go/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "en-apps-19",
+      "locale": "en",
+      "query": "mcp apps tutorial",
+      "expectedUrls": [
+        "/en/apps/first-app/"
+      ],
+      "category": "apps",
+      "aliasCase": false
+    },
+    {
+      "id": "en-apps-20",
+      "locale": "en",
+      "query": "registerAppTool",
+      "expectedUrls": [
+        "/en/apps/first-app/"
+      ],
+      "category": "apps",
+      "aliasCase": false
+    },
+    {
+      "id": "en-apps-21",
+      "locale": "en",
+      "query": "ui.domain claude",
+      "expectedUrls": [
+        "/en/apps/hosts/"
+      ],
+      "category": "apps",
+      "aliasCase": false
+    },
+    {
+      "id": "en-debug-22",
+      "locale": "en",
+      "query": "mcp inspector cli",
+      "expectedUrls": [
+        "/en/debug/inspector/"
+      ],
+      "category": "debug",
+      "aliasCase": true
+    },
+    {
+      "id": "en-debug-23",
+      "locale": "en",
+      "query": "protocol-era auto",
+      "expectedUrls": [
+        "/en/debug/inspector/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "en-debug-24",
+      "locale": "en",
+      "query": "mcp logs location",
+      "expectedUrls": [
+        "/en/debug/logs/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "en-debug-25",
+      "locale": "en",
+      "query": "codex-tui.log",
+      "expectedUrls": [
+        "/en/debug/logs/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "en-debug-26",
+      "locale": "en",
+      "query": "mcp server works in terminal not in client",
+      "expectedUrls": [
+        "/en/debug/stdio-checklist/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "en-clients-27",
+      "locale": "en",
+      "query": "codex config.toml mcp_servers",
+      "expectedUrls": [
+        "/en/clients/codex/"
+      ],
+      "category": "clients",
+      "aliasCase": true
+    },
+    {
+      "id": "en-clients-28",
+      "locale": "en",
+      "query": "default_tools_approval_mode",
+      "expectedUrls": [
+        "/en/clients/codex/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "en-clients-29",
+      "locale": "en",
+      "query": "claude mcp add",
+      "expectedUrls": [
+        "/en/clients/claude-code/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "en-clients-30",
+      "locale": "en",
+      "query": "cursor mcp.json",
+      "expectedUrls": [
+        "/en/clients/cursor/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "en-clients-31",
+      "locale": "en",
+      "query": "cherry studio mcp",
+      "expectedUrls": [
+        "/en/clients/cherry-studio/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "en-migrate-32",
+      "locale": "en",
+      "query": "mcp sse deprecated",
+      "expectedUrls": [
+        "/en/migrate/sse-to-streamable-http/"
+      ],
+      "category": "migrate",
+      "aliasCase": true
+    },
+    {
+      "id": "en-migrate-33",
+      "locale": "en",
+      "query": "migrate mcp server to 2026-07-28",
+      "expectedUrls": [
+        "/en/migrate/2025-11-25-to-2026-07-28/"
+      ],
+      "category": "migrate",
+      "aliasCase": false
+    },
+    {
+      "id": "en-migrate-34",
+      "locale": "en",
+      "query": "mcp typescript sdk v2 migration",
+      "expectedUrls": [
+        "/en/migrate/ts-sdk-v1-to-v2/"
+      ],
+      "category": "migrate",
+      "aliasCase": false
+    },
+    {
+      "id": "en-deploy-35",
+      "locale": "en",
+      "query": "mcp nginx proxy_buffering",
+      "expectedUrls": [
+        "/en/deploy/docker-reverse-proxy/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "en-deploy-36",
+      "locale": "en",
+      "query": "mcp 504 gateway timeout",
+      "expectedUrls": [
+        "/en/deploy/docker-reverse-proxy/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "en-deploy-37",
+      "locale": "en",
+      "query": "oauth-protected-resource",
+      "expectedUrls": [
+        "/en/deploy/oauth-basics/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "en-spec-38",
+      "locale": "en",
+      "query": "mcp specification 2026-07-28 overview",
+      "expectedUrls": [
+        "/en/spec/2026-07-28/"
+      ],
+      "category": "spec",
+      "aliasCase": false
+    },
+    {
+      "id": "en-spec-39",
+      "locale": "en",
+      "query": "mcp 2025-11-25 vs 2026-07-28 diff",
+      "expectedUrls": [
+        "/en/spec/diff/"
+      ],
+      "category": "spec",
+      "aliasCase": false
+    },
+    {
+      "id": "en-tools-40",
+      "locale": "en",
+      "query": "mcp config generator",
+      "expectedUrls": [
+        "/en/tools/config/"
+      ],
+      "category": "tools",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-41",
+      "locale": "en",
+      "query": "MCP error -32000: Connection closed",
+      "expectedUrls": [
+        "/en/errors/stdio-connection-closed/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-42",
+      "locale": "en",
+      "query": "spawn npx ENOENT",
+      "expectedUrls": [
+        "/en/errors/spawn-enoent/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-43",
+      "locale": "en",
+      "query": "MCP error -32001: Request timed out",
+      "expectedUrls": [
+        "/en/errors/request-timed-out/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-44",
+      "locale": "en",
+      "query": "Bad Request: Missing session ID",
+      "expectedUrls": [
+        "/en/errors/missing-session-id/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-45",
+      "locale": "en",
+      "query": "No module named 'mcp.server.fastmcp'",
+      "expectedUrls": [
+        "/en/errors/no-module-named-mcp-server-fastmcp/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-46",
+      "locale": "en",
+      "query": "MCP tool call requires approval, but approval policy is never",
+      "expectedUrls": [
+        "/en/errors/codex-tool-call-requires-approval/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-47",
+      "locale": "en",
+      "query": "listen EADDRINUSE: address already in use",
+      "expectedUrls": [
+        "/en/errors/eaddrinuse/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-48",
+      "locale": "en",
+      "query": "Unknown file extension .ts",
+      "expectedUrls": [
+        "/en/errors/unknown-file-extension-ts/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-49",
+      "locale": "en",
+      "query": "has been blocked by CORS policy",
+      "expectedUrls": [
+        "/en/errors/cors-blocked/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-50",
+      "locale": "en",
+      "query": "Version negotiation failed",
+      "expectedUrls": [
+        "/en/errors/version-negotiation-failed/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-51",
+      "locale": "en",
+      "query": "Input validation error: Invalid arguments for tool",
+      "expectedUrls": [
+        "/en/errors/tool-input-validation-error/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "en-errors-52",
+      "locale": "en",
+      "query": "Client must accept both application/json and text/event-stream",
+      "expectedUrls": [
+        "/en/errors/not-acceptable-406/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-learn-01",
+      "locale": "zh",
+      "query": "mcp 是什么",
+      "expectedUrls": [
+        "/zh/learn/what-is-mcp/"
+      ],
+      "category": "learn",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-learn-02",
+      "locale": "zh",
+      "query": "mcp 宿主 客户端 服务端",
+      "expectedUrls": [
+        "/zh/learn/what-is-mcp/"
+      ],
+      "category": "learn",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-learn-03",
+      "locale": "zh",
+      "query": "mcp 工具 资源 提示模板 区别",
+      "expectedUrls": [
+        "/zh/learn/primitives/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-learn-04",
+      "locale": "zh",
+      "query": "mcp stdio 和 http 区别",
+      "expectedUrls": [
+        "/zh/learn/transports/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-learn-05",
+      "locale": "zh",
+      "query": "mcp 多轮往返请求",
+      "expectedUrls": [
+        "/zh/learn/stateless-and-mrtr/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-learn-06",
+      "locale": "zh",
+      "query": "mcp 无状态 没有 initialize",
+      "expectedUrls": [
+        "/zh/learn/stateless-and-mrtr/"
+      ],
+      "category": "learn",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-07",
+      "locale": "zh",
+      "query": "mcp server 开发 nodejs",
+      "expectedUrls": [
+        "/zh/server/ts/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server-08",
+      "locale": "zh",
+      "query": "mcp http 服务 typescript",
+      "expectedUrls": [
+        "/zh/server/ts/http-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-09",
+      "locale": "zh",
+      "query": "mcp 资源",
+      "expectedUrls": [
+        "/zh/server/ts/resources-and-prompts/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-10",
+      "locale": "zh",
+      "query": "python 写 mcp server",
+      "expectedUrls": [
+        "/zh/server/python/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-11",
+      "locale": "zh",
+      "query": "mcp starlette mount",
+      "expectedUrls": [
+        "/zh/server/python/http-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-12",
+      "locale": "zh",
+      "query": "fastmcp 改名",
+      "expectedUrls": [
+        "/zh/server/python/upgrade-to-v2/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-13",
+      "locale": "zh",
+      "query": "java mcp server 开发",
+      "expectedUrls": [
+        "/zh/server/java/spring-ai/"
+      ],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server-14",
+      "locale": "zh",
+      "query": "spring ai mcp 配置",
+      "expectedUrls": [
+        "/zh/server/java/spring-ai/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-15",
+      "locale": "zh",
+      "query": "go 语言 mcp server",
+      "expectedUrls": [
+        "/zh/server/go/first-server/"
+      ],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-apps-16",
+      "locale": "zh",
+      "query": "mcp apps 教程",
+      "expectedUrls": [
+        "/zh/apps/first-app/"
+      ],
+      "category": "apps",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-apps-17",
+      "locale": "zh",
+      "query": "mcp app 白屏",
+      "expectedUrls": [
+        "/zh/apps/hosts/"
+      ],
+      "category": "apps",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-debug-18",
+      "locale": "zh",
+      "query": "mcp inspector 怎么用",
+      "expectedUrls": [
+        "/zh/debug/inspector/"
+      ],
+      "category": "debug",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-debug-19",
+      "locale": "zh",
+      "query": "mcp 日志在哪里",
+      "expectedUrls": [
+        "/zh/debug/logs/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-debug-20",
+      "locale": "zh",
+      "query": "mcp server 启动失败",
+      "expectedUrls": [
+        "/zh/debug/stdio-checklist/"
+      ],
+      "category": "debug",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-clients-21",
+      "locale": "zh",
+      "query": "codex 配置 mcp",
+      "expectedUrls": [
+        "/zh/clients/codex/"
+      ],
+      "category": "clients",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-clients-22",
+      "locale": "zh",
+      "query": "codex mcp 报错",
+      "expectedUrls": [
+        "/zh/clients/codex/"
+      ],
+      "category": "clients",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-clients-23",
+      "locale": "zh",
+      "query": "claude code 添加 mcp",
+      "expectedUrls": [
+        "/zh/clients/claude-code/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-clients-24",
+      "locale": "zh",
+      "query": "cursor mcp 配置",
+      "expectedUrls": [
+        "/zh/clients/cursor/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-clients-25",
+      "locale": "zh",
+      "query": "cherry studio mcp 配置",
+      "expectedUrls": [
+        "/zh/clients/cherry-studio/"
+      ],
+      "category": "clients",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-migrate-26",
+      "locale": "zh",
+      "query": "mcp sse 和 streamable http",
+      "expectedUrls": [
+        "/zh/migrate/sse-to-streamable-http/"
+      ],
+      "category": "migrate",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-migrate-27",
+      "locale": "zh",
+      "query": "mcp sse 弃用",
+      "expectedUrls": [
+        "/zh/migrate/sse-to-streamable-http/"
+      ],
+      "category": "migrate",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-migrate-28",
+      "locale": "zh",
+      "query": "mcp 2026-07-28 迁移",
+      "expectedUrls": [
+        "/zh/migrate/2025-11-25-to-2026-07-28/"
+      ],
+      "category": "migrate",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-migrate-29",
+      "locale": "zh",
+      "query": "mcp typescript sdk 升级 v2",
+      "expectedUrls": [
+        "/zh/migrate/ts-sdk-v1-to-v2/"
+      ],
+      "category": "migrate",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-deploy-30",
+      "locale": "zh",
+      "query": "mcp 反向代理",
+      "expectedUrls": [
+        "/zh/deploy/docker-reverse-proxy/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-deploy-31",
+      "locale": "zh",
+      "query": "docker 部署 mcp server",
+      "expectedUrls": [
+        "/zh/deploy/docker-reverse-proxy/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-deploy-32",
+      "locale": "zh",
+      "query": "mcp 鉴权",
+      "expectedUrls": [
+        "/zh/deploy/oauth-basics/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-deploy-33",
+      "locale": "zh",
+      "query": "mcp oauth 流程",
+      "expectedUrls": [
+        "/zh/deploy/oauth-basics/"
+      ],
+      "category": "deploy",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-spec-34",
+      "locale": "zh",
+      "query": "mcp 规范 中文 解读",
+      "expectedUrls": [
+        "/zh/spec/2026-07-28/"
+      ],
+      "category": "spec",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-spec-35",
+      "locale": "zh",
+      "query": "mcp 2026 删除了哪些方法",
+      "expectedUrls": [
+        "/zh/spec/diff/"
+      ],
+      "category": "spec",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-tools-36",
+      "locale": "zh",
+      "query": "mcp 配置生成器",
+      "expectedUrls": [
+        "/zh/tools/config/"
+      ],
+      "category": "tools",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-37",
+      "locale": "zh",
+      "query": "mcp 报错 -32000",
+      "expectedUrls": [
+        "/zh/errors/stdio-connection-closed/"
+      ],
+      "category": "errors",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-errors-38",
+      "locale": "zh",
+      "query": "mcp server 连接断开",
+      "expectedUrls": [
+        "/zh/errors/stdio-connection-closed/"
+      ],
+      "category": "errors",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-errors-39",
+      "locale": "zh",
+      "query": "mcp 报错 ENOENT",
+      "expectedUrls": [
+        "/zh/errors/spawn-enoent/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-40",
+      "locale": "zh",
+      "query": "mcp 请求超时",
+      "expectedUrls": [
+        "/zh/errors/request-timed-out/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-41",
+      "locale": "zh",
+      "query": "mcp 缺少 session id",
+      "expectedUrls": [
+        "/zh/errors/missing-session-id/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-42",
+      "locale": "zh",
+      "query": "codex mcp 需要批准",
+      "expectedUrls": [
+        "/zh/errors/codex-tool-call-requires-approval/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-43",
+      "locale": "zh",
+      "query": "codex mcp 超时",
+      "expectedUrls": [
+        "/zh/errors/codex-mcp-startup-timeout/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-44",
+      "locale": "zh",
+      "query": "mcp 端口被占用",
+      "expectedUrls": [
+        "/zh/errors/eaddrinuse/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-45",
+      "locale": "zh",
+      "query": "mcp 跨域",
+      "expectedUrls": [
+        "/zh/errors/cors-blocked/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-46",
+      "locale": "zh",
+      "query": "mcp 版本协商失败",
+      "expectedUrls": [
+        "/zh/errors/version-negotiation-failed/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-47",
+      "locale": "zh",
+      "query": "mcp 参数校验失败",
+      "expectedUrls": [
+        "/zh/errors/tool-input-validation-error/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-48",
+      "locale": "zh",
+      "query": "mcp 工具找不到",
+      "expectedUrls": [
+        "/zh/errors/tool-not-found/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-49",
+      "locale": "zh",
+      "query": "No module named 'mcp.server.fastmcp'",
+      "expectedUrls": [
+        "/zh/errors/no-module-named-mcp-server-fastmcp/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-errors-50",
+      "locale": "zh",
+      "query": "Bad Request: Missing session ID",
+      "expectedUrls": [
+        "/zh/errors/missing-session-id/"
+      ],
+      "category": "errors",
+      "aliasCase": false
+    }
+  ]
+}

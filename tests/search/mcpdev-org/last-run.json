@@ -1,0 +1,3419 @@
+{
+  "generatedAt": "2026-10-29T02:52:32.877Z",
+  "base": "http://127.0.0.1:41757",
+  "topK": 5,
+  "positive": {
+    "total": 102,
+    "passed": 102,
+    "failed": 0,
+    "aliasCases": {
+      "total": 18,
+      "passed": 18
+    },
+    "results": [
+      {
+        "id": "en-learn-01",
+        "locale": "en",
+        "query": "what is mcp",
+        "category": "learn",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/learn/what-is-mcp/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/",
+            "title": "Learn MCP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-02",
+        "locale": "en",
+        "query": "mcp host client server",
+        "category": "learn",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/learn/what-is-mcp/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/",
+            "title": "Learn MCP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-03",
+        "locale": "en",
+        "query": "mcp tools resources prompts difference",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/primitives/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/primitives/",
+            "title": "Tools, resources and prompts",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/spec/diff/",
+            "title": "Spec diff: 2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-04",
+        "locale": "en",
+        "query": "mcp resource template uriTemplate",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/primitives/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/primitives/",
+            "title": "Tools, resources and prompts",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-05",
+        "locale": "en",
+        "query": "mcp stdio vs streamable http",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/transports/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/http-server/",
+            "title": "Serve a Python MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-06",
+        "locale": "en",
+        "query": "Mcp-Method Mcp-Name header",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/transports/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/en/errors/header-mismatch/",
+            "title": "Bad Request: the request headers and body disagree (-32020)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/cors-blocked/",
+            "title": "Access to fetch at … has been blocked by CORS policy",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/spec/2026-07-28/",
+            "title": "MCP 2026-07-28 in plain language",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-07",
+        "locale": "en",
+        "query": "mcp input_required inputResponses",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/stateless-and-mrtr/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-learn-08",
+        "locale": "en",
+        "query": "mcp 2026-07-28 no initialize",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/learn/stateless-and-mrtr/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/en/spec/diff/",
+            "title": "Spec diff: 2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/missing-session-id/",
+            "title": "Bad Request: Missing session ID",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-09",
+        "locale": "en",
+        "query": "mcp server typescript",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/ts/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK v1 to v2",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-10",
+        "locale": "en",
+        "query": "serveStdio registerTool",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/ts/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-11",
+        "locale": "en",
+        "query": "createMcpHandler",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/ts/http-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/http-server/",
+            "title": "Serve a Python MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-12",
+        "locale": "en",
+        "query": "registerResource ResourceTemplate",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/ts/resources-and-prompts/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/ts/resources-and-prompts/",
+            "title": "Resources and prompts in TypeScript",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-13",
+        "locale": "en",
+        "query": "mcp server python MCPServer",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/python/first-server/"
+        ],
+        "rank": 3,
+        "results": [
+          {
+            "url": "/en/server/python/upgrade-to-v2/",
+            "title": "Upgrade a Python server from SDK 1.x (FastMCP) to 2.x (MCPServer)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/no-module-named-mcp-server-fastmcp/",
+            "title": "No module named 'mcp.server.fastmcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/first-server/",
+            "title": "Your first MCP server in Python",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/http-server/",
+            "title": "Serve a Python MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/no-module-named-mcp/",
+            "title": "ModuleNotFoundError: No module named 'mcp'",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-14",
+        "locale": "en",
+        "query": "Task group is not initialized",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/python/http-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/python/http-server/",
+            "title": "Serve a Python MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/upgrade-to-v2/",
+            "title": "Upgrade a Python server from SDK 1.x (FastMCP) to 2.x (MCPServer)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-15",
+        "locale": "en",
+        "query": "fastmcp to mcpserver",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/python/upgrade-to-v2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/python/upgrade-to-v2/",
+            "title": "Upgrade a Python server from SDK 1.x (FastMCP) to 2.x (MCPServer)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/no-module-named-mcp-server-fastmcp/",
+            "title": "No module named 'mcp.server.fastmcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-16",
+        "locale": "en",
+        "query": "spring ai mcp server",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/java/spring-ai/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Build a server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/",
+            "title": "Deploy and auth",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/docker-reverse-proxy/",
+            "title": "Deploy an MCP server with Docker and nginx",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-17",
+        "locale": "en",
+        "query": "go mcp server",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/go/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/first-server/",
+            "title": "Your first MCP server in Python",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/oauth-basics/",
+            "title": "OAuth for MCP servers, the parts you implement",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/docker-reverse-proxy/",
+            "title": "Deploy an MCP server with Docker and nginx",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-18",
+        "locale": "en",
+        "query": "NewStreamableHTTPHandler",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/server/go/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/go/first-server/",
+            "title": "Your first MCP server in Go",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/first-server/",
+            "title": "Your first MCP server in Python",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/oauth-basics/",
+            "title": "OAuth for MCP servers, the parts you implement",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/docker-reverse-proxy/",
+            "title": "Deploy an MCP server with Docker and nginx",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-apps-19",
+        "locale": "en",
+        "query": "mcp apps tutorial",
+        "category": "apps",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/apps/first-app/"
+        ],
+        "rank": 3,
+        "results": [
+          {
+            "url": "/en/errors/not-acceptable-406/",
+            "title": "Not Acceptable: Client must accept both application/json and text/event-stream",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/unsupported-media-type-415/",
+            "title": "Unsupported Media Type: Content-Type must be application/json (415)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/first-app/",
+            "title": "Your first MCP App",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/hosts/",
+            "title": "Run an MCP App in Claude, ChatGPT and VS Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/",
+            "title": "MCP Apps",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-apps-20",
+        "locale": "en",
+        "query": "registerAppTool",
+        "category": "apps",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/apps/first-app/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/apps/first-app/",
+            "title": "Your first MCP App",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/first-server/",
+            "title": "Your first MCP server in Python",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/hosts/",
+            "title": "Run an MCP App in Claude, ChatGPT and VS Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/",
+            "title": "MCP Apps",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-apps-21",
+        "locale": "en",
+        "query": "ui.domain claude",
+        "category": "apps",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/apps/hosts/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/apps/hosts/",
+            "title": "Run an MCP App in Claude, ChatGPT and VS Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/",
+            "title": "MCP Apps",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-debug-22",
+        "locale": "en",
+        "query": "mcp inspector cli",
+        "category": "debug",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/debug/inspector/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/debug/inspector/",
+            "title": "Test a server with the MCP Inspector",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/oauth-basics/",
+            "title": "OAuth for MCP servers, the parts you implement",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-debug-23",
+        "locale": "en",
+        "query": "protocol-era auto",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/debug/inspector/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/debug/inspector/",
+            "title": "Test a server with the MCP Inspector",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/resources-and-prompts/",
+            "title": "Resources and prompts in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/version-negotiation-failed/",
+            "title": "Version negotiation failed: the server did not offer pinned protocol version",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-debug-24",
+        "locale": "en",
+        "query": "mcp logs location",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/debug/logs/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/stdio-checklist/",
+            "title": "Checklist for a stdio server that will not start",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/stdout-not-valid-json/",
+            "title": "Unexpected token … is not valid JSON",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/claude-code/",
+            "title": "Connect an MCP server to Claude Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/cursor/",
+            "title": "Connect an MCP server to Cursor",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-debug-25",
+        "locale": "en",
+        "query": "codex-tui.log",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/debug/logs/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/stdio-checklist/",
+            "title": "Checklist for a stdio server that will not start",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/stdout-not-valid-json/",
+            "title": "Unexpected token … is not valid JSON",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/claude-code/",
+            "title": "Connect an MCP server to Claude Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/cursor/",
+            "title": "Connect an MCP server to Cursor",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-debug-26",
+        "locale": "en",
+        "query": "mcp server works in terminal not in client",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/debug/stdio-checklist/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/debug/stdio-checklist/",
+            "title": "Checklist for a stdio server that will not start",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/spawn-enoent/",
+            "title": "spawn npx ENOENT",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/inspector/",
+            "title": "Test a server with the MCP Inspector",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-clients-27",
+        "locale": "en",
+        "query": "codex config.toml mcp_servers",
+        "category": "clients",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/clients/codex/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/clients/codex/",
+            "title": "Connect an MCP server to Codex",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/codex-config-toml-parse-error/",
+            "title": "Codex: TOML parse error in config.toml",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/codex-tool-call-requires-approval/",
+            "title": "MCP tool call requires approval, but approval policy is never",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-clients-28",
+        "locale": "en",
+        "query": "default_tools_approval_mode",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/clients/codex/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/en/errors/codex-tool-call-requires-approval/",
+            "title": "MCP tool call requires approval, but approval policy is never",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/codex/",
+            "title": "Connect an MCP server to Codex",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-clients-29",
+        "locale": "en",
+        "query": "claude mcp add",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/clients/claude-code/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/clients/claude-code/",
+            "title": "Connect an MCP server to Claude Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/hosts/",
+            "title": "Run an MCP App in Claude, ChatGPT and VS Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/tools/config/",
+            "title": "MCP client config generator",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-clients-30",
+        "locale": "en",
+        "query": "cursor mcp.json",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/clients/cursor/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/clients/cursor/",
+            "title": "Connect an MCP server to Cursor",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/tools/config/",
+            "title": "MCP client config generator",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "MCPDev",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-clients-31",
+        "locale": "en",
+        "query": "cherry studio mcp",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/clients/cherry-studio/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/clients/cherry-studio/",
+            "title": "Connect an MCP server to Cherry Studio",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/tools/config/",
+            "title": "MCP client config generator",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/what-is-mcp/",
+            "title": "What MCP is, in one diagram",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "MCPDev",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-migrate-32",
+        "locale": "en",
+        "query": "mcp sse deprecated",
+        "category": "migrate",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/migrate/sse-to-streamable-http/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/http-server/",
+            "title": "Serve a Python MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/cherry-studio/",
+            "title": "Connect an MCP server to Cherry Studio",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-migrate-33",
+        "locale": "en",
+        "query": "migrate mcp server to 2026-07-28",
+        "category": "migrate",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/migrate/2025-11-25-to-2026-07-28/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/",
+            "title": "Migrate",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/spec/2026-07-28/",
+            "title": "MCP 2026-07-28 in plain language",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/upgrade-to-v2/",
+            "title": "Upgrade a Python server from SDK 1.x (FastMCP) to 2.x (MCPServer)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-migrate-34",
+        "locale": "en",
+        "query": "mcp typescript sdk v2 migration",
+        "category": "migrate",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/migrate/ts-sdk-v1-to-v2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK v1 to v2",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/ts-v1-import-paths/",
+            "title": "Cannot find package '@modelcontextprotocol/sdk'",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/request-timed-out/",
+            "title": "MCP error -32001: Request timed out",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-deploy-35",
+        "locale": "en",
+        "query": "mcp nginx proxy_buffering",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/deploy/docker-reverse-proxy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/deploy/docker-reverse-proxy/",
+            "title": "Deploy an MCP server with Docker and nginx",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-deploy-36",
+        "locale": "en",
+        "query": "mcp 504 gateway timeout",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/deploy/docker-reverse-proxy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/deploy/docker-reverse-proxy/",
+            "title": "Deploy an MCP server with Docker and nginx",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/",
+            "title": "Deploy and auth",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-deploy-37",
+        "locale": "en",
+        "query": "oauth-protected-resource",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/deploy/oauth-basics/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/deploy/oauth-basics/",
+            "title": "OAuth for MCP servers, the parts you implement",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-spec-38",
+        "locale": "en",
+        "query": "mcp specification 2026-07-28 overview",
+        "category": "spec",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/spec/2026-07-28/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/spec/2026-07-28/",
+            "title": "MCP 2026-07-28 in plain language",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/spec/diff/",
+            "title": "Spec diff: 2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-spec-39",
+        "locale": "en",
+        "query": "mcp 2025-11-25 vs 2026-07-28 diff",
+        "category": "spec",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/spec/diff/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/spec/diff/",
+            "title": "Spec diff: 2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/2025-11-25-to-2026-07-28/",
+            "title": "Migrate from 2025-11-25 to 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/stateless-and-mrtr/",
+            "title": "No sessions, no handshake: how 2026-07-28 works",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/spec/2026-07-28/",
+            "title": "MCP 2026-07-28 in plain language",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-tools-40",
+        "locale": "en",
+        "query": "mcp config generator",
+        "category": "tools",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/tools/config/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/tools/config/",
+            "title": "MCP client config generator",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/first-server/",
+            "title": "Your first stateless MCP server in TypeScript",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/claude-code/",
+            "title": "Connect an MCP server to Claude Code",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/codex/",
+            "title": "Connect an MCP server to Codex",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-41",
+        "locale": "en",
+        "query": "MCP error -32000: Connection closed",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/stdio-connection-closed/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/logs/",
+            "title": "Where clients write MCP logs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/stdio-checklist/",
+            "title": "Checklist for a stdio server that will not start",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/cursor/",
+            "title": "Connect an MCP server to Cursor",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-42",
+        "locale": "en",
+        "query": "spawn npx ENOENT",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/spawn-enoent/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/spawn-enoent/",
+            "title": "spawn npx ENOENT",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/python/first-server/",
+            "title": "Your first MCP server in Python",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-43",
+        "locale": "en",
+        "query": "MCP error -32001: Request timed out",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/request-timed-out/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/request-timed-out/",
+            "title": "MCP error -32001: Request timed out",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-44",
+        "locale": "en",
+        "query": "Bad Request: Missing session ID",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/missing-session-id/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/missing-session-id/",
+            "title": "Bad Request: Missing session ID",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/header-mismatch/",
+            "title": "Bad Request: the request headers and body disagree (-32020)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/migrate/sse-to-streamable-http/",
+            "title": "From HTTP+SSE to Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/method-not-allowed-405/",
+            "title": "405 Method not allowed on GET /mcp",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-45",
+        "locale": "en",
+        "query": "No module named 'mcp.server.fastmcp'",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/no-module-named-mcp-server-fastmcp/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/en/server/python/upgrade-to-v2/",
+            "title": "Upgrade a Python server from SDK 1.x (FastMCP) to 2.x (MCPServer)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/no-module-named-mcp-server-fastmcp/",
+            "title": "No module named 'mcp.server.fastmcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-46",
+        "locale": "en",
+        "query": "MCP tool call requires approval, but approval policy is never",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/codex-tool-call-requires-approval/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/codex-tool-call-requires-approval/",
+            "title": "MCP tool call requires approval, but approval policy is never",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/clients/codex/",
+            "title": "Connect an MCP server to Codex",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-47",
+        "locale": "en",
+        "query": "listen EADDRINUSE: address already in use",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/eaddrinuse/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/eaddrinuse/",
+            "title": "listen EADDRINUSE: address already in use",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-48",
+        "locale": "en",
+        "query": "Unknown file extension .ts",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/unknown-file-extension-ts/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/unknown-file-extension-ts/",
+            "title": "ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension \".ts\"",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/apps/first-app/",
+            "title": "Your first MCP App",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-49",
+        "locale": "en",
+        "query": "has been blocked by CORS policy",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/cors-blocked/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/cors-blocked/",
+            "title": "Access to fetch at … has been blocked by CORS policy",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-50",
+        "locale": "en",
+        "query": "Version negotiation failed",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/version-negotiation-failed/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/version-negotiation-failed/",
+            "title": "Version negotiation failed: the server did not offer pinned protocol version",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/debug/inspector/",
+            "title": "Test a server with the MCP Inspector",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/java/spring-ai/",
+            "title": "An MCP server with Spring AI",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-51",
+        "locale": "en",
+        "query": "Input validation error: Invalid arguments for tool",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/tool-input-validation-error/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/tool-input-validation-error/",
+            "title": "Input validation error: Invalid arguments for tool",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/",
+            "title": "Error catalog",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/ts/http-server/",
+            "title": "Serve a TypeScript MCP server over Streamable HTTP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-errors-52",
+        "locale": "en",
+        "query": "Client must accept both application/json and text/event-stream",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/errors/not-acceptable-406/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/errors/not-acceptable-406/",
+            "title": "Not Acceptable: Client must accept both application/json and text/event-stream",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/unsupported-media-type-415/",
+            "title": "Unsupported Media Type: Content-Type must be application/json (415)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/learn/transports/",
+            "title": "Transports: stdio and Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/deploy/oauth-basics/",
+            "title": "OAuth for MCP servers, the parts you implement",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/errors/invalid-origin/",
+            "title": "Invalid Origin header (403)",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-01",
+        "locale": "zh",
+        "query": "mcp 是什么",
+        "category": "learn",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/learn/what-is-mcp/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/",
+            "title": "概念",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-02",
+        "locale": "zh",
+        "query": "mcp 宿主 客户端 服务端",
+        "category": "learn",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/learn/what-is-mcp/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/",
+            "title": "概念",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-03",
+        "locale": "zh",
+        "query": "mcp 工具 资源 提示模板 区别",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/learn/primitives/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/primitives/",
+            "title": "工具、资源和提示模板",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/",
+            "title": "概念",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-04",
+        "locale": "zh",
+        "query": "mcp stdio 和 http 区别",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/learn/transports/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/2026-07-28/",
+            "title": "大白话讲 MCP 2026-07-28 规范",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/http-server/",
+            "title": "用 Streamable HTTP 提供 TypeScript MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/http-server/",
+            "title": "用 Streamable HTTP 提供 Python MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-05",
+        "locale": "zh",
+        "query": "mcp 多轮往返请求",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/learn/stateless-and-mrtr/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/stateless-and-mrtr/",
+            "title": "不握手、没有会话：2026-07-28 怎么工作",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/",
+            "title": "概念",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK 从 v1 升级到 v2",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-learn-06",
+        "locale": "zh",
+        "query": "mcp 无状态 没有 initialize",
+        "category": "learn",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/learn/stateless-and-mrtr/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/learn/stateless-and-mrtr/",
+            "title": "不握手、没有会话：2026-07-28 怎么工作",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/diff/",
+            "title": "规范差异：2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/http-server/",
+            "title": "用 Streamable HTTP 提供 TypeScript MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-07",
+        "locale": "zh",
+        "query": "mcp server 开发 nodejs",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/ts/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/ts/first-server/",
+            "title": "用 TypeScript 写第一个无状态 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/http-server/",
+            "title": "用 Streamable HTTP 提供 TypeScript MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK 从 v1 升级到 v2",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-08",
+        "locale": "zh",
+        "query": "mcp http 服务 typescript",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/ts/http-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/ts/http-server/",
+            "title": "用 Streamable HTTP 提供 TypeScript MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/http-server/",
+            "title": "用 Streamable HTTP 提供 Python MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-09",
+        "locale": "zh",
+        "query": "mcp 资源",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/ts/resources-and-prompts/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/ts/resources-and-prompts/",
+            "title": "TypeScript 里的资源和提示模板",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/primitives/",
+            "title": "工具、资源和提示模板",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/stateless-and-mrtr/",
+            "title": "不握手、没有会话：2026-07-28 怎么工作",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/method-not-found/",
+            "title": "Method not found (-32601)",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-10",
+        "locale": "zh",
+        "query": "python 写 mcp server",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/python/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/python/first-server/",
+            "title": "用 Python 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/no-module-named-mcp/",
+            "title": "ModuleNotFoundError: No module named 'mcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-11",
+        "locale": "zh",
+        "query": "mcp starlette mount",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/python/http-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/python/http-server/",
+            "title": "用 Streamable HTTP 提供 Python MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/what-is-mcp/",
+            "title": "一张图看懂 MCP",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-12",
+        "locale": "zh",
+        "query": "fastmcp 改名",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/python/upgrade-to-v2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/no-module-named-mcp-server-fastmcp/",
+            "title": "No module named 'mcp.server.fastmcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/first-server/",
+            "title": "用 Python 写第一个 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-13",
+        "locale": "zh",
+        "query": "java mcp server 开发",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/java/spring-ai/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/docker-reverse-proxy/",
+            "title": "用 Docker 和 nginx 部署 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-14",
+        "locale": "zh",
+        "query": "spring ai mcp 配置",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/java/spring-ai/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/docker-reverse-proxy/",
+            "title": "用 Docker 和 nginx 部署 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-15",
+        "locale": "zh",
+        "query": "go 语言 mcp server",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/go/first-server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/docker-reverse-proxy/",
+            "title": "用 Docker 和 nginx 部署 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/oauth-basics/",
+            "title": "MCP Server 的 OAuth：你要实现的部分",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-apps-16",
+        "locale": "zh",
+        "query": "mcp apps 教程",
+        "category": "apps",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/apps/first-app/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/apps/first-app/",
+            "title": "你的第一个 MCP App",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-apps-17",
+        "locale": "zh",
+        "query": "mcp app 白屏",
+        "category": "apps",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/apps/hosts/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/apps/hosts/",
+            "title": "在 Claude、ChatGPT 和 VS Code 里运行 MCP App",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/apps/first-app/",
+            "title": "你的第一个 MCP App",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/apps/",
+            "title": "MCP Apps",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-debug-18",
+        "locale": "zh",
+        "query": "mcp inspector 怎么用",
+        "category": "debug",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/debug/inspector/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/debug/inspector/",
+            "title": "用 MCP Inspector 测试 Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/http-server/",
+            "title": "用 Streamable HTTP 提供 TypeScript MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/first-server/",
+            "title": "用 TypeScript 写第一个无状态 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/first-server/",
+            "title": "用 Python 写第一个 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-debug-19",
+        "locale": "zh",
+        "query": "mcp 日志在哪里",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/debug/logs/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/claude-code/",
+            "title": "Claude Code 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/cursor/",
+            "title": "Cursor 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-debug-20",
+        "locale": "zh",
+        "query": "mcp server 启动失败",
+        "category": "debug",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/debug/stdio-checklist/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/codex/",
+            "title": "Codex 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/claude-code/",
+            "title": "Claude Code 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-clients-21",
+        "locale": "zh",
+        "query": "codex 配置 mcp",
+        "category": "clients",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/clients/codex/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/clients/codex/",
+            "title": "Codex 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-config-toml-parse-error/",
+            "title": "Codex: TOML parse error in config.toml",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-clients-22",
+        "locale": "zh",
+        "query": "codex mcp 报错",
+        "category": "clients",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/clients/codex/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/clients/codex/",
+            "title": "Codex 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-config-toml-parse-error/",
+            "title": "Codex: TOML parse error in config.toml",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-clients-23",
+        "locale": "zh",
+        "query": "claude code 添加 mcp",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/clients/claude-code/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/clients/claude-code/",
+            "title": "Claude Code 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/",
+            "title": "客户端接入",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-clients-24",
+        "locale": "zh",
+        "query": "cursor mcp 配置",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/clients/cursor/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/clients/cursor/",
+            "title": "Cursor 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/",
+            "title": "客户端接入",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/2026-07-28/",
+            "title": "大白话讲 MCP 2026-07-28 规范",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-clients-25",
+        "locale": "zh",
+        "query": "cherry studio mcp 配置",
+        "category": "clients",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/clients/cherry-studio/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/clients/cherry-studio/",
+            "title": "Cherry Studio 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/",
+            "title": "客户端接入",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "MCPDev",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-migrate-26",
+        "locale": "zh",
+        "query": "mcp sse 和 streamable http",
+        "category": "migrate",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/migrate/sse-to-streamable-http/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/http-server/",
+            "title": "用 Streamable HTTP 提供 Python MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/method-not-allowed-405/",
+            "title": "405 Method not allowed on GET /mcp",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-migrate-27",
+        "locale": "zh",
+        "query": "mcp sse 弃用",
+        "category": "migrate",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/migrate/sse-to-streamable-http/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/http-server/",
+            "title": "用 Streamable HTTP 提供 Python MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/method-not-allowed-405/",
+            "title": "405 Method not allowed on GET /mcp",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-migrate-28",
+        "locale": "zh",
+        "query": "mcp 2026-07-28 迁移",
+        "category": "migrate",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/migrate/2025-11-25-to-2026-07-28/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/diff/",
+            "title": "规范差异：2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK 从 v1 升级到 v2",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-migrate-29",
+        "locale": "zh",
+        "query": "mcp typescript sdk 升级 v2",
+        "category": "migrate",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/migrate/ts-sdk-v1-to-v2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/migrate/ts-sdk-v1-to-v2/",
+            "title": "TypeScript SDK 从 v1 升级到 v2",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/2025-11-25-to-2026-07-28/",
+            "title": "从 2025-11-25 迁移到 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/ts-v1-import-paths/",
+            "title": "Cannot find package '@modelcontextprotocol/sdk'",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/ts/first-server/",
+            "title": "用 TypeScript 写第一个无状态 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-deploy-30",
+        "locale": "zh",
+        "query": "mcp 反向代理",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/deploy/docker-reverse-proxy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/deploy/docker-reverse-proxy/",
+            "title": "用 Docker 和 nginx 部署 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/",
+            "title": "部署与鉴权",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "开发 Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-deploy-31",
+        "locale": "zh",
+        "query": "docker 部署 mcp server",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/deploy/docker-reverse-proxy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/deploy/docker-reverse-proxy/",
+            "title": "用 Docker 和 nginx 部署 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/",
+            "title": "部署与鉴权",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/go/first-server/",
+            "title": "用 Go 写第一个 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "开发 Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-deploy-32",
+        "locale": "zh",
+        "query": "mcp 鉴权",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/deploy/oauth-basics/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/deploy/oauth-basics/",
+            "title": "MCP Server 的 OAuth：你要实现的部分",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-deploy-33",
+        "locale": "zh",
+        "query": "mcp oauth 流程",
+        "category": "deploy",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/deploy/oauth-basics/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/deploy/oauth-basics/",
+            "title": "MCP Server 的 OAuth：你要实现的部分",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-spec-34",
+        "locale": "zh",
+        "query": "mcp 规范 中文 解读",
+        "category": "spec",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/spec/2026-07-28/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/zh/spec/diff/",
+            "title": "规范差异：2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/2026-07-28/",
+            "title": "大白话讲 MCP 2026-07-28 规范",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/deploy/oauth-basics/",
+            "title": "MCP Server 的 OAuth：你要实现的部分",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/apps/hosts/",
+            "title": "在 Claude、ChatGPT 和 VS Code 里运行 MCP App",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-spec-35",
+        "locale": "zh",
+        "query": "mcp 2026 删除了哪些方法",
+        "category": "spec",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/spec/diff/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/spec/diff/",
+            "title": "规范差异：2025-11-25 → 2026-07-28",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/spec/2026-07-28/",
+            "title": "大白话讲 MCP 2026-07-28 规范",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/stateless-and-mrtr/",
+            "title": "不握手、没有会话：2026-07-28 怎么工作",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-tools-36",
+        "locale": "zh",
+        "query": "mcp 配置生成器",
+        "category": "tools",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/tools/config/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/tools/config/",
+            "title": "MCP 客户端配置生成器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/claude-code/",
+            "title": "Claude Code 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/cherry-studio/",
+            "title": "Cherry Studio 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/tools/",
+            "title": "工具",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-37",
+        "locale": "zh",
+        "query": "mcp 报错 -32000",
+        "category": "errors",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/errors/stdio-connection-closed/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-38",
+        "locale": "zh",
+        "query": "mcp server 连接断开",
+        "category": "errors",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/errors/stdio-connection-closed/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/logs/",
+            "title": "各客户端的 MCP 日志位置",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/stdio-checklist/",
+            "title": "stdio Server 启动不了的排查清单",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-39",
+        "locale": "zh",
+        "query": "mcp 报错 ENOENT",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/spawn-enoent/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/spawn-enoent/",
+            "title": "spawn npx ENOENT",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/first-server/",
+            "title": "用 Python 写第一个 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-40",
+        "locale": "zh",
+        "query": "mcp 请求超时",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/request-timed-out/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/request-timed-out/",
+            "title": "MCP error -32001: Request timed out",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/stdio-connection-closed/",
+            "title": "MCP error -32000: Connection closed",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-41",
+        "locale": "zh",
+        "query": "mcp 缺少 session id",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/missing-session-id/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/missing-session-id/",
+            "title": "Bad Request: Missing session ID",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/header-mismatch/",
+            "title": "Bad Request: the request headers and body disagree (-32020)",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/method-not-allowed-405/",
+            "title": "405 Method not allowed on GET /mcp",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-42",
+        "locale": "zh",
+        "query": "codex mcp 需要批准",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/codex-tool-call-requires-approval/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/codex-tool-call-requires-approval/",
+            "title": "MCP tool call requires approval, but approval policy is never",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/codex/",
+            "title": "Codex 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-43",
+        "locale": "zh",
+        "query": "codex mcp 超时",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/codex-mcp-startup-timeout/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/codex-mcp-startup-timeout/",
+            "title": "Codex: MCP client timed out after 30 seconds",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/clients/codex/",
+            "title": "Codex 配置 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-44",
+        "locale": "zh",
+        "query": "mcp 端口被占用",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/eaddrinuse/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/eaddrinuse/",
+            "title": "listen EADDRINUSE: address already in use",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-45",
+        "locale": "zh",
+        "query": "mcp 跨域",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/cors-blocked/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/cors-blocked/",
+            "title": "Access to fetch at … has been blocked by CORS policy",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-46",
+        "locale": "zh",
+        "query": "mcp 版本协商失败",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/version-negotiation-failed/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/version-negotiation-failed/",
+            "title": "Version negotiation failed: the server did not offer pinned protocol version",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/java/spring-ai/",
+            "title": "用 Spring AI 写 MCP Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/debug/inspector/",
+            "title": "用 MCP Inspector 测试 Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-47",
+        "locale": "zh",
+        "query": "mcp 参数校验失败",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/tool-input-validation-error/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/tool-input-validation-error/",
+            "title": "Input validation error: Invalid arguments for tool",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-48",
+        "locale": "zh",
+        "query": "mcp 工具找不到",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/tool-not-found/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/tool-not-found/",
+            "title": "Tool … not found (-32602) / Unknown tool",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/resource-not-found/",
+            "title": "Resource not found (-32602, formerly -32002)",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/",
+            "title": "错误大全",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-49",
+        "locale": "zh",
+        "query": "No module named 'mcp.server.fastmcp'",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/no-module-named-mcp-server-fastmcp/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/zh/server/python/upgrade-to-v2/",
+            "title": "Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/no-module-named-mcp-server-fastmcp/",
+            "title": "No module named 'mcp.server.fastmcp'",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/python/first-server/",
+            "title": "用 Python 写第一个 MCP Server",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-errors-50",
+        "locale": "zh",
+        "query": "Bad Request: Missing session ID",
+        "category": "errors",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/errors/missing-session-id/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/errors/missing-session-id/",
+            "title": "Bad Request: Missing session ID",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/header-mismatch/",
+            "title": "Bad Request: the request headers and body disagree (-32020)",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/migrate/sse-to-streamable-http/",
+            "title": "从 HTTP+SSE 迁移到 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/learn/transports/",
+            "title": "传输方式：stdio 和 Streamable HTTP",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/errors/method-not-allowed-405/",
+            "title": "405 Method not allowed on GET /mcp",
+            "excerpt": ""
+          }
+        ]
+      }
+    ]
+  },
+  "negative": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "results": [
+      {
+        "id": "neg-01",
+        "locale": "en",
+        "query": "zxqv plugh 98765",
+        "category": "negative",
+        "expectEmpty": false,
+        "forbiddenUrls": [
+          "/en/errors/stdio-connection-closed/"
+        ],
+        "rationale": "nonsense must not route to the most common error",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-02",
+        "locale": "zh",
+        "query": "mcp 显卡温度监控",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "hardware monitoring is out of scope; empty result",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-03",
+        "locale": "en",
+        "query": "openwrt dnsmasq upstream",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "router topics are another site; empty result",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-04",
+        "locale": "zh",
+        "query": "k3 梅林",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "router firmware is another site; empty result",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-05",
+        "locale": "en",
+        "query": "kubernetes helm chart ingress",
+        "category": "negative",
+        "expectEmpty": false,
+        "forbiddenUrls": [
+          "/en/deploy/oauth-basics/"
+        ],
+        "rationale": "k8s query must not route to OAuth",
+        "results": [
+          {
+            "url": "/en/debug/stdio-checklist/",
+            "title": "Checklist for a stdio server that will not start",
+            "excerpt": ""
+          }
+        ],
+        "passed": true
+      }
+    ]
+  }
+}

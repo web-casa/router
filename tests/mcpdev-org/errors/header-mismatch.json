@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "Bad Request: the request headers and body disagree: the body names method tools/list but the required Mcp-Method header is absent",
+      "top": "header-mismatch"
+    },
+    {
+      "input": "mcp-method header does not match the request body's method",
+      "top": "header-mismatch"
+    }
+  ]
+}

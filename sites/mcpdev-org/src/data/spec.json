@@ -1,0 +1,11 @@
+{
+  "$comment": "The MCP revision this site treats as current (\"latest\"). Changing `current` updates the outdated-page notice, /{lang}/spec/latest/ and the upgrade list printed by scripts/checks/mcp-spec-version.ts. Process: MCP_DOCS_PLAN.md §3.9.",
+  "current": "2026-07-28",
+  "revisions": [
+    { "version": "2026-07-28", "status": "current" },
+    { "version": "2025-11-25", "status": "previous" },
+    { "version": "2025-06-18", "status": "previous" },
+    { "version": "2025-03-26", "status": "previous" },
+    { "version": "2024-11-05", "status": "previous" }
+  ]
+}

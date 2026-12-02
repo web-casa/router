@@ -1,0 +1,56 @@
+---
+title: 'Input validation error: Invalid arguments for tool'
+description: 模型发来的参数和工具的输入 schema 对不上，SDK 拒绝运行工具，返回了一个错误结果。要改的是 schema 或它的描述，而不是模型。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Input validation error', 'Invalid arguments for tool', 'validation error for', 'pydantic validation error mcp', 'mcp 参数校验失败', 'mcp 工具参数 错误', 'expected number, received string', 'mcp 工具 参数类型 不对']
+match:
+  patterns: ['Input validation error', 'Invalid arguments for tool']
+  regex: ['\d+ validation errors? for \w+Arguments', 'Error executing tool \S+: \d+ validation error']
+causes:
+  - id: schema-mismatch
+    likelihood: high
+    anchor: '#模型发来的类型或结构不对'
+  - id: strict-schema
+    likelihood: medium
+    anchor: '#schema-比实际需要的更严格'
+sidebar:
+  order: 24
+  label: Input validation error
+sourceHash: '11e46445923cb0ec'
+---
+
+## 这个报错是什么意思
+
+SDK 会在你的处理函数运行之前，按工具的 `inputSchema` 检查参数。不匹配不会让任何东西崩溃：调用会返回一个普通结果，带 `isError: true`，校验信息作为文本，模型可以读到并重试。我们调用 `add` 时把 `a` 传成了字符串：
+
+| Server | 错误结果的文本 |
+|---|---|
+| TypeScript SDK v2（Zod schema） | `Input validation error: Invalid arguments for tool add: a: Invalid input: expected number, received string` |
+| Python SDK 2.3.0（类型注解，Pydantic） | `Error executing tool add: 1 validation error for addArguments`，后面是 `a  Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='x', input_type=str]` |
+
+因为这是一个结果，不是协议错误，客户端通常把它显示在对话里，模型也可能自己重试。
+
+## 模型发来的类型或结构不对
+
+报错里写明了字段和期望的类型。常见原因：
+
+- 数字或布尔值被当成字符串发送（`"2"` 而不是 `2`）。我们测试时，Python（Pydantic）对 `float` 参数接受了 `"2"` 并返回 `5.0`，但拒绝了 `"x"`；TypeScript Server（Zod）对 `z.number()` 拒绝了 `"2"`。
+- 缺了必填字段，或者 schema 要列表时给了对象。
+- 字段名和描述暗示的不一样。
+
+让 schema 容易理解：清楚的字段名，每个字段都写 `description`，固定选项用枚举。模型只能看到 schema 和描述。
+
+## schema 比实际需要的更严格
+
+如果模型总是犯同一个无害的错误，那就接受它。在 Zod 里，`z.coerce.number()` 接受数字字符串。带默认值的可选字段可以避免模型漏填时失败。在错误输入可能造成损害的地方保留严格检查。
+
+## 相关页面
+
+- [Output validation error](/zh/errors/tool-output-validation-error/)：对工具返回内容做的同类检查。
+- [用 TypeScript 写第一个 Server](/zh/server/ts/first-server/)

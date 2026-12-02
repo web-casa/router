@@ -1,0 +1,158 @@
+---
+title: MCP Server 的 OAuth：你要实现的部分
+description: 按 2026-07-28 规范讲清 MCP 鉴权怎么工作：401 质询、受保护资源元数据、客户端 ID 元数据文档、令牌受众，以及给 Server 用的检查清单。
+pageType: concept
+specVersion: '2026-07-28'
+stacks: [go, inspector]
+transports: [streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+example: go/auth-server
+aliases: ['mcp oauth', 'mcp oauth 2.1', 'mcp 鉴权', 'mcp authorization', 'protected resource metadata', 'oauth-protected-resource', 'WWW-Authenticate resource_metadata', 'client id metadata document', 'cimd', 'mcp dynamic client registration', 'mcp oauth 流程', 'mcp 认证', 'mcp server 登录']
+sidebar:
+  order: 2
+  label: OAuth 入门
+sources:
+  - label: MCP specification 2026-07-28 — Authorization
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Authorization Server Discovery
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Client Registration
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Authorization Security Considerations
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations
+    accessed: '2026-10-29'
+  - label: RFC 9728 — OAuth 2.0 Protected Resource Metadata
+    url: https://datatracker.ietf.org/doc/html/rfc9728
+    accessed: '2026-10-29'
+sourceHash: '194365532fe95503'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import authSource from '@examples/go/auth-server/main.go?raw';
+
+MCP 鉴权就是做了几项固定选择的 OAuth 2.1。你的 MCP Server 是**资源服务器**：它校验令牌，并告诉客户端去哪里拿令牌。它不负责用户登录，也不签发令牌，那是**授权服务器**的事，比如你的身份提供商。大部分工作和规则都在客户端那边。
+
+本页讲清流程，演示 Server 这一半的实际运行，最后给出一份检查清单。资源服务器这一半我们用 Go SDK 实测过；接入真实授权服务器的完整登录流程没有实测。
+
+## 谁需要它
+
+| 传输方式 | 规范的要求 |
+|---|---|
+| Streamable HTTP | 鉴权是可选的；但要做的话，**应当**按这个流程来。 |
+| stdio | **不应**使用这个流程。本地 Server 从环境变量里取凭据。 |
+
+一个用 API key 调外部接口的 stdio Server 不需要 OAuth：把 key 写进客户端里这个 Server 的 `env` 配置即可。
+
+## 五步走完流程
+
+1. **客户端不带令牌发请求。** Server 返回 `401 Unauthorized`，`WWW-Authenticate` 头里指向它的元数据。
+2. **客户端读取受保护资源元数据**（RFC 9728）。文档里写着授权服务器和 scope。
+3. **客户端读取授权服务器的元数据**，并确认它支持 PKCE。
+4. **客户端表明身份，用户登录。** 在 2026-07-28 中，客户端通常用*客户端 ID 元数据文档*表明身份。用户在浏览器里同意授权；客户端用 PKCE 换取令牌，并在 `resource` 参数里写明你的 Server。
+5. **客户端再次发请求**，每个请求都带 `Authorization: Bearer <令牌>`。Server 检查这个令牌是不是签发给自己的。
+
+## Server 这一半，实际跑一遍
+
+Go SDK 自带资源服务器需要的两件东西：`auth.RequireBearerToken` 中间件负责发出 401 质询，`auth.ProtectedResourceMetadataHandler` 负责提供元数据文档。
+
+<Step where="editor" title="main.go">
+
+<Code code={authSource} lang="go" title="examples/mcp/go/auth-server/main.go" />
+
+</Step>
+
+`verifyToken` 只是个占位实现，只认一个固定令牌，好让示例不依赖授权服务器也能跑。实际使用时要换成真正的校验，见下面的检查清单。
+
+<Step where="terminal" title="不带令牌调用" expected="401，WWW-Authenticate 头里有元数据 URL 和 scope。">
+
+```bash
+DEMO_TOKEN=local-test-token go run . &
+curl -si -X POST http://127.0.0.1:8333/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+</Step>
+
+```text
+HTTP/1.1 401 Unauthorized
+Www-Authenticate: Bearer resource_metadata="http://127.0.0.1:8333/.well-known/oauth-protected-resource/mcp", scope="mcp:tools"
+
+no bearer token
+```
+
+令牌错误时，状态码和头完全一样，正文是 `invalid token`。
+
+<Step where="terminal" title="读取元数据">
+
+```bash
+curl -s http://127.0.0.1:8333/.well-known/oauth-protected-resource/mcp
+```
+
+</Step>
+
+```json
+{"resource":"http://127.0.0.1:8333/mcp","authorization_servers":["https://auth.example.com"],
+ "scopes_supported":["mcp:tools"],"bearer_methods_supported":["header"]}
+```
+
+`resource` 是 Server 的规范 URI：客户端填进 `resource` 参数的就是它，你的令牌受众也必须是它。`authorization_servers` 至少要列一个。
+
+元数据放在 well-known 路径加上 MCP 端点路径的位置（端点是 `/mcp`，元数据就在 `/.well-known/oauth-protected-resource/mcp`）。`WWW-Authenticate` 头里给了 URL，客户端就用它；没给的话，先试上面这个路径，再试根路径 `/.well-known/oauth-protected-resource`。
+
+### Inspector 的表现
+
+不带令牌时，`npx @modelcontextprotocol/inspector@2.12.0 --cli http://127.0.0.1:8333/mcp …` 想发起交互式 OAuth 登录，但没有终端或浏览器可用，于是停下：
+
+```text
+{"error":{"code":"auth_required","message":"Interactive OAuth requires a TTY on stdin or stderr (or MCP_AUTO_OPEN_ENABLED=true). For CI/non-interactive runs use --stored-auth-only."}}
+```
+
+手上已经有令牌的话，用请求头传进去测试：
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli http://127.0.0.1:8333/mcp \
+  --header "Authorization: Bearer local-test-token" --method tools/list
+```
+
+Inspector 还提供 `--client-id`、`--client-secret` 和 `--client-metadata-url`，用于真正的 OAuth 登录。
+
+## 客户端怎么注册：CIMD 取代 DCR
+
+客户端发起登录之前，授权服务器得先认识它。规范按以下优先顺序列出几种方式：
+
+1. **预注册。** 客户端已经有这个授权服务器的客户端 ID。
+2. **客户端 ID 元数据文档（CIMD）。** 客户端的 ID 是一个带路径的 HTTPS URL，例如 `https://app.example.com/oauth/client-metadata.json`。授权服务器去取这个 JSON（至少包含 `client_id`、`client_name`、`redirect_uris`），并检查 `client_id` 和 URL 完全一致。授权服务器用 `client_id_metadata_document_supported: true` 声明支持。
+3. **动态客户端注册（DCR）**：客户端自己到 `registration_endpoint` 注册。它在 2026-07-28 中**已弃用**，只为兼容不支持 CIMD 的授权服务器而保留。
+4. 让用户手动填写客户端信息。
+
+对写 Server 的人来说，这意味着要选一个支持 CIMD 的授权服务器。这些都不需要在 MCP Server 里实现。
+
+## Server 检查清单
+
+- [ ] 提供受保护资源元数据，`resource` 设为 Server 的规范 URI，`authorization_servers` 至少一项。
+- [ ] 没有有效令牌的请求，返回 `401` 和 `WWW-Authenticate: Bearer resource_metadata="…"`，并用 `scope="…"` 写明所需 scope。
+- [ ] 令牌 scope 不够时，返回 `403` 和 `error="insufficient_scope"`，在一次质询里列出这个操作需要的全部 scope。
+- [ ] 每个令牌都要校验：签名或内省、签发方、过期时间，以及**受众**。签发给其他服务的令牌一律拒绝。
+- [ ] 不要把客户端的令牌转发给上游 API。工具要调用别的 API，就为它单独申请令牌。
+- [ ] 只从 `Authorization` 头接收令牌，不从查询字符串里取。
+- [ ] 全部走 HTTPS。重定向 URI 只能是 HTTPS 或 localhost。
+- [ ] 日志里不要出现令牌。
+- [ ] 不要在 `scopes_supported` 或质询里列出 `offline_access`；刷新令牌不是资源访问的要求。
+
+客户端那边有自己的规则（用 `S256` 的 PKCE；授权服务器元数据里没有 `code_challenge_methods_supported` 时拒绝继续；授权请求和令牌请求都带 `resource`；检查响应里的 `iss`）。用官方 SDK 的客户端，这些都已实现；自己写客户端的话，请读规范里的安全注意事项。
+
+<Aside title="尚未实测的部分">
+与真实授权服务器的完整登录：CIMD 注册、PKCE、令牌交换和刷新。等这些在我们的实验环境里跑通后，本页会更新。
+</Aside>
+
+## 相关页面
+
+- [用 Docker 和 nginx 部署](/zh/deploy/docker-reverse-proxy/)
+- [用 Go 写第一个 MCP Server](/zh/server/go/first-server/)

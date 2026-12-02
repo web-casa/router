@@ -1,0 +1,50 @@
+---
+title: 'Tool … not found (-32602) / Unknown tool'
+description: 客户端调用了 Server 没有的工具名。通常是客户端的工具列表过期了、工具改了名，或者某个工具只在特定条件下才注册。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Tool not found', 'Unknown tool', 'mcp tool not found', 'mcp 工具找不到', 'mcp 找不到工具', 'mcp 工具 不存在']
+match:
+  patterns: ['Unknown tool:']
+  regex: ['Tool \S+ not found', 'Unknown tool: \S+']
+causes:
+  - id: stale-list
+    likelihood: high
+    anchor: '#客户端用的是旧的工具列表'
+  - id: conditional
+    likelihood: medium
+    anchor: '#工具只是有时才注册'
+sidebar:
+  order: 26
+  label: Tool not found
+sourceHash: '9f4e8d0c25d9f65f'
+---
+
+## 这个报错是什么意思
+
+我们调用了一个 Server 没有定义的工具 `nope`。两个 SDK 的报告方式不同：
+
+| Server | 响应 |
+|---|---|
+| TypeScript SDK v2 | JSON-RPC 错误 `{"code":-32602,"message":"Tool nope not found"}`；客户端显示 `MCP error -32602: Tool nope not found`（v1）或一个 `ProtocolError`（v2） |
+| Python SDK 2.3.0 | 一个普通结果，带 `isError: true` 和文本 `Unknown tool: nope` |
+
+## 客户端用的是旧的工具列表
+
+客户端会缓存工具列表。如果你改名或删除了一个工具，又只重启了 Server，客户端可能还在把旧名字提供给模型。重启客户端，或者重新加载它的 MCP Server。运行时工具会变化的 Server 应该发出通知：在 2026-07-28 里，客户端通过 `subscriptions/listen` 监听，Server 发送 `notifications/tools/list_changed`。
+
+名字区分大小写，必须完全一致。有些客户端在把工具展示给模型时会加上前缀，比如 Server 名称；这个前缀不属于 Server 收到的名字。
+
+## 工具只是有时才注册
+
+如果注册取决于环境变量、功能开关或已认证的用户，两个 Server 实例可能不一致。在无状态的 HTTP 部署里，`tools/list` 和 `tools/call` 可能落到不同实例上，或者落到为不同用户构建的实例上。对同一个调用方，每次都注册同样的工具。
+
+## 相关页面
+
+- [Method not found (-32601)](/zh/errors/method-not-found/)
+- [Resource not found](/zh/errors/resource-not-found/)

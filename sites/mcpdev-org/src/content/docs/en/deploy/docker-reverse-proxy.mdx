@@ -1,0 +1,149 @@
+---
+title: Deploy an MCP server with Docker and nginx
+description: Put a Streamable HTTP MCP server in a container behind nginx, keep progress events streaming, avoid 504 timeouts, and get past the Host check.
+pageType: tutorial
+specVersion: '2026-07-28'
+stacks: [go, inspector]
+transports: [streamable-http]
+os: [linux]
+evidenceLevel: E2
+evidenceArch: arm64
+example: deploy
+aliases: ['mcp server docker', 'mcp nginx', 'mcp 反向代理', 'mcp server 部署', 'mcp 504 gateway timeout', 'mcp sse nginx buffering', 'docker 部署 mcp server', 'mcp streamable http nginx']
+sidebar:
+  order: 1
+  label: Docker and nginx
+sources:
+  - label: nginx — ngx_http_proxy_module
+    url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Streamable HTTP transport
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+    accessed: '2026-10-29'
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+import dockerfile from '@examples/deploy/Dockerfile?raw';
+import nginxConf from '@examples/deploy/nginx.conf?raw';
+import compose from '@examples/deploy/compose.yaml?raw';
+
+A Streamable HTTP server is an ordinary web service, with two differences that matter to a proxy: a response can be a stream of events that arrives over many seconds, and a tool call can stay silent for a long time before it answers. This guide deploys the [Go HTTP example](/en/server/go/first-server/#over-streamable-http) with Docker Compose behind nginx and tests what breaks.
+
+We tested with Docker 29.2 on Linux (arm64) and `nginx:1.29-alpine` (nginx 1.29.8).
+
+## The files
+
+<Step where="editor" title="Dockerfile">
+
+<Code code={dockerfile} lang="dockerfile" title="examples/mcp/deploy/Dockerfile" />
+
+</Step>
+
+A two-stage build: the Go toolchain compiles a static binary, and the final image holds only that binary on Alpine, running as a non-root user. Ours came to 25 MB. The server listens on `0.0.0.0:8080` inside the container; it does not need to be reachable from outside.
+
+<Step where="editor" title="nginx.conf">
+
+<Code code={nginxConf} lang="nginx" title="examples/mcp/deploy/nginx.conf" />
+
+</Step>
+
+<Step where="editor" title="compose.yaml">
+
+<Code code={compose} lang="yaml" title="examples/mcp/deploy/compose.yaml" />
+
+</Step>
+
+Only the proxy publishes a port, bound to `127.0.0.1` here. On a real host you would publish 443 and terminate TLS in nginx.
+
+## Start and test
+
+<Step where="terminal" title="Build and start" expected="Two containers running; the proxy on 127.0.0.1:8380.">
+
+```bash
+cd examples/mcp/deploy
+docker compose up --build -d
+docker compose ps
+```
+
+</Step>
+
+<Step where="terminal" title="Call a tool through the proxy" expected="structuredContent is {&quot;sum&quot;: 5}.">
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.12.0 --cli \
+  http://127.0.0.1:8380/mcp --protocol-era auto \
+  --method tools/call --tool-name add --tool-arg a=2 b=3 --format json
+```
+
+</Step>
+
+Through the proxy, the TypeScript client SDK connected with the 2025-11-25 handshake by default and with 2026-07-28 in `auto` and pinned modes, the same as without the proxy.
+
+## Keep events streaming
+
+The example's `count` tool sends a progress event every second. We timed when each event reached `curl` through different proxy settings, for `count` with `n = 3`:
+
+| nginx setting | When the events arrived |
+|---|---|
+| The config above (`proxy_buffering off`, `gzip off`) | One per second |
+| Buffering left at its default | One per second |
+| Only `proxy_pass`, nothing else | One per second |
+| `gzip on` with `text/event-stream` in `gzip_types` | All at once, after 3 seconds |
+
+So in our test nginx's default buffering did not hold events back, but **compression did**: the client saw no progress until the call ended. Keep `gzip off` for the MCP location, and keep `proxy_buffering off` as well. It costs nothing here, and other proxies, CDNs and versions may buffer.
+
+To repeat the test, send a `tools/call` for `count` with a `progressToken` in `_meta`, and run `curl -N` so `curl` itself does not buffer.
+
+## Avoid 504 on long tool calls
+
+nginx closes the connection if the upstream sends nothing for `proxy_read_timeout` (60 seconds by default). We set it to 2 seconds and called `count` for 3 seconds **without** a progress token, so the server stayed silent:
+
+```text
+504 Gateway Time-out
+```
+
+nginx logged `upstream timed out (110: Operation timed out) while reading response header from upstream`. The Inspector reported:
+
+```text
+{"error":{"code":"error","message":"Error POSTing to endpoint: <html>…504 Gateway Time-out…","status":504}}
+```
+
+With a progress token, the same call succeeded: each event reset the timer. Two fixes, best used together:
+
+- Set `proxy_read_timeout` above your slowest tool call. The config above uses 300 seconds.
+- Report progress from long-running tools, so the stream is never quiet for long.
+
+## The proxy is on the same machine
+
+The Go SDK refuses requests that arrive on a localhost address with a non-localhost `Host` header, to block DNS rebinding. In the Compose setup this never triggers, because nginx reaches the server over the container network. It does trigger when nginx runs on the same host and forwards to `127.0.0.1` with the public host name:
+
+```nginx
+location = /mcp {
+    proxy_pass http://127.0.0.1:8331;
+    proxy_set_header Host $host;   # the client's Host, e.g. mcp.example.com
+}
+```
+
+```text
+403 Forbidden: invalid Host header "mcp.example.com"
+```
+
+Remove the `proxy_set_header Host` line. nginx then sends the host from `proxy_pass` (`127.0.0.1:8331`), and the request passes. Turning the check off (`DisableLocalhostProtection` in the Go SDK) is the other option, but it removes the protection for every request.
+
+Not every SDK has this check. In our tests the Spring AI starter accepted any `Host`. Do not rely on the server alone to reject requests that should never reach it.
+
+<Aside type="caution" title="A proxy is not authentication">
+Anyone who can reach the proxy can call every tool. Before you publish the port, add authentication: see [OAuth for MCP servers](/en/deploy/oauth-basics/).
+</Aside>
+
+## Clean up
+
+```bash
+docker compose down --rmi local
+```
+
+## Related
+
+- [Your first MCP server in Go](/en/server/go/first-server/)
+- [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/)

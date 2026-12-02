@@ -1,0 +1,108 @@
+---
+title: Python Server 从 SDK 1.x（FastMCP）升级到 2.x（MCPServer）
+description: 装上 mcp 2.x 之后 FastMCP 代码为什么跑不起来、会看到哪些报错、改哪些地方能恢复运行，基于 mcp 1.30.0 和 2.3.0 实测。
+pageType: migration
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [python]
+transports: [stdio, streamable-http]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ["No module named 'mcp.server.fastmcp'", 'fastmcp to mcpserver', 'mcp python 2.0 migration', 'mcp python sdk 升级', 'fastmcp 改名', 'MCPServer has no field port', 'unexpected keyword argument host', 'fastmcp 找不到', 'mcp.server.fastmcp 报错']
+sidebar:
+  order: 3
+  label: 从 SDK 1.x 升级
+sources:
+  - label: MCP Python SDK v2 — Migration guide
+    url: https://py.sdk.modelcontextprotocol.io/v2/migration/
+    accessed: '2026-10-29'
+sourceHash: '6451c8aacd07834d'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Step from '@components/Step.astro';
+
+大多数 Python MCP 教程是按 SDK 1.x 写的，第一行就是 `from mcp.server.fastmcp import FastMCP`。如果项目没有锁定版本，现在重新安装会装到 2.x，这一行就会失败。
+
+我们把同一个 1.x Server 分别放在 `mcp==1.30.0` 和 `mcp==2.3.0` 下运行，一步步改到能跑。下面的报错都是实际看到的。
+
+## 第 1 步：导入
+
+在 2.3.0 下，v1 的导入一上来就失败：
+
+```text
+ModuleNotFoundError: No module named 'mcp.server.fastmcp'. This is mcp 2.x, where FastMCP was renamed
+to MCPServer (from mcp.server.mcpserver import MCPServer) and other APIs changed; see the migration guide
+at https://py.sdk.modelcontextprotocol.io/v2/migration/#fastmcp-renamed-to-mcpserver or pin 'mcp<2'
+to keep running v1 code.
+```
+
+如果只是想让旧代码先跑起来，就锁定旧版本线：依赖里写 `mcp<2`。否则改名：
+
+```python
+# 1.x
+from mcp.server.fastmcp import FastMCP, Context
+mcp = FastMCP("demo")
+
+# 2.x
+from mcp.server.mcpserver import MCPServer, Context
+mcp = MCPServer("demo")
+```
+
+## 第 2 步：设置挪到 `run()`
+
+1.x 里，传输相关的设置写在构造函数里：
+
+```python
+mcp = FastMCP("demo", host="127.0.0.1", port=8000, stateless_http=True, json_response=True)
+mcp.run(transport="streamable-http")
+```
+
+只改了导入的话，2.3.0 会停在：
+
+```text
+TypeError: MCPServer.__init__() got an unexpected keyword argument 'host'
+```
+
+把它们挪到 `run()`：
+
+```python
+mcp = MCPServer("demo")
+mcp.run(transport="streamable-http", host="127.0.0.1", port=8000, stateless_http=True, json_response=True)
+```
+
+事后再设置也不行：`mcp.settings.port = 8000` 报 `ValueError: "Settings" object has no field "port"`。按迁移指南的说法，SDK 也不再读取 `MCP_*` 环境变量和 `.env` 文件，需要你自己读出来再传进去。
+
+改完这两步，我们的 Server 在 2.3.0 下跑起来了，既能应答 2025-11-25 的 `initialize`，也能应答 2026-07-28 的请求。
+
+## 第 3 步：还能跑、但行为变了的地方
+
+| 项 | 1.x | 2.x（实测） |
+|---|---|---|
+| 默认 Server 名称 | `FastMCP` | `mcp-server` |
+| 没设 version 时报告的版本 | `mcp` 包的版本（`1.30.0`） | 空字符串 |
+| `await ctx.info(...)` | 正常 | 能用，但发出 `MCPDeprecationWarning: The logging capability is deprecated as of 2026-07-28 (SEP-2577).` |
+
+`name` 和 `version` 要显式设置；日志改用 Python 的 `logging` 模块写到 stderr。通过 MCP 传日志在 2026-07-28 规范里已弃用。
+
+## 迁移指南里的其他改动
+
+下面这些我们没有逐条测试，内容来自官方迁移指南。你的代码用到哪条就查哪条：
+
+- `ctx.fastmcp` 改为 `ctx.mcp_server`，`FastMCPError` 改为 `MCPServerError`。
+- `McpError` 改为 `MCPError`，从 `mcp` 导入。
+- `MCPServer.get_context()` 删除了，改为在工具函数上声明 `ctx: Context` 参数。
+- `mount_path` 删除了。用 Starlette 的 `Mount` 挂载（见 [HTTP 指南](/zh/server/python/http-server/#挂载到-starlette-应用里)）。
+- 挂载的 Streamable HTTP 应用需要在外层应用的 lifespan 里运行 `mcp.session_manager.run()`。
+- 结果对象和类型对象的属性改为 snake_case：`structured_content`、`is_error`、`input_schema`。
+- 同步的 `def` 工具现在在工作线程里运行。工具需要事件循环的话，改用 `async def`。
+- 资源不存在时返回 `-32602`，错误 data 里带 URI。
+- 底层 `Server` API 从装饰器改成了构造参数，比如 `on_call_tool`。
+
+<Aside type="tip" title="锁定大版本">
+迁移完成后写 `mcp>=2,<3`，还没迁移时写 `mcp<2`。正是没锁版本的 `mcp` 依赖，让一个本来能用的项目突然报上面的 `ModuleNotFoundError`。
+</Aside>
+
+## 下一步
+
+- [用 Python 写第一个 Server](/zh/server/python/first-server/)
+- [用 HTTP 提供 Python Server](/zh/server/python/http-server/)

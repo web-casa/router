@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "SdkError: Error POSTing to endpoint: <!DOCTYPE html>\n<html lang=\"en\">\n<pre>Cannot POST /</pre>",
+      "top": "endpoint-404"
+    },
+    {
+      "input": "Streamable HTTP error: Error POSTing to endpoint: <!DOCTYPE html><pre>Cannot POST /</pre>",
+      "top": "endpoint-404"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "input": "MCP error -32602: Tool nope not found",
+      "top": "tool-not-found"
+    },
+    {
+      "input": "Unknown tool: nope",
+      "top": "tool-not-found"
+    }
+  ]
+}

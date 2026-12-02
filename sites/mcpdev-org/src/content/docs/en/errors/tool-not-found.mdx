@@ -1,0 +1,49 @@
+---
+title: 'Tool … not found (-32602) / Unknown tool'
+description: The client called a tool name the server does not have. Usually a stale tool list in the client, a renamed tool, or a tool that is only registered under some conditions.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server, python]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Tool not found', 'Unknown tool', 'mcp tool not found', 'mcp 工具找不到', 'mcp 找不到工具']
+match:
+  patterns: ['Unknown tool:']
+  regex: ['Tool \S+ not found', 'Unknown tool: \S+']
+causes:
+  - id: stale-list
+    likelihood: high
+    anchor: '#the-client-uses-an-old-tool-list'
+  - id: conditional
+    likelihood: medium
+    anchor: '#the-tool-is-registered-only-sometimes'
+sidebar:
+  order: 26
+  label: Tool not found
+---
+
+## What it means
+
+We called a tool named `nope` that the server does not define. The two SDKs report it differently:
+
+| Server | Response |
+|---|---|
+| TypeScript SDK v2 | JSON-RPC error `{"code":-32602,"message":"Tool nope not found"}`; clients show `MCP error -32602: Tool nope not found` (v1) or a `ProtocolError` (v2) |
+| Python SDK 2.3.0 | A normal result with `isError: true` and the text `Unknown tool: nope` |
+
+## The client uses an old tool list
+
+Clients cache the tool list. If you renamed or removed a tool and restarted only the server, the client may still offer the old name to the model. Restart the client or reload its MCP servers. A server whose tools change at runtime should announce it: in 2026-07-28 clients listen with `subscriptions/listen` and the server sends `notifications/tools/list_changed`.
+
+The name is case-sensitive and must match exactly. Some clients add a prefix such as the server name when they show tools to the model; the prefix is not part of the name the server receives.
+
+## The tool is registered only sometimes
+
+If registration depends on an environment variable, a feature flag or the authenticated user, two server instances may disagree. On a stateless HTTP deployment, `tools/list` and `tools/call` can land on different instances, or on instances built for different users. Register the same tools for the same caller every time.
+
+## Related
+
+- [Method not found (-32601)](/en/errors/method-not-found/)
+- [Resource not found](/en/errors/resource-not-found/)

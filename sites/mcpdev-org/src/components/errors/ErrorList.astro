@@ -1,0 +1,75 @@
+---
+// Error catalog grouped by category, rendered at build time from the error pages themselves.
+import { CATEGORIES, CATEGORY_LABELS } from './categories';
+import { loadErrorIndex } from './load-index';
+
+interface Props {
+  lang: 'en' | 'zh';
+}
+const { lang } = Astro.props;
+const index = await loadErrorIndex(lang);
+const groups = CATEGORIES.map((category) => ({
+  category,
+  label: CATEGORY_LABELS[category][lang],
+  entries: index
+    .filter((entry) => entry.category === category)
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.id.localeCompare(b.id)),
+})).filter((group) => group.entries.length);
+const firstCause = lang === 'zh' ? '最常见原因：' : 'Most likely: ';
+---
+
+{
+  groups.map((group) => (
+    <section class="error-group">
+      <h3 id={`group-${group.category}`}>{group.label}</h3>
+      <ul>
+        {group.entries.map((entry) => (
+          <li>
+            <a href={entry.url}>
+              <code>{entry.title}</code>
+            </a>
+            {entry.causes[0] && (
+              <span class="cause">
+                {firstCause}{entry.causes[0].label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
+<style>
+  .error-group ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 1.5rem;
+  }
+  .error-group li {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--md-line);
+  }
+  .error-group li + li {
+    margin-top: 0;
+  }
+  .error-group a {
+    text-decoration: none;
+  }
+  .error-group a code {
+    background: none;
+    padding: 0;
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .error-group a:hover code {
+    text-decoration: underline;
+  }
+  .cause {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

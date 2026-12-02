@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "input": "Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@modelcontextprotocol/sdk' imported from /app/server.js",
+      "top": "ts-v1-import-paths"
+    },
+    {
+      "input": "SyntaxError: The requested module '@modelcontextprotocol/server' does not provide an export named 'StdioServerTransport'",
+      "top": "ts-v1-import-paths"
+    },
+    {
+      "input": "Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: Package subpath './mcp.js' is not defined by \"exports\" in /app/node_modules/@modelcontextprotocol/server/package.json",
+      "top": "ts-v1-import-paths"
+    }
+  ]
+}

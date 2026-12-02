@@ -1,0 +1,64 @@
+---
+title: 'MCP error -32001: Request timed out'
+description: The client waited for a reply that never came. Either the server never answered because something blocked or broke the protocol stream, or a tool ran longer than the client's 60-second default.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-client, ts-sdk-v1]
+transports: [stdio, streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['-32001', 'Request timed out', 'REQUEST_TIMEOUT', 'mcp request timed out', 'mcp 请求超时', 'mcp 工具调用超时', 'mcp 报错 -32001']
+match:
+  patterns: ['MCP error -32001', 'Request timed out', 'REQUEST_TIMEOUT']
+  regex: ['-32001.*timed out']
+causes:
+  - id: no-answer
+    likelihood: high
+    anchor: '#the-server-never-answers'
+  - id: slow-tool
+    likelihood: medium
+    anchor: '#the-tool-takes-longer-than-the-timeout'
+sidebar:
+  order: 3
+  label: -32001 Request timed out
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## What it means
+
+The client sent a request, started a timer, and gave up when no response arrived. The server process may still be running. We got these messages:
+
+| Client SDK | Message |
+|---|---|
+| TypeScript v1 (`@modelcontextprotocol/sdk` 1.32.2) | `MCP error -32001: Request timed out` |
+| TypeScript v2 (`@modelcontextprotocol/client` 2.4.0) | `Request timed out` (error code `REQUEST_TIMEOUT`) |
+
+Both SDKs default to **60 seconds** per request (`DEFAULT_REQUEST_TIMEOUT_MSEC = 60000` in the SDK source).
+
+If the message comes within milliseconds instead, the server exited: see [Connection closed](/en/errors/stdio-connection-closed/).
+
+## The server never answers
+
+The request reached a process that did not reply. On stdio, the usual reasons are:
+
+- **Something other than protocol messages on stdout and no reply.** In our test a server printed `Server starting...` to stdout and never handled requests; the v1 client timed out after its timer ran out. A server built with an SDK usually still answers in this case (see [is not valid JSON](/en/errors/stdout-not-valid-json/)), so also check the next point.
+- **The server is blocked before it starts listening**: waiting on a database, a prompt for input, or a lock file.
+- **The client and server speak different framings**, for example an HTTP server started where the client expects stdio.
+
+Run the exact command in a terminal and type nothing. A stdio server should print nothing on stdout until it receives a request. Then test it with the [Inspector](/en/debug/inspector/), which shows whether any response comes back.
+
+## The tool takes longer than the timeout
+
+If listing tools works but one tool call times out, the tool is slow. We reproduced this with a tool that sleeps 5 seconds and a client timeout of 2 seconds.
+
+- Make the tool faster, or return early and let the model poll for the result with a second tool.
+- If you control the client, raise the per-request timeout. In the TypeScript SDK v2 it is an option on the call: `client.callTool(params, { timeout: 120_000 })`.
+
+<Aside>Sending progress notifications does not extend the timeout unless the client asks for it (`resetTimeoutOnProgress` in the TypeScript SDK).</Aside>
+
+## Related
+
+- [stdio troubleshooting checklist](/en/debug/stdio-checklist/)
+- [Codex: MCP client timed out at startup](/en/errors/codex-mcp-startup-timeout/): a different timer, for starting the server.

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {
+      "input": "ModuleNotFoundError: No module named 'mcp'",
+      "top": "no-module-named-mcp"
+    }
+  ]
+}

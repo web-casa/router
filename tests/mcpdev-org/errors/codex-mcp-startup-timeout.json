@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "input": "⚠ MCP client for `hang` timed out after 30 seconds. Add or adjust `startup_timeout_sec` in your config.toml:",
+      "top": "codex-mcp-startup-timeout"
+    },
+    {
+      "input": "MCP client for `ghost` failed to start: MCP startup failed: No such file or directory (os error 2)",
+      "top": "codex-mcp-startup-timeout"
+    },
+    {
+      "input": "MCP startup incomplete (failed: ghost, hang)",
+      "top": "codex-mcp-startup-timeout"
+    }
+  ],
+  "note": "Codex startup timeout must beat request-timed-out; ENOENT text inside it must not win"
+}

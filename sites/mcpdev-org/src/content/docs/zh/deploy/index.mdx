@@ -1,0 +1,21 @@
+---
+title: 部署与鉴权
+description: 把 MCP Server 放进容器、放到反向代理后面，并用 OAuth 保护它。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: 'c0e67ede9451219e'
+---
+
+本地 stdio Server 不需要部署。一旦通过 HTTP 共享给别人用，就需要进程管理、不会打断流式响应的反向代理，以及鉴权。
+
+## 指南
+
+- [用 Docker 和 nginx 部署 MCP Server](/zh/deploy/docker-reverse-proxy/)：容器镜像、保证进度事件实时到达的 nginx 配置，以及 `504` 和 `403 invalid Host header` 的解决办法。
+- [MCP Server 的 OAuth](/zh/deploy/oauth-basics/)：401 质询、受保护资源元数据、客户端 ID 元数据文档，以及给 Server 用的检查清单。
+
+## 部署之前
+
+- SDK 提供**无状态** HTTP 模式的话就用它（Go 里是 `Stateless: true`，Spring AI 里是 `protocol: STATELESS`）。这样任意实例都能应答任意请求，不需要会话粘滞。
+- 反向代理不做任何身份验证。没有鉴权的 HTTP MCP Server，谁能访问到它，谁就能调用所有工具。

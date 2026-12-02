@@ -1,0 +1,28 @@
+---
+title: 开发 Server
+description: 按 2026-07-28 规范，用 TypeScript、Python、Java 和 Go 编写 MCP Server。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: 'd9313f6b20e093d1'
+---
+
+每种语言一节，都从第一个 Server 开始往下讲。`examples/mcp/` 下的每个示例都用同一套测试脚本验证：一个 2025-11-25 客户端、一个自动协商的客户端，以及一个锁定 2026-07-28 的客户端。
+
+## 选一种语言
+
+| 语言 | 从这里开始 | 接着看 | 我们测试中对 2026-07-28 的支持 |
+|---|---|---|---|
+| TypeScript | [第一个无状态 Server](/zh/server/ts/first-server/) | [Streamable HTTP](/zh/server/ts/http-server/)、[资源和提示模板](/zh/server/ts/resources-and-prompts/) | 支持，同时兼容 2025-11-25 |
+| Python | [第一个 Server](/zh/server/python/first-server/) | [Streamable HTTP](/zh/server/python/http-server/)、[从 FastMCP 升级](/zh/server/python/upgrade-to-v2/) | 支持，同时兼容 2025-11-25 |
+| Java | [Spring AI](/zh/server/java/spring-ai/) | | 不支持：只有 2025-11-25 |
+| Go | [第一个 Server](/zh/server/go/first-server/) | | 支持，同时兼容 2025-11-25 |
+
+只支持 2025-11-25 的 Server 并不是坏了。我们测试时，TypeScript 客户端用默认设置和 `auto` 模式都能连上 Java Server，只有锁定 2026-07-28 的客户端连不上。
+
+## 发布 Server 之前
+
+- 先不经过客户端测一遍：[MCP Inspector](/zh/debug/inspector/)。
+- stdio Server 的 stdout 只能留给协议：[stdio 排查清单](/zh/debug/stdio-checklist/)。
+- HTTP Server 先看 [Docker 和 nginx 部署](/zh/deploy/docker-reverse-proxy/) 和 [OAuth 基础](/zh/deploy/oauth-basics/)。

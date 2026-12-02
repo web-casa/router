@@ -1,0 +1,61 @@
+---
+title: 'Access to fetch at … has been blocked by CORS policy'
+description: 浏览器阻止了网页调用另一个来源上的 MCP Server，因为 Server 不回应 CORS 预检请求。为 MCP 请求头加上 CORS 响应头，或者从后端调用 Server。
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-node]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['blocked by CORS policy', 'CORS', 'Access-Control-Allow-Origin', 'preflight', 'Failed to fetch', 'mcp 跨域', 'mcp cors 报错', '浏览器 调用 mcp server', 'mcp 跨域 预检']
+match:
+  patterns: ['blocked by CORS policy', "No 'Access-Control-Allow-Origin' header", 'Response to preflight request']
+  regex: ['CORS policy', 'Access-Control-Allow-(Origin|Headers)']
+causes:
+  - id: no-cors
+    likelihood: high
+    anchor: '#server-不发-cors-响应头'
+  - id: headers-not-allowed
+    likelihood: medium
+    anchor: '#mcp-请求头没有被允许'
+sidebar:
+  order: 16
+  label: Blocked by CORS policy
+sourceHash: '059cf65163b3056a'
+---
+
+## 这个报错是什么意思
+
+一个来源（`http://localhost:8504`）上的页面调用了另一个来源（`http://127.0.0.1:8502/mcp`）上的 Server。由于请求带 JSON 请求体和自定义请求头，Chromium 会先发一个 `OPTIONS` 预检请求。我们的 TypeScript SDK v2 Server 没有用 CORS 响应头回应它，于是控制台显示：
+
+```text
+Access to fetch at 'http://127.0.0.1:8502/mcp' from origin 'http://localhost:8504' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+```
+
+页面里的 `fetch` 以 `TypeError: Failed to fetch` 失败。Server 根本没有执行这个请求。
+
+只有浏览器执行 CORS。同样的请求从 Node.js、Python、`curl` 或桌面客户端发出都能成功。
+
+## Server 不发 CORS 响应头
+
+我们测试时，两个 SDK 都没有加 CORS 响应头：TypeScript v2 Server 和 Python 2.3.0 Server 对 `OPTIONS` 预检都回答 `405 Method Not Allowed`，不带任何 `Access-Control-*` 响应头。如果必须让浏览器直接调用 Server，就对预检和真正的请求都回应类似这样的响应头：
+
+```text
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: POST, OPTIONS
+Access-Control-Allow-Headers: content-type, accept, mcp-protocol-version, mcp-method, mcp-name, authorization
+```
+
+写明具体的来源；保存用户数据的 Server 不要用 `*`。[Origin 检查](/zh/errors/invalid-origin/) 也必须允许同一个来源。
+
+更简单的设计往往是把 MCP 客户端放在你的后端，浏览器只和你自己的 API 通信。
+
+## MCP 请求头没有被允许
+
+如果预检有回应，但控制台说某个请求头“is not allowed by Access-Control-Allow-Headers”，就把缺的那个请求头加进列表。2026-07-28 的客户端会发送 `MCP-Protocol-Version`、`Mcp-Method`，在 `tools/call`、`resources/read` 和 `prompts/get` 上还会发送 `Mcp-Name`。工具也可以声明 `Mcp-Param-*` 请求头。
+
+## 相关页面
+
+- [Invalid Origin](/zh/errors/invalid-origin/)
+- [传输方式](/zh/learn/transports/)

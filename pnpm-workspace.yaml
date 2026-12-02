@@ -1,6 +1,9 @@
 packages:
   - 'sites/*'
   - 'packages/*'
+  - 'examples/mcp/harness'
+  - 'examples/mcp/ts/*'
+  - 'examples/mcp/apps/*'
 catalog:
   astro: ^7.4.1
   '@astrojs/starlight': ^0.42.6

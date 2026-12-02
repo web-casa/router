@@ -1,0 +1,57 @@
+---
+title: 'ERR_UNKNOWN_FILE_EXTENSION: Unknown file extension ".ts"'
+description: Node.js was asked to run a TypeScript file directly but type stripping is off, usually because the Node.js version the client uses is older than 22.18.
+pageType: error
+specVersion: '2026-07-28'
+stacks: [ts-server]
+transports: [stdio]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['ERR_UNKNOWN_FILE_EXTENSION', 'Unknown file extension ".ts"', 'node run ts file', 'mcp server ts 文件 运行 报错', 'node 版本 太旧 ts']
+match:
+  patterns: ['ERR_UNKNOWN_FILE_EXTENSION', 'Unknown file extension ".ts"']
+  regex: ['Unknown file extension "\.(ts|mts|cts)"']
+causes:
+  - id: old-node
+    likelihood: high
+    anchor: '#the-client-runs-an-older-nodejs'
+  - id: stripping-off
+    likelihood: low
+    anchor: '#type-stripping-is-turned-off'
+sidebar:
+  order: 6
+  label: Unknown file extension .ts
+sources:
+  - label: 'Node.js — Modules: TypeScript'
+    url: https://nodejs.org/api/typescript.html
+    accessed: '2026-10-29'
+---
+
+## What it means
+
+The command was something like `node /path/to/server.ts`. Node.js 22.18 and later strip TypeScript types and run the file; according to the Node.js documentation, type stripping is enabled by default since v22.18.0 and v23.6.0. A Node.js that does not strip types refuses the file:
+
+```text
+TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /path/to/server.ts
+```
+
+We reproduced the message on Node.js 24.21 with stripping turned off. The process exits immediately, so the client usually reports [Connection closed](/en/errors/stdio-connection-closed/) and this line appears only in the server's log.
+
+## The client runs an older Node.js
+
+`node --version` in your terminal may show 24, while the client finds a different `node`: an older system install, or the first one on a PATH that does not include nvm. Fix it in one of these ways:
+
+- Put the full path of a recent Node.js in `command`, for example `/Users/me/.nvm/versions/node/v24.21.0/bin/node`.
+- Compile to JavaScript (`tsc`) and point the client at the `.js` file. This works on any Node.js the SDK supports (20 or later for the TypeScript SDK v2).
+
+## Type stripping is turned off
+
+If the Node.js version is recent enough, look for `--no-strip-types` in the command, or in the `NODE_OPTIONS` environment variable the client passes. Remove it, or run the compiled `.js` file.
+
+Type stripping only removes types. Code that needs real TypeScript compilation, such as `enum` or parameter properties, still fails, with a different error. Run it through `tsc` or `tsx` in that case.
+
+## Related
+
+- [Your first server in TypeScript](/en/server/ts/first-server/)
+- [spawn … ENOENT](/en/errors/spawn-enoent/): when the client cannot find `node` at all.

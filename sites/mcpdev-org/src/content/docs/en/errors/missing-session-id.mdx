@@ -1,0 +1,61 @@
+---
+title: 'Bad Request: Missing session ID'
+description: A Python MCP server treated a request as 2025-style Streamable HTTP and expected an Mcp-Session-Id from an earlier initialize. The request is missing the MCP-Protocol-Version header, or it is a GET.
+pageType: error
+specVersion: ['2025-11-25', '2026-07-28']
+stacks: [python]
+transports: [streamable-http]
+os: [windows, macos, linux]
+evidenceLevel: E2
+evidenceArch: arm64
+aliases: ['Missing session ID', 'Mcp-Session-Id', 'No valid session ID', 'mcp session id', 'mcp 缺少 session id', 'mcp 会话 id 报错']
+match:
+  patterns: ['Missing session ID', 'No valid session ID']
+  regex: ['[Ss]ession ID']
+causes:
+  - id: no-version-header
+    likelihood: high
+    anchor: '#the-request-has-no-mcp-protocol-version-header'
+  - id: get
+    likelihood: medium
+    anchor: '#the-request-is-a-get'
+  - id: no-initialize
+    likelihood: medium
+    anchor: '#a-2025-client-skipped-initialize'
+sidebar:
+  order: 12
+  label: Missing session ID
+---
+
+## What it means
+
+Up to 2025-11-25, a Streamable HTTP server could hand out a session ID in the `Mcp-Session-Id` header after `initialize`, and expected it on every later request. 2026-07-28 removed sessions. A server that supports both generations has to decide which one a request belongs to, and in our tests the Python SDK 2.3.0 decided by the `MCP-Protocol-Version` header.
+
+We sent a 2026-07-28 `tools/list` request with the version in `_meta` but without the header, and got:
+
+```json
+{"error":{"code":-32600,"message":"Bad Request: Missing session ID"}}
+```
+
+## The request has no MCP-Protocol-Version header
+
+The fix for hand-written requests and home-made clients: send the header on every POST, with the same version as in `_meta`.
+
+```bash
+-H 'MCP-Protocol-Version: 2026-07-28'
+```
+
+With the header, the same request returned the tool list. Clients built on the official SDKs send it automatically.
+
+## The request is a GET
+
+A plain `GET /mcp` to the same server, for example from a browser, also returned `400` with `Bad Request: Missing session ID`. The endpoint is meant for POST; this response only tells you the server is up. See [405 on GET /mcp](/en/errors/method-not-allowed-405/).
+
+## A 2025 client skipped initialize
+
+A 2025-11-25 client must call `initialize` first and then send the `Mcp-Session-Id` the server returned. If you are writing such a client, or a proxy strips the header, the server cannot find the session. Keep the header intact, or move the client to 2026-07-28, which needs no session.
+
+## Related
+
+- [From HTTP+SSE to Streamable HTTP](/en/migrate/sse-to-streamable-http/)
+- [Headers and body disagree (-32020)](/en/errors/header-mismatch/): what a TypeScript server says in the same situation.

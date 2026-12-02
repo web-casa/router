@@ -1,0 +1,18 @@
+---
+title: MCP Apps
+description: 用 ext-apps SDK 做由 MCP Server 返回、由宿主渲染的交互界面。
+pageType: hub
+sidebar:
+  order: 0
+  label: 概览
+sourceHash: 'a7ab1e6398fb5260'
+---
+
+MCP Apps 让工具返回一个小型网页界面，而不只是文本。宿主把它放在对话旁边的沙箱里渲染。
+
+一个 App 在 Server 上由两部分组成：一个工具，它的 `_meta.ui.resourceUri` 指向一个 `ui://` 资源；以及这个资源本身，一个以 `text/html;profile=mcp-app` 类型提供的 HTML 页面。不支持 Apps 的宿主仍然会显示工具的文本结果。
+
+## 指南
+
+- [第一个 MCP App](/zh/apps/first-app/)：用 ext-apps SDK 做一个掷骰子 App，并在官方参考宿主 basic-host 里测试。
+- [在 Claude、ChatGPT 和 VS Code 里运行 MCP App](/zh/apps/hosts/)：内容安全策略（CSP）规则、Claude 的 `ui.domain` 格式，以及各宿主文档写明的要求。

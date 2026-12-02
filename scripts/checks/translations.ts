@@ -1,6 +1,6 @@
 import { getLocaleInfo } from '@fleet/docs-kit';
 import {
-  collectMarkdown, docsDir, inspectLocale, loadSite, missingSidebarTranslations, siteDir,
+  collectMarkdown, docsDir, inspectLocale, loadSite, missingSidebarTranslations, siteDir, translationsDir,
 } from '../lib/i18n.ts';
 import path from 'node:path';
 
@@ -12,7 +12,7 @@ const notes: string[] = [];
 for (const locale of site.i18n.planned) {
   if (site.locales.includes(locale)) errors.push(`${locale} is both published and planned`);
   if ((await collectMarkdown(path.join(docsDir, locale))).length) {
-    errors.push(`${locale} is planned but has files in src/content/docs; keep them in content/translations/${locale}/`);
+    errors.push(`${locale} is planned but has files in src/content/docs; keep them in ${translationsDir}/${locale}/`);
   }
 }
 

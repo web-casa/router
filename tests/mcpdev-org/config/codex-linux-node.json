@@ -1,0 +1,20 @@
+{
+  "input": {
+    "client": "codex",
+    "os": "linux",
+    "transport": "stdio",
+    "runtime": "node",
+    "name": "hello-ts",
+    "target": "/home/me/hello-server/src/server.ts"
+  },
+  "expected": {
+    "ok": true,
+    "format": "toml",
+    "file": "~/.codex/config.toml",
+    "snippet": "[mcp_servers.hello-ts]\ncommand = \"node\"\nargs = [\"/home/me/hello-server/src/server.ts\"]",
+    "command": "codex mcp add hello-ts -- node /home/me/hello-server/src/server.ts",
+    "notes": [
+      "absolute-path"
+    ]
+  }
+}

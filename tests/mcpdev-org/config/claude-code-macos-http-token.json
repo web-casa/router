@@ -1,0 +1,22 @@
+{
+  "input": {
+    "client": "claude-code",
+    "os": "macos",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "my-remote",
+    "target": "https://mcp.example.com/mcp",
+    "tokenVar": "MCP_TOKEN"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": ".mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"my-remote\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.example.com/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer ${MCP_TOKEN}\"\n      }\n    }\n  }\n}",
+    "command": "claude mcp add --scope project --transport http my-remote https://mcp.example.com/mcp --header 'Authorization: Bearer ${MCP_TOKEN}'",
+    "notes": [
+      "claude-project-approval",
+      "claude-env-expansion"
+    ]
+  }
+}

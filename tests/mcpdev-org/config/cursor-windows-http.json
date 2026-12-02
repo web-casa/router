@@ -1,0 +1,21 @@
+{
+  "input": {
+    "client": "cursor",
+    "os": "windows",
+    "transport": "http",
+    "runtime": "npx",
+    "name": "local-dev",
+    "target": "http://localhost:3000/mcp"
+  },
+  "expected": {
+    "ok": true,
+    "format": "json",
+    "file": "%USERPROFILE%\\.cursor\\mcp.json",
+    "snippet": "{\n  \"mcpServers\": {\n    \"local-dev\": {\n      \"url\": \"http://localhost:3000/mcp\"\n    }\n  }\n}",
+    "command": null,
+    "notes": [
+      "cursor-scope",
+      "not-tested"
+    ]
+  }
+}

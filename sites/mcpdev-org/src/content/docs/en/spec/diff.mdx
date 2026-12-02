@@ -1,0 +1,65 @@
+---
+title: 'Spec diff: 2025-11-25 → 2026-07-28'
+description: Every method, type and field that changed between the two latest MCP revisions, computed from the official schema.json files, with notes on what each change means.
+pageType: reference
+specVersion: ['2025-11-25', '2026-07-28']
+aliases: ['mcp spec diff', 'mcp 2026-07-28 changes', 'mcp schema diff', 'mcp 规范 区别', 'mcp 新版 改了什么', '2025-11-25 2026-07-28 区别']
+sidebar:
+  order: 2
+  label: Diff 2025-11-25 → 2026-07-28
+sources:
+  - label: MCP specification repository — schema/2025-11-25 and schema/2026-07-28 (commit 9850cae)
+    url: https://github.com/modelcontextprotocol/modelcontextprotocol/tree/9850cae8923b0ee3d19a4476f1010b97aa161a55/schema
+    license: Apache-2.0 (with MIT for unrelicensed contributions)
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Changelog
+    url: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+    accessed: '2026-10-29'
+  - label: MCP specification 2026-07-28 — Deprecated features
+    url: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+    accessed: '2026-10-29'
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import SpecDiff from '@components/spec/SpecDiff.astro';
+
+This page compares the official `schema.json` of the two revisions. The tables are generated when the site is built, from copies of both files kept in our repository, so they show exactly what the schema says. The notes on methods are ours.
+
+<SpecDiff lang="en" section="summary" />
+
+<Aside title="What a schema diff does not show">
+Some of the biggest changes are rules, not types: HTTP headers such as `Mcp-Method`, the `400` and `404` status codes, and which features are **deprecated**. Deprecated features (Roots, Sampling, Logging, HTTP+SSE, Dynamic Client Registration) are still in the schema, so they do not appear as removed here. For those, read the [overview of 2026-07-28](/en/spec/2026-07-28/) and the [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+</Aside>
+
+## Methods
+
+Thirteen methods are gone from the core protocol and three are new.
+
+<SpecDiff lang="en" section="methods" />
+
+## New definitions
+
+Most of the new types serve three features: the per-request `_meta` envelope (`RequestMetaObject`, `ResultMetaObject`), multi round-trip requests (`InputRequiredResult`, `InputRequests`, `InputResponses`) and caching (`CacheableResult`). The `…ResultResponse` types are complete JSON-RPC responses that wrap the matching result, and the error types give each spec error code its own schema.
+
+<SpecDiff lang="en" section="added" />
+
+## Removed definitions
+
+<SpecDiff lang="en" section="removed" />
+
+## Changed definitions
+
+`+` is a field that was added, `−` one that was removed and `~` one whose type or constraints changed. The arrow shows the old and new shape. Two patterns repeat across many rows: results gained a required `resultType`, and list results gained `ttlMs` and `cacheScope`.
+
+<SpecDiff lang="en" section="changed" />
+
+## How this page is built
+
+- The two schema files are copied unmodified from the specification repository at commit `9850cae`, with their SHA-256 hashes recorded next to them. A check fails the build if a file changes without its hash being updated.
+- The diff ignores `description` and `title` text when deciding whether a definition changed structurally. Definitions that differ only in wording are listed separately.
+- Links go to the official schema reference. A few base types have no anchor there; those link to the top of the page.
+
+## Related
+
+- [MCP 2026-07-28 in plain language](/en/spec/2026-07-28/)
+- [Migrate from 2025-11-25 to 2026-07-28](/en/migrate/2025-11-25-to-2026-07-28/)
