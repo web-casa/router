@@ -1,8 +1,8 @@
 ---
-title: "WinBook — Windows 11 与 Windows Server，按任务查"
-description: "按眼前任务组织的 Windows 11 与 Windows Server 文档：安装、开荒、开发、测量、排障。写清版本、实验室证据和回滚路径。"
+title: "WinBook — Windows 11、Server 2025 与 Server 2028 预览版，按任务查"
+description: "按眼前任务组织的 Windows 11 26H2、Windows Server 2025 正式版与 Windows Server 2028 预览版（Build 29706）文档：安装、升级、加固、开发、排障。写清版本、实验室证据和回滚路径。"
 template: splash
-sourceHash: '89dc8b91ddc7d45e'
+sourceHash: 'a47f22e6037252b6'
 ---
 
 import { Image } from 'astro:assets';
@@ -11,13 +11,13 @@ import PinnedTasks from '@components/PinnedTasks.astro';
 import RecentlyVerified from '@components/RecentlyVerified.astro';
 import cleanShot from '../../../assets/lab/win11-26h2-msinfo32.webp';
 import wslShot from '../../../assets/lab/win11-26h2-wsl2-devdrive.webp';
-import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
+import srv2028Shot from '../../../assets/lab/server-2028/upgrade-2025-done-zh.webp';
 
 <div class="wh-home wh-home-splash">
 
 <section class="wh-hero">
   <div class="wh-hero-copy">
-    <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2 · build 26300.9457</p>
+    <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2（26300.9457）· Windows Server 2028 预览版（29706.1000）</p>
     <h1>别再照着过时的<span class="nb">教程</span><span>折腾老 Win 了。</span></h1>
     <p class="wh-lede">网上不少 Windows 教程还停在几年前的版本。这里每篇都标着核验日期和适用的 build，还能不能照做，一眼就知道。</p>
     <HomeSearch />
@@ -68,7 +68,41 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
     <a class="wh-use" href="/zh/server/">
       <span class="wh-type">运维</span>
       <h3>运行 Windows Server</h3>
-      <p>版本、许可、PVE 安装，以及可重建 homelab 的最小角色。</p>
+      <p>Server 2025 正式版基线、17 篇 Windows Server 2028 预览版 E2 实测、PVE 实验与许可。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">最新实测专题 · Build 29706.1000</p>
+    <h2>Windows Server 2028 预览版（17 篇 E2 实机指南）</h2>
+    <p>在 PVE 上完成端到端实测并配全套原生中英文截图——涵盖 Server 2025 就地升级、默认加固 Server Core、原生 NVMe-oF/TCP、ReFS 3.14、AD DS Schema 93 与 IIS 后量子 TLS 1.3。</p>
+  </div>
+  <div class="wh-use-grid">
+    <a class="wh-use" href="/zh/server/2028/whats-new/">
+      <span class="wh-type">2028 · 总览</span>
+      <h3>相对 Server 2025 真正变了什么</h3>
+      <p>Build 29706.1000 逐项实测对比、按负载升级价值评估与到期边界。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/upgrade-from-2025/">
+      <span class="wh-type">2028 · 升级</span>
+      <h3>从 Server 2025 就地升级实测</h3>
+      <p>评估版转换、0xC1900215 与 0xC1900208 飞行签名排障，IIS 升级后留存验证。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/hardened-server-core/">
+      <span class="wh-type">2028 · 安全</span>
+      <h3>默认加固 Server Core 详解</h3>
+      <p>SMB 强制加密、防火墙 Block、RunAsPPL、分页文件加密与 ML-KEM-1024。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/nvme-of-tcp/">
+      <span class="wh-type">2028 · 存储</span>
+      <h3>原生 NVMe-oF/TCP 与 ReFS</h3>
+      <p>内置 stornvmeofi.sys 直连 Linux nvmet-tcp（TCP/4420），含 ReFS 启动与去重。</p>
       <span class="wh-arrow">→</span>
     </a>
   </div>
@@ -109,7 +143,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
       <span class="wh-num">04</span>
       <div>
         <h3>按任务深入</h3>
-        <p>开发、测量、排障，或转向 Windows Server。</p>
+        <p>开发、测量、排障，或实测 Windows Server 2025 / 2028 预览版。</p>
         <a href="/zh/windows/">浏览 Windows →</a>
       </div>
     </li>
@@ -143,14 +177,14 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
         <p>WSL 3.0.3、Ubuntu 24.04，ext4 VHDX 在 D:——ReFS 的性能限制明确写出来，不藏。</p>
       </div>
     </a>
-    <a class="wh-evidence" href="/zh/windows/gaming/memory-integrity/">
+    <a class="wh-evidence" href="/zh/server/2028/upgrade-from-2025/">
       <div class="wh-evidence-shot">
-        <Image src={hvciShot} alt="Windows 安全中心内核隔离页面，显示内存完整性为开。" loading="eager" />
+        <Image src={srv2028Shot} alt="Windows Server 2028 Build 29706.1000 中文桌面 winver 与 PowerShell 核验：Server 2025 就地升级后 IIS 返回 HTTP 200、PowerShell 7.6.9 与 X25519_MLKEM768 自动生效。" loading="eager" />
       </div>
       <div class="wh-evidence-body">
-        <span class="wh-type">E2 · 实测</span>
-        <h3>内存完整性：开、关、测</h3>
-        <p>每种状态 3 轮。CPU/内存差异落在噪声内；页面就写这个结论。</p>
+        <span class="wh-type">E2 · Windows Server 2028</span>
+        <h3>Windows Server 2028 预览版，build 29706.1000</h3>
+        <p>PVE 上完整跑通 Server 2025 → 2028 就地升级：IIS 保持 HTTP 200，PowerShell 7 与后量子 TLS 自动就位。</p>
       </div>
     </a>
   </div>
@@ -169,7 +203,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
     <a class="wh-cat" href="/zh/windows/gaming/measure/"><span class="wh-cat-num">04</span><strong>游戏与性能</strong><small>帧时间、1% low、HVCI</small></a>
     <a class="wh-cat" href="/zh/windows/fixes/dll-runtime/"><span class="wh-cat-num">05</span><strong>故障排查</strong><small>DLL、运行库、0xc000007b</small></a>
     <a class="wh-cat" href="/zh/windows/platform/arm64/"><span class="wh-cat-num">06</span><strong>Windows on Arm</strong><small>Prism、驱动、26H1/26H2</small></a>
-    <a class="wh-cat" href="/zh/server/"><span class="wh-cat-num">07</span><strong>Windows Server</strong><small>版本、许可、角色</small></a>
+    <a class="wh-cat" href="/zh/server/"><span class="wh-cat-num">07</span><strong>Windows Server</strong><small>2025 正式版、2028 预览版、角色</small></a>
     <a class="wh-cat" href="/zh/hardware/"><span class="wh-cat-num">08</span><strong>硬件专区</strong><small>NVIDIA、AMD、Intel、海光</small></a>
     <a class="wh-cat" href="/zh/downloads/"><span class="wh-cat-num">09</span><strong>下载</strong><small>官方 ISO，已核验</small></a>
   </div>
@@ -179,7 +213,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
   <div>
     <span class="wh-trust-icon">01</span>
     <h3>写清 build</h3>
-    <p>每页都写明适用的 Windows build 和版本。26H2 就是 26300，不是笼统的“Windows 11”。</p>
+    <p>每页都写明适用的 Windows build 和版本。26H2 就是 26300，Server 2028 预览版就是 29706。</p>
   </div>
   <div>
     <span class="wh-trust-icon">02</span>

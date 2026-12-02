@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T10:26:35.698Z",
-  "base": "http://127.0.0.1:41507",
+  "generatedAt": "2026-12-02T11:51:38.919Z",
+  "base": "http://127.0.0.1:39743",
   "topK": 8,
   "positive": {
     "total": 64,
@@ -407,11 +407,6 @@
           {
             "url": "/en/docs/",
             "title": "All docs",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -1292,8 +1287,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/powershell7-smb-policy/",
-            "title": "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -1398,8 +1393,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -1451,8 +1446,8 @@
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -1499,13 +1494,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/downloads/server/",
-            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           },
           {
-            "url": "/zh/lab/",
-            "title": "实验室：一个页面凭什么拿到证据徽章",
+            "url": "/zh/downloads/server/",
+            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
             "excerpt": ""
           }
         ]
@@ -1552,8 +1547,8 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/smb-encryption-quic/",
-            "title": "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）",
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           },
           {
@@ -1610,8 +1605,8 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/quick-machine-recovery/",
-            "title": "Windows Server 2028 快速计算机恢复（QMR）：reagentc 与组策略实测",
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           }
         ]
@@ -1762,13 +1757,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/downloads/server/",
-            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           },
           {
-            "url": "/zh/lab/",
-            "title": "实验室：一个页面凭什么拿到证据徽章",
+            "url": "/zh/downloads/server/",
+            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
             "excerpt": ""
           }
         ]
@@ -1838,13 +1833,18 @@
             "excerpt": ""
           },
           {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          },
+          {
             "url": "/en/server/",
             "title": "Windows Server",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]

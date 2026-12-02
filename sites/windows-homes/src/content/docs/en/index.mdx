@@ -1,6 +1,6 @@
 ---
-title: "WinBook — Windows 11 and Windows Server, task-first"
-description: "Windows 11 and Windows Server guides organized by the task in front of you: install, set up, develop, measure, troubleshoot. Build-specific, lab-backed and reversible."
+title: "WinBook — Windows 11, Server 2025 & Server 2028 Preview, task-first"
+description: "Windows 11 26H2, Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29706) guides organized by task: install, upgrade, harden, develop, troubleshoot. Build-specific, lab-backed and reversible."
 template: splash
 ---
 
@@ -10,13 +10,13 @@ import PinnedTasks from '@components/PinnedTasks.astro';
 import RecentlyVerified from '@components/RecentlyVerified.astro';
 import cleanShot from '../../../assets/lab/win11-26h2-msinfo32.webp';
 import wslShot from '../../../assets/lab/win11-26h2-wsl2-devdrive.webp';
-import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
+import srv2028Shot from '../../../assets/lab/server-2028/upgrade-2025-done-en.webp';
 
 <div class="wh-home wh-home-splash">
 
 <section class="wh-hero">
   <div class="wh-hero-copy">
-    <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2 · build 26300.9457</p>
+    <p class="wh-kicker"><span class="wh-live"></span> Windows 11 26H2 (26300.9457) · Windows Server 2028 Preview (29706.1000)</p>
     <h1>Stop following <span><span class="nb">out-of-date</span> tutorials.</span></h1>
     <p class="wh-lede">Plenty of Windows guides online were written for builds long gone. Every page here shows the date it was checked and the build it applies to.</p>
     <HomeSearch />
@@ -67,7 +67,41 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
     <a class="wh-use" href="/en/server/">
       <span class="wh-type">Admin</span>
       <h3>Run Windows Server</h3>
-      <p>Editions, licensing, PVE installs and the minimum roles for a rebuildable homelab.</p>
+      <p>Server 2025 LTSC baseline, 17 Windows Server 2028 Preview E2 guides, PVE labs and licensing.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">New lab series · Build 29706.1000</p>
+    <h2>Windows Server 2028 Preview (17 hands-on E2 guides)</h2>
+    <p>Reproduced end-to-end on PVE with native English &amp; Chinese lab captures — upgrade blockers, Hardened Server Core, NVMe-oF/TCP, ReFS 3.14, AD DS Schema 93, and live post-quantum TLS 1.3.</p>
+  </div>
+  <div class="wh-use-grid">
+    <a class="wh-use" href="/en/server/2028/whats-new/">
+      <span class="wh-type">2028 · Overview</span>
+      <h3>What changed from Server 2025</h3>
+      <p>Real Build 29706.1000 diff, workload upgrade value matrix, and preview expiry boundary.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/upgrade-from-2025/">
+      <span class="wh-type">2028 · Upgrade</span>
+      <h3>In-place upgrade from Server 2025</h3>
+      <p>Eval conversion, 0xC1900215 &amp; 0xC1900208 flightsigning fixes, and IIS survival verified.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/hardened-server-core/">
+      <span class="wh-type">2028 · Security</span>
+      <h3>Hardened Server Core defaults</h3>
+      <p>SMB encryption, Firewall Block, RunAsPPL, encrypted pagefile, and ML-KEM-1024.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/nvme-of-tcp/">
+      <span class="wh-type">2028 · Storage</span>
+      <h3>Native NVMe-oF/TCP &amp; ReFS</h3>
+      <p>Connect inbox stornvmeofi.sys to Linux nvmet-tcp (TCP/4420) plus ReFS Boot &amp; Dedup.</p>
       <span class="wh-arrow">→</span>
     </a>
   </div>
@@ -108,7 +142,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
       <span class="wh-num">04</span>
       <div>
         <h3>Go deeper by task</h3>
-        <p>Develop, measure, troubleshoot or move to Windows Server.</p>
+        <p>Develop, measure, troubleshoot or test Windows Server 2025 / 2028 Preview.</p>
         <a href="/en/windows/">Browse Windows →</a>
       </div>
     </li>
@@ -142,14 +176,14 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
         <p>WSL 3.0.3, Ubuntu 24.04 and the ext4 VHDX on D: — with the ReFS performance caveat stated, not hidden.</p>
       </div>
     </a>
-    <a class="wh-evidence" href="/en/windows/gaming/memory-integrity/">
+    <a class="wh-evidence" href="/en/server/2028/upgrade-from-2025/">
       <div class="wh-evidence-shot">
-        <Image src={hvciShot} alt="Windows Security Core isolation page showing Memory integrity On." loading="eager" />
+        <Image src={srv2028Shot} alt="Windows Server 2028 Build 29706.1000 winver alongside PowerShell verifying in-place upgrade from Server 2025, running IIS HTTP 200, PowerShell 7.6.9, and X25519_MLKEM768." loading="eager" />
       </div>
       <div class="wh-evidence-body">
-        <span class="wh-type">E2 · Measured</span>
-        <h3>Memory integrity: on, off, measured</h3>
-        <p>Three runs per state. The CPU/memory delta was inside the noise; the page says exactly that.</p>
+        <span class="wh-type">E2 · Windows Server 2028</span>
+        <h3>Windows Server 2028 Preview, build 29706.1000</h3>
+        <p>Server 2025 → 2028 in-place upgrade verified on PVE: IIS survives on HTTP 200 with PowerShell 7 and post-quantum TLS active.</p>
       </div>
     </a>
   </div>
@@ -168,7 +202,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
     <a class="wh-cat" href="/en/windows/gaming/measure/"><span class="wh-cat-num">04</span><strong>Gaming &amp; performance</strong><small>Frame time, 1% low, HVCI</small></a>
     <a class="wh-cat" href="/en/windows/fixes/dll-runtime/"><span class="wh-cat-num">05</span><strong>Troubleshoot</strong><small>DLL, runtime, 0xc000007b</small></a>
     <a class="wh-cat" href="/en/windows/platform/arm64/"><span class="wh-cat-num">06</span><strong>Windows on Arm</strong><small>Prism, drivers, 26H1/26H2</small></a>
-    <a class="wh-cat" href="/en/server/"><span class="wh-cat-num">07</span><strong>Windows Server</strong><small>Editions, licensing, roles</small></a>
+    <a class="wh-cat" href="/en/server/"><span class="wh-cat-num">07</span><strong>Windows Server</strong><small>2025 LTSC, 2028 Preview, roles</small></a>
     <a class="wh-cat" href="/en/hardware/"><span class="wh-cat-num">08</span><strong>Hardware</strong><small>NVIDIA, AMD, Intel, Hygon</small></a>
     <a class="wh-cat" href="/en/downloads/"><span class="wh-cat-num">09</span><strong>Downloads</strong><small>Official ISOs, verified</small></a>
   </div>
@@ -178,7 +212,7 @@ import hvciShot from '../../../assets/lab/win11-26h2-hvci-ui.webp';
   <div>
     <span class="wh-trust-icon">01</span>
     <h3>Build-specific</h3>
-    <p>Every page names the Windows build and edition it applies to. 26H2 means 26300, not “Windows 11”.</p>
+    <p>Every page names the Windows build and edition it applies to. 26H2 means 26300; Server 2028 Preview means 29706.</p>
   </div>
   <div>
     <span class="wh-trust-icon">02</span>
