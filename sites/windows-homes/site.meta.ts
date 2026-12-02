@@ -66,6 +66,11 @@ const meta = {
           slug: 'downloads',
         },
         {
+          label: 'Get an ISO',
+          translations: zh('找 ISO'),
+          slug: 'downloads/get',
+        },
+        {
           label: 'Windows 11 & 10 ISOs',
           translations: zh('Windows 11 与 10 ISO'),
           slug: 'downloads/windows',
@@ -385,6 +390,155 @@ const meta = {
             },
           ],
         },
+        {
+          label: 'Files & Explorer',
+          translations: zh('文件与资源管理器'),
+          items: [
+            { label: 'File Explorer', translations: zh('资源管理器'), slug: 'windows/files/explorer' },
+            {
+              label: 'Storage Sense and cleanup',
+              translations: zh('存储感知与清理'),
+              slug: 'windows/files/storage-sense',
+            },
+            {
+              label: 'OneDrive On-Demand',
+              translations: zh('OneDrive 按需文件'),
+              slug: 'windows/files/onedrive-files-on-demand',
+            },
+            {
+              label: 'Symlinks and long paths',
+              translations: zh('符号链接与长路径'),
+              slug: 'windows/files/symlinks-long-paths',
+            },
+          ],
+        },
+        {
+          label: 'Performance',
+          translations: zh('性能与启动'),
+          items: [
+            { label: 'Boot time', translations: zh('开机时间'), slug: 'windows/perf/boot-time' },
+            {
+              label: 'Task Manager numbers',
+              translations: zh('任务管理器数字'),
+              slug: 'windows/perf/task-manager-numbers',
+            },
+            {
+              label: 'Scheduled tasks',
+              translations: zh('计划任务'),
+              slug: 'windows/perf/scheduled-tasks',
+            },
+            { label: 'Services', translations: zh('服务'), slug: 'windows/perf/services' },
+            {
+              label: 'Sleep and Fast Startup',
+              translations: zh('睡眠与快速启动'),
+              slug: 'windows/perf/sleep-hibernate-faststartup',
+            },
+          ],
+        },
+        {
+          label: 'Updates',
+          translations: zh('更新与版本'),
+          items: [
+            {
+              label: 'In-place upgrade repair',
+              translations: zh('就地升级修复'),
+              slug: 'windows/update/inplace-upgrade',
+            },
+            { label: 'Insider Programme', translations: zh('预览体验计划'), slug: 'windows/update/insider' },
+          ],
+        },
+        {
+          label: 'Accounts & sign-in',
+          translations: zh('账户与登录'),
+          items: [
+            {
+              label: 'Local account vs Microsoft account',
+              translations: zh('本地账户与微软账户'),
+              slug: 'windows/account/local-vs-msa',
+            },
+            { label: 'Hello, PIN and password', translations: zh('Hello/PIN/密码'), slug: 'windows/account/hello-pin' },
+            {
+              label: 'A corrupt profile',
+              translations: zh('配置文件损坏'),
+              slug: 'windows/account/profile-corruption',
+            },
+            { label: 'Family safety', translations: zh('家庭安全'), slug: 'windows/account/family-safety' },
+          ],
+        },
+        {
+          label: 'Hardening',
+          translations: zh('安全加固'),
+          items: [
+            {
+              label: 'Core isolation and HVCI',
+              translations: zh('核心隔离与 HVCI'),
+              slug: 'windows/hardening/core-isolation',
+            },
+            { label: 'SmartScreen', translations: zh('SmartScreen'), slug: 'windows/hardening/smartscreen' },
+            {
+              label: 'Controlled folder access',
+              translations: zh('受控文件夹访问'),
+              slug: 'windows/hardening/controlled-folder-access',
+            },
+            {
+              label: 'BitLocker recovery drill',
+              translations: zh('BitLocker 恢复演练'),
+              slug: 'windows/hardening/bitlocker-recovery-drill',
+            },
+          ],
+        },
+        {
+          label: 'Peripherals',
+          translations: zh('外设与输入'),
+          items: [
+            {
+              label: 'Touchpads and pens',
+              translations: zh('触摸板与触控笔'),
+              slug: 'windows/peripherals/touchpad-pen',
+            },
+            { label: 'Printing and scanning', translations: zh('打印与扫描'), slug: 'windows/peripherals/printing' },
+            {
+              label: 'Bluetooth audio',
+              translations: zh('蓝牙音频'),
+              slug: 'windows/peripherals/bluetooth-audio',
+            },
+            { label: 'USB devices', translations: zh('USB 设备'), slug: 'windows/peripherals/usb-device' },
+          ],
+        },
+        {
+          label: 'Audio, video & display',
+          translations: zh('音视频与显示'),
+          items: [
+            {
+              label: 'Colour management',
+              translations: zh('色彩管理'),
+              slug: 'windows/media/colour-management',
+            },
+            { label: 'Fonts and CJK', translations: zh('字体与 CJK'), slug: 'windows/media/fonts-cjk' },
+            { label: 'Screen recording', translations: zh('录屏'), slug: 'windows/media/capture' },
+            { label: 'Video codecs', translations: zh('视频编解码'), slug: 'windows/media/codecs' },
+          ],
+        },
+        {
+          label: 'Remote & sharing',
+          translations: zh('远程与共享'),
+          items: [
+            { label: 'Remote Desktop host', translations: zh('远程桌面主机'), slug: 'windows/remote/rdp-host' },
+            { label: 'Quick Assist', translations: zh('快速助手'), slug: 'windows/remote/quick-assist' },
+            { label: 'LAN shares and SMB', translations: zh('SMB 共享'), slug: 'windows/remote/smb-shares' },
+            { label: 'Phone Link', translations: zh('手机互联'), slug: 'windows/remote/phone-link' },
+          ],
+        },
+        {
+          label: 'Tools & tweaks',
+          translations: zh('工具与定制'),
+          items: [
+            { label: 'Screenshots', translations: zh('截图'), slug: 'windows/customise/screenshot' },
+            { label: 'PowerToys', translations: zh('PowerToys'), slug: 'windows/customise/powertoys' },
+            { label: 'Windows Sandbox', translations: zh('Windows 沙盒'), slug: 'windows/customise/sandbox' },
+            { label: 'Time sync', translations: zh('时间同步'), slug: 'windows/customise/time-sync' },
+          ],
+        },
       ],
     },
     {
@@ -625,155 +779,6 @@ const meta = {
               translations: zh('大文件与超时'),
               slug: 'server/tls/large-files',
             },
-          ],
-        },
-        {
-          label: 'Files & Explorer',
-          translations: zh('文件与资源管理器'),
-          items: [
-            { label: 'File Explorer', translations: zh('资源管理器'), slug: 'windows/files/explorer' },
-            {
-              label: 'Storage Sense and cleanup',
-              translations: zh('存储感知与清理'),
-              slug: 'windows/files/storage-sense',
-            },
-            {
-              label: 'OneDrive On-Demand',
-              translations: zh('OneDrive 按需文件'),
-              slug: 'windows/files/onedrive-files-on-demand',
-            },
-            {
-              label: 'Symlinks and long paths',
-              translations: zh('符号链接与长路径'),
-              slug: 'windows/files/symlinks-long-paths',
-            },
-          ],
-        },
-        {
-          label: 'Performance',
-          translations: zh('性能与启动'),
-          items: [
-            { label: 'Boot time', translations: zh('开机时间'), slug: 'windows/perf/boot-time' },
-            {
-              label: 'Task Manager numbers',
-              translations: zh('任务管理器数字'),
-              slug: 'windows/perf/task-manager-numbers',
-            },
-            {
-              label: 'Scheduled tasks',
-              translations: zh('计划任务'),
-              slug: 'windows/perf/scheduled-tasks',
-            },
-            { label: 'Services', translations: zh('服务'), slug: 'windows/perf/services' },
-            {
-              label: 'Sleep and Fast Startup',
-              translations: zh('睡眠与快速启动'),
-              slug: 'windows/perf/sleep-hibernate-faststartup',
-            },
-          ],
-        },
-        {
-          label: 'Updates',
-          translations: zh('更新与版本'),
-          items: [
-            {
-              label: 'In-place upgrade repair',
-              translations: zh('就地升级修复'),
-              slug: 'windows/update/inplace-upgrade',
-            },
-            { label: 'Insider Programme', translations: zh('预览体验计划'), slug: 'windows/update/insider' },
-          ],
-        },
-        {
-          label: 'Accounts & sign-in',
-          translations: zh('账户与登录'),
-          items: [
-            {
-              label: 'Local account vs Microsoft account',
-              translations: zh('本地账户与微软账户'),
-              slug: 'windows/account/local-vs-msa',
-            },
-            { label: 'Hello, PIN and password', translations: zh('Hello/PIN/密码'), slug: 'windows/account/hello-pin' },
-            {
-              label: 'A corrupt profile',
-              translations: zh('配置文件损坏'),
-              slug: 'windows/account/profile-corruption',
-            },
-            { label: 'Family safety', translations: zh('家庭安全'), slug: 'windows/account/family-safety' },
-          ],
-        },
-        {
-          label: 'Hardening',
-          translations: zh('安全加固'),
-          items: [
-            {
-              label: 'Core isolation and HVCI',
-              translations: zh('核心隔离与 HVCI'),
-              slug: 'windows/hardening/core-isolation',
-            },
-            { label: 'SmartScreen', translations: zh('SmartScreen'), slug: 'windows/hardening/smartscreen' },
-            {
-              label: 'Controlled folder access',
-              translations: zh('受控文件夹访问'),
-              slug: 'windows/hardening/controlled-folder-access',
-            },
-            {
-              label: 'BitLocker recovery drill',
-              translations: zh('BitLocker 恢复演练'),
-              slug: 'windows/hardening/bitlocker-recovery-drill',
-            },
-          ],
-        },
-        {
-          label: 'Peripherals',
-          translations: zh('外设与输入'),
-          items: [
-            {
-              label: 'Touchpads and pens',
-              translations: zh('触摸板与触控笔'),
-              slug: 'windows/peripherals/touchpad-pen',
-            },
-            { label: 'Printing and scanning', translations: zh('打印与扫描'), slug: 'windows/peripherals/printing' },
-            {
-              label: 'Bluetooth audio',
-              translations: zh('蓝牙音频'),
-              slug: 'windows/peripherals/bluetooth-audio',
-            },
-            { label: 'USB devices', translations: zh('USB 设备'), slug: 'windows/peripherals/usb-device' },
-          ],
-        },
-        {
-          label: 'Audio, video & display',
-          translations: zh('音视频与显示'),
-          items: [
-            {
-              label: 'Colour management',
-              translations: zh('色彩管理'),
-              slug: 'windows/media/colour-management',
-            },
-            { label: 'Fonts and CJK', translations: zh('字体与 CJK'), slug: 'windows/media/fonts-cjk' },
-            { label: 'Screen recording', translations: zh('录屏'), slug: 'windows/media/capture' },
-            { label: 'Video codecs', translations: zh('视频编解码'), slug: 'windows/media/codecs' },
-          ],
-        },
-        {
-          label: 'Remote & sharing',
-          translations: zh('远程与共享'),
-          items: [
-            { label: 'Remote Desktop host', translations: zh('远程桌面主机'), slug: 'windows/remote/rdp-host' },
-            { label: 'Quick Assist', translations: zh('快速助手'), slug: 'windows/remote/quick-assist' },
-            { label: 'LAN shares and SMB', translations: zh('SMB 共享'), slug: 'windows/remote/smb-shares' },
-            { label: 'Phone Link', translations: zh('手机互联'), slug: 'windows/remote/phone-link' },
-          ],
-        },
-        {
-          label: 'Tools & tweaks',
-          translations: zh('工具与定制'),
-          items: [
-            { label: 'Screenshots', translations: zh('截图'), slug: 'windows/customise/screenshot' },
-            { label: 'PowerToys', translations: zh('PowerToys'), slug: 'windows/customise/powertoys' },
-            { label: 'Windows Sandbox', translations: zh('Windows 沙盒'), slug: 'windows/customise/sandbox' },
-            { label: 'Time sync', translations: zh('时间同步'), slug: 'windows/customise/time-sync' },
           ],
         },
         {
@@ -1251,28 +1256,17 @@ const meta = {
             },
           ],
         },
-        {
-          label: 'Components',
-          translations: zh('部件'),
-          items: [
-            {
-              label: 'SSD classes',
-              translations: zh('SSD 等级'),
-              slug: 'hardware/ssd',
-            },
-            {
-              label: 'RAM sizing',
-              translations: zh('内存容量'),
-              slug: 'hardware/ram',
-            },
-          ],
-        },
       ],
     },
     {
       label: 'Lab',
       translations: zh('实验室'),
       items: [
+        {
+          label: 'Lab overview',
+          translations: zh('实验室概览'),
+          slug: 'lab',
+        },
         {
           label: 'Test method',
           translations: zh('测试方法'),

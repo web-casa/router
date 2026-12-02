@@ -1,5 +1,5 @@
 ---
-import { allDownloads, checkedAt } from '../data/downloads';
+import { allDownloads, checkedAt, win11Current } from '../data/downloads';
 
 interface Props {
   lang: 'en' | 'zh';
@@ -10,11 +10,11 @@ const main = allDownloads.find((item) => item.id === 'win11-iso-x64')!;
 const arm = allDownloads.find((item) => item.id === 'win11-arm64-iso')!;
 const c = {
   en: {
-    eyebrow: 'Most people come for this', title: 'Windows 11 26H2', sub: 'Official x64 multi-edition ISO. Microsoft generates the link, and it lasts 24 hours.',
+    eyebrow: 'Most people come for this', title: win11Current.release, sub: 'Official x64 multi-edition ISO. Microsoft generates the link, and it lasts 24 hours.',
     cta: 'Get the x64 ISO from Microsoft', arm: 'Arm64 ISO', build: 'Latest build', date: 'Released', updates: 'Home/Pro updates until', checked: 'Checked', server: 'Windows Server', pick: 'Not sure which one?',
   },
   zh: {
-    eyebrow: '大多数人是来下这个的', title: 'Windows 11 26H2', sub: '微软官方 x64 多版本 ISO。下载链接由微软生成，24 小时有效。',
+    eyebrow: '大多数人是来下这个的', title: win11Current.release, sub: '微软官方 x64 多版本 ISO。下载链接由微软生成，24 小时有效。',
     cta: '去微软下载 x64 ISO', arm: 'Arm64 ISO', build: '最新版本号', date: '发布日期', updates: '家庭/专业版更新到', checked: '核验日期', server: 'Windows Server', pick: '不确定下哪个？',
   },
 }[lang];
@@ -33,9 +33,9 @@ const c = {
     <a class="dlh-pick" href="#dl-picker">{c.pick}</a>
   </div>
   <dl class="dlh-facts">
-    <div><dt>{c.build}</dt><dd>26300.9818</dd></div>
-    <div><dt>{c.date}</dt><dd>2026-09-29</dd></div>
-    <div><dt>{c.updates}</dt><dd>2028-10-10</dd></div>
+    <div><dt>{c.build}</dt><dd>{win11Current.build}</dd></div>
+    <div><dt>{c.date}</dt><dd>{win11Current.released}</dd></div>
+    <div><dt>{c.updates}</dt><dd>{win11Current.updatesUntil}</dd></div>
     <div><dt>{c.checked}</dt><dd>{checkedAt}</dd></div>
   </dl>
 </section>

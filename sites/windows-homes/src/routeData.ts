@@ -1,12 +1,14 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 
 /**
- * The home pages use the splash template for their wide layout, but in the WinUI shell every page
- * keeps the NavigationView, so give them the sidebar back (and no "On this page").
+ * Splash pages (home and the ISO finder) use the splash template for their wide layout,
+ * but in the WinUI shell they keep the NavigationView (and drop "On this page").
  */
+const SPLASH_WITH_SIDEBAR = new Set(['en', 'zh', 'en/downloads/get', 'zh/downloads/get']);
+
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
-  if (route.entry.data.template === 'splash' && (route.id === 'en' || route.id === 'zh')) {
+  if (route.entry.data.template === 'splash' && SPLASH_WITH_SIDEBAR.has(route.id)) {
     route.hasSidebar = true;
     route.toc = undefined;
   }

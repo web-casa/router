@@ -1,11 +1,11 @@
 ---
-title: "Windows 管理与开发工具：WAC、RSAT、Sysinternals、PowerShell 7"
-description: "Windows Admin Center、RSAT、Sysinternals、PowerShell 7、Windows Terminal、WinGet、.NET 与 VC++ 运行库的官方下载，以及哪些该装在服务器上。"
+title: "Windows 管理、开发与 Office 工具：WAC、RSAT、Sysinternals、ODT"
+description: "Windows Admin Center、RSAT、Sysinternals、PowerShell 7、Windows Terminal、WinGet、.NET、VC++ 运行库以及 Microsoft 365 / Office 部署工具的官方下载。"
 pageType: vendor
 tested: false
 evidenceLevel: E1
 lastVerifiedAt: '2026-10-30'
-aliases: ['windows admin center 下载', 'rsat 下载', 'sysinternals 下载', 'powershell 7 安装']
+aliases: ['windows admin center 下载', 'rsat 下载', 'sysinternals 下载', 'powershell 7 安装', 'office 部署工具', 'office ltsc 2024']
 sources:
   - label: Microsoft Learn — Windows Admin Center
     url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/overview
@@ -84,6 +84,12 @@ winget install --id Microsoft.Sysinternals --silent
 ```
 WinGet 让实验虚拟机可复现。在生产服务器上 `winget upgrade` 是变更窗口，不是日常习惯。
 </Aside>
+
+## Microsoft 365 与 Office 部署
+
+- **家庭版 / Microsoft 365 / Office 2024**：登录绑定购买记录的微软账户，直接从官方页面拉取在线安装程序。
+- **Office 2021**：已于 **2026-10-13** 停止支持——仍可从原账户重装，但不再获得安全更新，建议升级至受支持版本。
+- **Office 部署工具（ODT）与 Office LTSC 2024**：配合 `configuration.xml` 直接从微软 CDN 自定义下载并部署 Click-to-Run 或批量许可版 Office LTSC 2024，不需要第三方打包工具。
 
 ## 相关
 

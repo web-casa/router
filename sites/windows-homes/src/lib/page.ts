@@ -80,3 +80,17 @@ export const REPO = 'https://github.com/web-casa/router';
 
 /** Path of a content file (relative to the site) inside the repo, for GitHub links. */
 export const repoPath = (filePath: string) => `sites/windows-homes/${filePath}`;
+
+export type PageKind = 'home' | 'hub' | 'tool' | 'article';
+
+const HUB_SLUGS = new Set(['windows', 'server', 'hardware', 'downloads', 'lab']);
+const TOOL_SLUGS = new Set(['docs', 'settings', 'downloads/get']);
+
+/** Single source of truth classifying every route for counts, JSON-LD and Markdown alternates. */
+export function pageKind(id: string | undefined): PageKind {
+  const slug = (id ?? '').replace(/^(en|zh)(?:\/|$)/, '').replace(/(^|\/)index$/, '');
+  if (!slug) return 'home';
+  if (TOOL_SLUGS.has(slug)) return 'tool';
+  if (HUB_SLUGS.has(slug)) return 'hub';
+  return 'article';
+}

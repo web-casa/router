@@ -19,7 +19,8 @@ const c = zh
       system: '选系统', release: '选版本', arch: '选架构', method: '怎么装', language: '选语言',
       search: '搜索语言', none: '没有匹配的语言', done: '下载', ghost: '选完就能下载',
       open: '去微软页面下载', openOther: '打开官方页面', where: '在页面哪里', requires: '前提', license: '许可', size: '大小',
-      restart: '重新选择', info: '查看微软生命周期页', noDl: '不提供下载', pickLang: '在微软页面的语言下拉框里选', hash: '微软公布的 SHA256', copy: '复制', copied: '已复制', check: '下载后运行（把 Win11.iso 换成你的文件名），返回 True 才是原版：',
+      restart: '重新选择', info: '查看微软生命周期页', noDl: '不提供下载', pickLang: '在微软页面的语言下拉框里选', hash: '微软公布的 SHA256', copy: '复制', copied: '已复制', check: '下载后运行（若文件名不同请自行替换），返回 True 才是原版：',
+      noJs: '交互式向导需要开启 JavaScript。你也可以直接浏览', noJsLink: '下载总览与分类清单',
     }
   : {
       title: ['Find the Windows or Office you need', 'in a few clicks'],
@@ -29,7 +30,8 @@ const c = zh
       system: 'System', release: 'Version', arch: 'Architecture', method: 'How to install', language: 'Language',
       search: 'Search languages', none: 'No matching language', done: 'Download', ghost: 'Your download appears here',
       open: 'Download from Microsoft', openOther: 'Open the official page', where: 'Where on the page', requires: 'You need', license: 'Licence', size: 'Size',
-      restart: 'Start over', info: 'See Microsoft’s lifecycle page', noDl: 'No download offered', pickLang: 'In Microsoft’s language menu, choose', hash: 'SHA256 published by Microsoft', copy: 'Copy', copied: 'Copied', check: 'Run this after downloading, using your file name. True means the file is genuine:',
+      restart: 'Start over', info: 'See Microsoft’s lifecycle page', noDl: 'No download offered', pickLang: 'In Microsoft’s language menu, choose', hash: 'SHA256 published by Microsoft', copy: 'Copy', copied: 'Copied', check: 'Run this after downloading (adjust the file name if needed). True means the file is genuine:',
+      noJs: 'The interactive finder requires JavaScript. You can still browse the', noJsLink: 'full download catalogue',
     };
 const groups: Record<WizardRelease['group'], L10n> = {
   release: { en: 'Releases', zh: '正式版' },
@@ -107,9 +109,12 @@ const depth = (path: string) => path.split('.').length + 1;
   <div class="not-content"><DownloadNav lang={lang} current="get" /></div>
 
   <section id="dlf-steps" class="dlf-steps not-content" data-dlf data-copied={c.copied}>
+    <noscript>
+      <p class="dlf-noscript">{c.noJs} <a href={`/${lang}/downloads/`}>{c.noJsLink} →</a></p>
+    </noscript>
     {
       steps.map((step) => (
-        <fieldset class="dlf-step" data-parent={step.parent}>
+        <fieldset class="dlf-step" data-parent={step.parent} hidden={step.parent !== ''}>
           <legend><span class="dlf-n" aria-hidden="true">{step.n}</span><span class="dlf-t">{step.legend}</span></legend>
           <div class="dlf-opts">
             {step.options.map((o, i) => (
@@ -127,7 +132,7 @@ const depth = (path: string) => path.split('.').length + 1;
     }
     {
       wizardLeaves.filter((leaf) => leaf.hashes).map((leaf) => (
-        <fieldset class="dlf-step" data-parent={leaf.path} data-languages>
+        <fieldset class="dlf-step" data-parent={leaf.path} data-languages hidden>
           <legend><span class="dlf-n" aria-hidden="true">{depth(leaf.path)}</span><span class="dlf-t">{c.language}</span></legend>
           <input class="dlf-search" type="search" placeholder={c.search} aria-label={c.search} data-search />
           <div class="dlf-opts dlf-langs">
@@ -147,7 +152,7 @@ const depth = (path: string) => path.split('.').length + 1;
     </div>
     {
       wizardLeaves.map(({ path, item, p2p, hashes }) => (
-        <article class="dlf-step dlf-result" data-path={path}>
+        <article class="dlf-step dlf-result" data-path={path} data-p2p-file={zh && p2p ? p2p.fileName : undefined} hidden>
           <span class="dlf-n" aria-hidden="true">↓</span>
           <h2 class="dlf-t">{item.noDownload ? c.noDl : c.done}</h2>
           <div class="dlf-box">
@@ -213,9 +218,10 @@ const depth = (path: string) => path.split('.').length + 1;
         shown.add(result);
         if (lang) {
           const sha = lang.dataset.sha!;
+          const fileName = lang.dataset.p2p !== undefined && result.dataset.p2pFile ? result.dataset.p2pFile : 'Win11.iso';
           result.querySelector('[data-lang-name]')!.textContent = lang.dataset.name!;
           result.querySelector('[data-sha-out]')!.textContent = sha;
-          result.querySelector('[data-cmd-out]')!.textContent = `(Get-FileHash .\\Win11.iso -Algorithm SHA256).Hash -eq '${sha}'`;
+          result.querySelector('[data-cmd-out]')!.textContent = `(Get-FileHash .\\${fileName} -Algorithm SHA256).Hash -eq '${sha}'`;
           const box = result.querySelector<HTMLElement>('[data-p2p-box]');
           if (box) box.hidden = lang.dataset.p2p === undefined;
         }
@@ -232,8 +238,8 @@ const depth = (path: string) => path.split('.').length + 1;
 
     root.addEventListener('change', (event) => {
       if ((event.target as HTMLElement).matches('[data-search]')) return;
-      const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      render()?.scrollIntoView({ block: 'center', behavior });
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+      render()?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
     });
     root.addEventListener('input', (event) => {
       const box = event.target as HTMLInputElement;
@@ -276,8 +282,21 @@ const depth = (path: string) => path.split('.').length + 1;
 </script>
 
 <style>
-  :global(:root:has(.dlf)) {
-    --sl-content-width: 67.5rem;
+  :global(:root:has(.dlf-steps)) {
+    --sl-content-width: min(67.5rem, 100%);
+  }
+  .dlf-noscript {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    border: 1px solid var(--f-warn-st);
+    border-radius: var(--f-r-l);
+    background: var(--f-warn-bg);
+    color: var(--f-fg1);
+    font-size: 14px;
+  }
+  .dlf-noscript a {
+    color: var(--f-link);
+    font-weight: 600;
   }
   .dlf {
     font: 15px/22px var(--f-sans);
@@ -388,6 +407,9 @@ const depth = (path: string) => path.split('.').length + 1;
     .dlf-step {
       animation: none;
     }
+  }
+  :global(:root[data-motion='off']) .dlf-step {
+    animation: none;
   }
   legend {
     display: block;

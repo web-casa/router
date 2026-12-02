@@ -5,11 +5,16 @@
  */
 import { getCollection } from 'astro:content';
 import Search from './Search.astro';
+import { pageKind } from '../lib/page';
 
 const locale = Astro.locals.starlightRoute.locale ?? 'en';
 const zh = locale === 'zh';
-const docs = (await getCollection('docs')).filter((d) => d.id.startsWith(`${locale}/`));
-const lab = docs.filter((d) => d.data.evidenceLevel === 'E2').length;
+const docs = (await getCollection('docs')).filter((d) => {
+  if (!d.id.startsWith(`${locale}/`)) return false;
+  const kind = pageKind(d.id);
+  return kind === 'article' || kind === 'hub' || d.id === `${locale}/downloads/get`;
+});
+const lab = docs.filter((d) => d.data.evidenceLevel === 'E2' && d.data.tested === true).length;
 const updated = docs.map((d) => String(d.data.lastVerifiedAt ?? '')).sort().at(-1);
 ---
 

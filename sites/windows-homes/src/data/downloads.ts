@@ -795,6 +795,17 @@ export const lifecycle = lifecycleRows.map((row) => {
   return { ...row, state, status: stateLabel[state] };
 });
 
+const win11HomePro = lifecycle.find((row) => row.product.en === 'Windows 11 26H2 (Home/Pro)');
+if (!win11HomePro) throw new Error('downloads: missing Windows 11 26H2 (Home/Pro) lifecycle row');
+
+/** Single source of truth for the featured Windows 11 hero facts; bump `build` when servicing updates ship. */
+export const win11Current = {
+  release: 'Windows 11 26H2',
+  build: '26300.9818',
+  released: win11HomePro.start,
+  updatesUntil: win11HomePro.mainstream,
+} as const;
+
 /** The six items most people arrive for; rendered on the hub page. */
 const pick = (items: DownloadItem[], id: string): DownloadItem => {
   const found = items.find((item) => item.id === id);

@@ -20,7 +20,7 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import LifecycleTable from '@components/LifecycleTable.astro';
 import DownloadGrid from '@components/DownloadGrid.astro';
-import { lifecycle, featuredDownloads, categoryCounts } from '../../../../data/downloads';
+import { lifecycle, featuredDownloads, categoryCounts, checkedAt } from '../../../../data/downloads';
 import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
 import DownloadHero from '@components/DownloadHero.astro';
@@ -47,7 +47,7 @@ Why it matters:
 - Mirrors and “pre-activated” ISOs are the most common Windows malware delivery path. A patched `boot.wim` looks identical until you run it.
 - We would rather link to a page that stays correct than to a file that rots in three weeks.
 
-Links were last checked on **2026-10-30**. That proves the page answered, not that a specific build is still current, so read the version on the vendor page before downloading. The Insider pages only show their sign-in gate to our checks.
+Links were last checked on **{checkedAt}**. That proves the page answered, not that a specific build is still current, so read the version on the vendor page before downloading. The Insider pages only show their sign-in gate to our checks.
 
 ## Which download do I actually need?
 
@@ -74,14 +74,14 @@ Links were last checked on **2026-10-30**. That proves the page answered, not th
   </a>
   <a class="wh-use" href="/en/downloads/tools/">
     <span class="wh-type">{categoryCounts.tools} downloads</span>
-    <h3>Admin and developer tools</h3>
-    <p>Windows Admin Center, RSAT, Sysinternals, PowerShell 7, Terminal, WinGet, .NET and the VC++ runtime.</p>
+    <h3>Admin, developer &amp; Office tools</h3>
+    <p>Windows Admin Center, RSAT, Sysinternals, PowerShell 7, Terminal, WinGet, .NET, VC++ runtime and Microsoft 365 / Office deployment.</p>
     <span class="wh-arrow">→</span>
   </a>
   <a class="wh-use" href="/en/downloads/lab/">
     <span class="wh-type">{categoryCounts.lab} downloads</span>
     <h3>Lab and media utilities</h3>
-    <p>Proxmox VE, VirtIO Windows drivers, Rufus, Ventoy, balenaEtcher and 7-Zip — with verification steps.</p>
+    <p>Proxmox VE, VirtIO Windows drivers, Rufus, Ventoy, balenaEtcher, 7-Zip, Surface drivers and PC Health Check — with verification steps.</p>
     <span class="wh-arrow">→</span>
   </a>
 </div>
@@ -103,7 +103,7 @@ Status is worked out from these dates each time the site builds.
 
 ## Verify before you install
 
-Microsoft lists SHA256 values by language on the Windows 11 ISO pages (39 languages for x64, 38 for Arm64). The Evaluation Center pages we checked do not always show one; for those, keep the file from the vendor page and check the signature of any installer.
+Microsoft lists SHA256 values by language on the Windows 11 ISO pages (our ISO finder carries checksums for all 38 shared x64/Arm64 languages). The Evaluation Center pages we checked do not always show one; for those, keep the file from the vendor page and check the signature of any installer.
 
 <VerifyBlock lang="en" />
 

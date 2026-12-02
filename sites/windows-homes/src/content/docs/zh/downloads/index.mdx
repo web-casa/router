@@ -20,7 +20,7 @@ sources:
 import { Aside } from '@astrojs/starlight/components';
 import LifecycleTable from '@components/LifecycleTable.astro';
 import DownloadGrid from '@components/DownloadGrid.astro';
-import { lifecycle, featuredDownloads, categoryCounts } from '../../../../data/downloads';
+import { lifecycle, featuredDownloads, categoryCounts, checkedAt } from '../../../../data/downloads';
 import DownloadNav from '@components/DownloadNav.astro';
 import PageSources from '@components/PageSources.astro';
 import DownloadHero from '@components/DownloadHero.astro';
@@ -47,7 +47,7 @@ import VerifyBlock from '@components/VerifyBlock.astro';
 - 来路不明的镜像站和“已激活”ISO 是 Windows 恶意软件最常见的投放方式。无论从哪里下载，都要以微软公布的哈希为准。被改过的 `boot.wim` 在运行前和原版一模一样。
 - 与其给你一个三周后就失效的文件链接，不如给一个长期正确的页面。
 
-链接最近一次核对是 **2026-10-30**。这只能说明页面打得开，不代表某个版本还是最新的，下载前还是看一眼厂商页面上的版本号。预览体验页面要登录，我们核对时只能看到登录提示。
+链接最近一次核对是 **{checkedAt}**。这只能说明页面打得开，不代表某个版本还是最新的，下载前还是看一眼厂商页面上的版本号。预览体验页面要登录，我们核对时只能看到登录提示。
 
 ## 我到底该下哪个？
 
@@ -74,14 +74,14 @@ import VerifyBlock from '@components/VerifyBlock.astro';
   </a>
   <a class="wh-use" href="/zh/downloads/tools/">
     <span class="wh-type">{categoryCounts.tools} 个下载</span>
-    <h3>管理与开发工具</h3>
-    <p>Windows Admin Center、RSAT、Sysinternals、PowerShell 7、Terminal、WinGet、.NET 与 VC++ 运行库。</p>
+    <h3>管理、开发与 Office 工具</h3>
+    <p>Windows Admin Center、RSAT、Sysinternals、PowerShell 7、Terminal、WinGet、.NET、VC++ 运行库与 Microsoft 365 / Office 部署工具。</p>
     <span class="wh-arrow">→</span>
   </a>
   <a class="wh-use" href="/zh/downloads/lab/">
     <span class="wh-type">{categoryCounts.lab} 个下载</span>
     <h3>实验室与介质工具</h3>
-    <p>Proxmox VE、VirtIO Windows 驱动、Rufus、Ventoy、balenaEtcher、7-Zip——附校验步骤。</p>
+    <p>Proxmox VE、VirtIO Windows 驱动、Rufus、Ventoy、balenaEtcher、7-Zip、Surface 驱动与电脑健康状况检查——附校验步骤。</p>
     <span class="wh-arrow">→</span>
   </a>
 </div>
@@ -103,7 +103,7 @@ import VerifyBlock from '@components/VerifyBlock.astro';
 
 ## 安装前先校验
 
-Windows 11 的 ISO 页面按语言列出了 SHA256（x64 有 39 种语言，Arm64 有 38 种）。我们看过的评估中心页面不一定给哈希，这时要确认文件来自厂商页面，并检查安装包的签名。
+Windows 11 的 ISO 页面按语言列出了 SHA256（本站找 ISO 向导内置了 x64/Arm64 共有的全部 38 种语言校验值）。我们看过的评估中心页面不一定给哈希，这时要确认文件来自厂商页面，并检查安装包的签名。
 
 <VerifyBlock lang="zh" />
 

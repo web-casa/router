@@ -6,12 +6,17 @@
 import { getCollection } from 'astro:content';
 import Glyph from './shell/Glyph.astro';
 import Icon from './shell/Icon.astro';
+import { pageKind } from '../lib/page';
 
 const locale = Astro.locals.starlightRoute.locale ?? 'en';
 const zh = locale === 'zh';
-const docs = (await getCollection('docs')).filter((d) => d.id.startsWith(`${locale}/`));
+const docs = (await getCollection('docs')).filter((d) => {
+  if (!d.id.startsWith(`${locale}/`)) return false;
+  const kind = pageKind(d.id);
+  return kind === 'article' || kind === 'hub' || d.id === `${locale}/downloads/get`;
+});
 const lab = docs
-  .filter((d) => d.data.evidenceLevel === 'E2' && d.data.lastVerifiedAt)
+  .filter((d) => d.data.evidenceLevel === 'E2' && d.data.tested === true && d.data.lastVerifiedAt)
   .sort((a, b) => String(b.data.lastVerifiedAt).localeCompare(String(a.data.lastVerifiedAt)) || a.id.localeCompare(b.id))
   .slice(0, 2);
 

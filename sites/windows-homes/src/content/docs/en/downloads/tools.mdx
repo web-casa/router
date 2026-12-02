@@ -1,11 +1,11 @@
 ---
-title: "Windows admin and developer tools: WAC, RSAT, Sysinternals, PowerShell 7"
-description: "Official downloads for Windows Admin Center, RSAT, Sysinternals, PowerShell 7, Windows Terminal, WinGet, .NET and the VC++ runtime — and which ones belong on a server."
+title: "Windows admin, developer & Office tools: WAC, RSAT, Sysinternals, ODT"
+description: "Official downloads for Windows Admin Center, RSAT, Sysinternals, PowerShell 7, Windows Terminal, WinGet, .NET, VC++ runtime and Microsoft 365 / Office deployment."
 pageType: vendor
 tested: false
 evidenceLevel: E1
 lastVerifiedAt: '2026-10-30'
-aliases: ['windows admin center download', 'rsat download', 'sysinternals download', 'powershell 7 install']
+aliases: ['windows admin center download', 'rsat download', 'sysinternals download', 'powershell 7 install', 'office deployment tool', 'office ltsc 2024']
 sources:
   - label: Microsoft Learn — Windows Admin Center
     url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview
@@ -84,6 +84,12 @@ winget install --id Microsoft.Sysinternals --silent
 ```
 WinGet makes a lab VM reproducible. `winget upgrade` on a production server is a change window, not a maintenance habit.
 </Aside>
+
+## Microsoft 365 & Office deployment
+
+- **Home / Microsoft 365 / Office 2024:** sign in to the Microsoft account holding your purchase and run the online installer directly from Microsoft.
+- **Office 2021:** mainstream/extended support ended **2026-10-13** — reinstallable from your account, but no longer receiving security updates.
+- **Office Deployment Tool (ODT) & Office LTSC 2024:** use ODT with a `configuration.xml` to deploy Click-to-Run builds or volume-licensed Office LTSC 2024 directly from Microsoft’s CDN without third-party repackagers.
 
 ## Related
 

@@ -8,7 +8,7 @@ interface Props {
 const { lang } = Astro.props;
 ---
 
-<div class="dlf not-content">
+<div class="dl-faq not-content">
   {
     downloadFaq.map((f) => (
       <details>
@@ -20,7 +20,7 @@ const { lang } = Astro.props;
 </div>
 
 <style>
-  .dlf {
+  .dl-faq {
     margin: 12px 0 28px;
     border: 1px solid var(--f-card-st);
     border-radius: var(--f-r-xl);
