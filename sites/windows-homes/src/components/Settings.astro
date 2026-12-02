@@ -178,7 +178,7 @@ const sizes = [14, 15, 16, 17, 18];
       <span><b>WinBook</b><small>{t.aboutD}</small></span>
       <span class="tr wh-about">
         <a class="wh-btn sub" href={REPO} rel="noopener noreferrer"><Icon name="code" />{t.source}</a>
-        <a class="wh-btn sub" href="/llms.txt"><Icon name="md" />llms.txt</a>
+        <a class="wh-btn sub" href={zh ? '/zh/llms.txt' : '/llms.txt'}><Icon name="md" />llms.txt</a>
         <span class="built">{t.built} {built}</span>
       </span>
     </div>

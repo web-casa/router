@@ -111,6 +111,8 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
 </script>
 
 <script>
+  import { expandQuery, type AliasMap } from '../lib/search-aliases';
+
   type Sub = { title: string; url: string; excerpt: string };
   type Data = { url: string; meta: { title?: string }; excerpt: string; sub_results?: Sub[] };
   type Pagefind = {
@@ -119,6 +121,7 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
     debouncedSearch: (q: string, o?: object, ms?: number) => Promise<{ results: Array<{ data: () => Promise<Data> }> } | null>;
   };
 
+  const basePrefix = import.meta.env.BASE_URL.replace(/\/$/, '');
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   // Pagefind excerpts are our own text with <mark> added; keep only the marks.
   const marks = (s: string) => esc(s.replace(/<\/?mark>/g, '\u0001')).replace(/\u0001([^\u0001]*)\u0001/g, '<mark>$1</mark>');
@@ -128,13 +131,28 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
 
   let pf: Promise<Pagefind> | null = null;
   const load = () =>
-    (pf ??= import(/* @vite-ignore */ `${import.meta.env.BASE_URL.replace(/\/$/, '')}/pagefind/pagefind.js`).then(
+    (pf ??= import(/* @vite-ignore */ `${basePrefix}/pagefind/pagefind.js`).then(
       async (m: Pagefind) => {
         await m.options({ excerptLength: 18 });
         await m.init();
         return m;
       },
     ));
+
+  const aliasCache = new Map<string, Promise<AliasMap>>();
+  const loadAliases = (locale: string): Promise<AliasMap> => {
+    let cached = aliasCache.get(locale);
+    if (!cached) {
+      cached = fetch(`${basePrefix}/search-aliases/${locale}.json`)
+        .then((res) => (res.ok ? (res.json() as Promise<AliasMap>) : {}))
+        .catch(() => {
+          console.warn(`[search] failed to load search aliases for ${locale}`);
+          return {};
+        });
+      aliasCache.set(locale, cached);
+    }
+    return cached;
+  };
 
   class Search extends HTMLElement {
     input = this.querySelector('input')!;
@@ -149,6 +167,7 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
       if (this.hasAttribute('data-hero')) this.cycle(JSON.parse(this.dataset.queries || '[]'));
       this.input.addEventListener('focus', () => {
         load().catch(() => {});
+        loadAliases(this.dataset.locale ?? 'en');
         if (this.input.value.trim()) this.show(true);
       });
       this.input.addEventListener('input', () => this.query(this.input.value));
@@ -235,14 +254,22 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
       if (!q) return this.show(false);
       if (this.dataset.dev) return this.note(this.dataset.dev);
       let pagefind: Pagefind;
+      let aliases: AliasMap;
       try {
         if (!pf) this.note(this.dataset.loading!);
-        pagefind = await load();
+        [pagefind, aliases] = await Promise.all([load(), loadAliases(this.dataset.locale ?? 'en')]);
       } catch {
         return this.note(this.dataset.dev ?? this.dataset.none!);
       }
-      const res = await pagefind.debouncedSearch(q, {}, 120);
+      if (seq !== this.seq) return;
+      const expanded = expandQuery(q, aliases);
+      let res = await pagefind.debouncedSearch(expanded, {}, 120);
       if (res === null || seq !== this.seq) return; // superseded by a newer keystroke
+      if (res.results.length === 0 && expanded !== q) {
+        // Fallback to raw query if alias/filler expansion yielded zero hits.
+        res = await pagefind.debouncedSearch(q, {}, 0);
+        if (res === null || seq !== this.seq) return;
+      }
       const data = await Promise.all(res.results.slice(0, 8).map((r) => r.data()));
       if (seq !== this.seq) return;
       if (!data.length) return this.note(this.dataset.none!);

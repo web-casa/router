@@ -1,22 +1,16 @@
 ---
 import RiskBadge from './RiskBadge.astro';
 import { pick } from '../lib/i18n';
-
-interface Row {
-  name: string;
-  mechanism: string;
-  delta: string;
-  risk: 'R0' | 'R1' | 'R2' | 'R3';
-  rollback: string;
-  track?: 'stable' | 'extreme';
-}
+import { tweakLedgers, type TweakLedgerId, type TweakRow } from '../data/tweaks';
 
 interface Props {
-  rows: Row[];
+  id?: TweakLedgerId;
+  rows?: TweakRow[];
   caption?: string;
 }
 
 const locale = Astro.locals.starlightRoute.locale ?? 'en';
+const lang: 'en' | 'zh' = locale === 'zh' ? 'zh' : 'en';
 const t = pick(locale, {
   en: {
     change: 'Change',
@@ -36,7 +30,9 @@ const t = pick(locale, {
   },
 });
 
-const { rows, caption } = Astro.props;
+const ledger = Astro.props.id ? tweakLedgers[Astro.props.id] : undefined;
+const rows = Astro.props.rows ?? ledger?.rows[lang] ?? [];
+const caption = Astro.props.caption ?? ledger?.caption[lang];
 ---
 
 <div class="tweak-ledger">

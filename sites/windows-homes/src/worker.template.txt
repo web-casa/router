@@ -1,0 +1,89 @@
+// Generated at build time into dist/_worker.js from src/worker.template.js + fleet.config.json + src/data/redirects.ts.
+// Single source of truth for root locale routing, 301 redirects, noindex protection and apex host normalization.
+const DOMAIN = __DOMAIN__;
+const APEX = `https://${DOMAIN}`;
+const INDEXABLE = __INDEXABLE__;
+const REDIRECTS = __REDIRECTS__;
+const PREVIEW_HOSTS = new Set([`preview.winbook.pages.dev`, `preview.windows-homes.pages.dev`]);
+
+/** Pick `zh` if a Chinese preference outranks English, otherwise `en`. */
+function pickLocale(header) {
+  const ranked = (header || '')
+    .split(',')
+    .map((part) => {
+      const [tag, ...params] = part.trim().toLowerCase().split(';');
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+      return { tag, q: q ? Number(q.slice(2)) : 1 };
+    })
+    .filter((item) => item.tag && item.q > 0)
+    .sort((a, b) => b.q - a.q);
+  for (const { tag } of ranked) {
+    if (tag === 'zh' || tag.startsWith('zh-')) return 'zh';
+    if (tag === 'en' || tag.startsWith('en-')) return 'en';
+  }
+  return 'en';
+}
+
+function redirect(location, status, extra = {}) {
+  return new Response(null, { status, headers: { location, ...extra } });
+}
+
+function normalizePath(pathname) {
+  if (pathname === '/zh-hans' || pathname.startsWith('/zh-hans/')) {
+    return `/zh/${pathname.slice('/zh-hans/'.length)}`;
+  }
+  const key = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (key in REDIRECTS) return REDIRECTS[key];
+  return null;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const host = url.hostname.toLowerCase();
+
+    if (INDEXABLE) {
+      const isLegacyHost =
+        host === `www.${DOMAIN}` ||
+        host === 'winbook.pages.dev' ||
+        host === 'windows-homes.pages.dev' ||
+        ((host.endsWith('.winbook.pages.dev') || host.endsWith('.windows-homes.pages.dev')) && !PREVIEW_HOSTS.has(host));
+
+      if (isLegacyHost) {
+        let targetPath = url.pathname;
+        if (targetPath === '/') targetPath = '/en/';
+        else targetPath = normalizePath(targetPath) ?? targetPath;
+        return redirect(`${APEX}${targetPath}${url.search}`, 301);
+      }
+    }
+
+    if (url.pathname === '/') {
+      const locale = pickLocale(request.headers.get('accept-language'));
+      return redirect(`${url.origin}/${locale}/${url.search}`, 302, {
+        vary: 'Accept-Language',
+        'cache-control': 'no-store',
+      });
+    }
+
+    const mapped = normalizePath(url.pathname);
+    if (mapped) {
+      return redirect(`${url.origin}${mapped}${url.search}`, 301);
+    }
+
+    if (!INDEXABLE && url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', {
+        status: 200,
+        headers: {
+          'content-type': 'text/plain; charset=utf-8',
+          'x-robots-tag': 'noindex',
+        },
+      });
+    }
+
+    const response = await env.ASSETS.fetch(request);
+    if (INDEXABLE) return response;
+    const out = new Response(response.body, response);
+    out.headers.set('X-Robots-Tag', 'noindex');
+    return out;
+  },
+};

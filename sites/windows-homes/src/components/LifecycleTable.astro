@@ -1,5 +1,5 @@
 ---
-import type { L10n } from '../data/downloads';
+import { lifecycle, type L10n } from '../data/downloads';
 
 interface Row {
   product: L10n;
@@ -10,11 +10,13 @@ interface Row {
 }
 
 interface Props {
-  rows: readonly Row[];
+  rows?: readonly Row[];
+  family?: 'all' | 'client' | 'server';
   lang: 'en' | 'zh';
 }
 
-const { rows, lang } = Astro.props;
+const { family = 'all', lang } = Astro.props;
+const rows = Astro.props.rows ?? (family === 'all' ? lifecycle : lifecycle.filter((r) => r.family === family));
 const t = (v: L10n) => v[lang];
 const head = {
   en: { product: 'Product', start: 'Start', mainstream: 'Mainstream end', extended: 'Extended end', status: 'Status', none: '—' },

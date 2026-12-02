@@ -4,6 +4,7 @@
  * markup is reduced to its text.
  */
 import * as downloads from '../data/downloads';
+import { tweakLedgers, type TweakLedgerId, type TweakRow } from '../data/tweaks';
 import { win11IsoLanguages } from '../data/win11-iso-hashes';
 import type { DownloadItem } from '../data/downloads';
 
@@ -29,6 +30,8 @@ const LABEL = {
     aside: { note: 'Note', tip: 'Tip', caution: 'Caution', danger: 'Danger' },
     where: { settings: 'Settings', terminal: 'Terminal (admin)', pve: 'PVE host', vm: 'Virtual machine', physical: 'Physical PC' },
     lifecycle: ['Product', 'Start', 'Mainstream ends', 'Extended ends', 'Status'],
+    tweakHead: ['Change', 'What it changes', 'Measured delta', 'Risk', 'Rollback'],
+    track: { stable: 'stable', extreme: 'extreme' },
   },
   zh: {
     tested: '测试环境', build: '版本号', edition: '版本', arch: '架构', evidence: '证据',
@@ -37,6 +40,8 @@ const LABEL = {
     aside: { note: '注意', tip: '提示', caution: '警告', danger: '危险' },
     where: { settings: '设置', terminal: '终端（管理员）', pve: 'PVE 宿主机', vm: '虚拟机', physical: '物理机' },
     lifecycle: ['产品', '发布', '主流支持结束', '扩展支持结束', '状态'],
+    tweakHead: ['改动', '改了什么', '实测差异', '风险', '回滚'],
+    track: { stable: '稳定', extreme: '激进' },
   },
 };
 
@@ -112,9 +117,13 @@ export function toMarkdown(body: string, data: Data, opts: { locale: string; url
       .map((i) => `- **[${i.name[lang]}](${i.url})** (${i.format[lang]}; ${i.arch.join(', ')}; ${i.status}; ${L.channel}: ${i.channel[lang]}; ${L.licence}: ${i.license[lang]}). ${i.notes[lang]}${i.requires ? ` ${i.requires[lang]}.` : ''}${i.size ? ` ${i.size[lang]}.` : ''}`)
       .join('\n');
   });
-  md = md.replace(/<LifecycleTable[^>]*\/>/g, () => {
+  md = md.replace(/<LifecycleTable([^>]*)\/>/g, (_, a: string) => {
+    const p = attrs(a);
     const h = L.lifecycle;
-    const rows = downloads.lifecycle.map(
+    const filtered = p.family === 'client' || p.family === 'server'
+      ? downloads.lifecycle.filter((r) => r.family === p.family)
+      : downloads.lifecycle;
+    const rows = filtered.map(
       (r) => `| ${r.product[lang]} | ${r.start} | ${r.mainstream} | ${r.extended ?? '-'} | ${r.status[lang]} |`,
     );
     return `| ${h.join(' | ')} |\n|${h.map(() => '---').join('|')}|\n${rows.join('\n')}`;
@@ -133,8 +142,9 @@ export function toMarkdown(body: string, data: Data, opts: { locale: string; url
     return `${routes}\n\n| ${lang === 'zh' ? '语言' : 'Language'} | x64 SHA256 | Arm64 SHA256 |\n|---|---|---|\n${rows}`;
   });
   md = md.replace(/<DownloadFaq[^>]*\/>/g, () => downloads.downloadFaq.map((f) => `**${f.q[lang]}**\n\n${f.a[lang]}`).join('\n\n'));
-  md = md.replace(/<VerifyBlock[^>]*\/>/g, () => {
-    code.push('```powershell\nGet-FileHash .\\Win11_26H2_x64.iso -Algorithm SHA256\nGet-AuthenticodeSignature .\\installer.exe | Format-List Status, SignerCertificate\n```');
+  md = md.replace(/<VerifyBlock([^>]*)\/>/g, (_, a: string) => {
+    const file = attrs(a).file || 'Win11_26H2_x64.iso';
+    code.push(`\`\`\`powershell\nGet-FileHash .\\${file} -Algorithm SHA256\nGet-AuthenticodeSignature .\\installer.exe | Format-List Status, SignerCertificate\n\`\`\``);
     return `\u0000${code.length - 1}\u0000`;
   });
   md = md.replace(/<P2PMirrors[^>]*\/>/g, () =>
@@ -147,7 +157,23 @@ export function toMarkdown(body: string, data: Data, opts: { locale: string; url
     const name = p.href ? `[${p.vendor}](${p.href})` : p.vendor;
     return `- **${name}**${p.driver ? ` (${p.driver})` : ''}: ${p.note ?? ''}`;
   });
-  md = md.replace(/<TweakLedger[\s\S]*?\/>/g, '');
+  md = md.replace(/<RiskBadge([^>]*)\/>/g, (_, a: string) => {
+    const p = attrs(a);
+    const tr = p.track ? L.track[p.track as keyof typeof L.track] ?? p.track : '';
+    return `[${[p.level, tr].filter(Boolean).join(' · ')}]`;
+  });
+  md = md.replace(/<TweakLedger([\s\S]*?)\/>/g, (_, a: string) => {
+    const id = attrs(a).id as TweakLedgerId | undefined;
+    const ledger = id && id in tweakLedgers ? tweakLedgers[id] : undefined;
+    if (!ledger) return '';
+    const h = L.tweakHead;
+    const rows = (ledger.rows[lang] as readonly TweakRow[]).map((r) => {
+      const risk = r.track ? `${r.risk} (${L.track[r.track]})` : r.risk;
+      return `| ${r.name} | ${r.mechanism} | ${r.delta} | ${risk} | ${r.rollback} |`;
+    });
+    const cap = ledger.caption[lang] ? `*${ledger.caption[lang]}*\n\n` : '';
+    return `${cap}| ${h.join(' | ')} |\n|${h.map(() => '---').join('|')}|\n${rows.join('\n')}`;
+  });
   // Anything else built from data at render time has no Markdown form.
   md = md.replace(/<[A-Z]\w*\b[^>]*\/>/g, '');
 

@@ -1,36 +1,52 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro';
 import { productOf } from '../lib/i18n';
-import { downloadJsonLd } from '../lib/download-schema';
+import { pageKind } from '../lib/page';
+import { buildPageGraph } from '../lib/schema';
+import { indexable } from '../lib/site';
 
-const id = Astro.locals.starlightRoute.id;
+const route = Astro.locals.starlightRoute;
+const id = route.id;
+const locale: 'en' | 'zh' = route.locale === 'zh' ? 'zh' : 'en';
+const zh = locale === 'zh';
+const site = Astro.site ?? new URL('https://winbook.fyi/');
 const product = productOf(id);
-const schemas = downloadJsonLd(id, new URL(Astro.url.pathname, Astro.site).href);
+const ogImage = new URL(zh ? '/og/zh.png' : '/og/en.png', site).href;
+const kind = pageKind(id);
+const hasMarkdownAlt = kind === 'article' || kind === 'hub' || id === `${locale}/downloads/get`;
+const mdUrl = hasMarkdownAlt ? new URL(`${Astro.url.pathname.replace(/\/$/, '')}.md`, site).href : null;
+const data = route.entry.data as { title: string; description?: string; lastVerifiedAt?: string };
+const graph = buildPageGraph({
+  id,
+  locale,
+  site,
+  pathname: Astro.url.pathname,
+  title: data.title,
+  description: data.description,
+  lastVerifiedAt: data.lastVerifiedAt,
+  lastUpdated: route.lastUpdated,
+  ogImage,
+  sidebar: route.sidebar as any,
+});
 ---
 
 <Default />
-{schemas.map((schema) => <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />)}
+{!indexable && <meta name="robots" content="noindex, nofollow" />}
+{mdUrl && <link rel="alternate" type="text/markdown" href={mdUrl} />}
+<script is:inline type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />
 {product && <meta data-pagefind-filter="product[content]" content={product} />}
 
 {/* Social previews: one card per locale. Starlight emits the rest of the OG tags. */}
-{(() => {
-  const zh = Astro.locals.starlightRoute.locale === 'zh';
-  const url = new URL(zh ? '/og/zh.png' : '/og/en.png', Astro.site);
-  return (
-    <Fragment>
-      <meta property="og:image" content={url.href} />
-      <meta property="og:image:type" content="image/png" />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta
-        property="og:image:alt"
-        content={zh ? 'WinBook：按任务组织的 Windows 文档，winbook.fyi' : 'WinBook: task-first Windows docs, winbook.fyi'}
-      />
-      <meta name="twitter:image" content={url.href} />
-      <meta name="twitter:image:alt" content={zh ? 'WinBook 文档站' : 'WinBook documentation'} />
-    </Fragment>
-  );
-})()}
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta
+  property="og:image:alt"
+  content={zh ? 'WinBook：按任务组织的 Windows 文档，winbook.fyi' : 'WinBook: task-first Windows docs, winbook.fyi'}
+/>
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image:alt" content={zh ? 'WinBook 文档站' : 'WinBook documentation'} />
 
 {/* Inlined so the pane mode and reader settings apply before first paint. */}
 <script is:inline>

@@ -65,35 +65,7 @@ import PageSources from '@components/PageSources.astro';
 
 ## 改动账本（表结构示例）
 
-<TweakLedger
-  caption="只有实测后才填行。“待测”是刻意的：没有数据就没有百分比。"
-  rows={[
-    {
-      name: '内存完整性（HVCI）',
-      mechanism: '关闭 VBS/HVCI 的内核完整性检查，减少虚拟化开销',
-      delta: '待测（M-V）',
-      risk: 'R2',
-      rollback: 'Windows 安全中心 → 设备安全性 → 内核隔离 → 内存完整性 → 开',
-      track: 'stable'
-    },
-    {
-      name: '硬件加速 GPU 调度',
-      mechanism: '把 GPU 调度从 CPU 移到 GPU 调度器',
-      delta: '待测（M-V）',
-      risk: 'R1',
-      rollback: '设置 → 系统 → 屏幕 → 显示卡 → 更改默认图形设置 → 关',
-      track: 'stable'
-    },
-    {
-      name: '核心停泊覆盖',
-      mechanism: '让选定核心不休眠，改变调度行为',
-      delta: '待测（M-V）',
-      risk: 'R2',
-      rollback: '恢复导出的电源计划 GUID，或执行 `powercfg /restoredefaultschemes`',
-      track: 'extreme'
-    }
-  ]}
-/>
+<TweakLedger id="gaming-measure" />
 
 ## GPU 直通虚拟机的额外限制
 

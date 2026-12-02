@@ -65,35 +65,7 @@ Run the same five-pass sequence. If the delta is inside the noise band, publish 
 
 ## Tweak ledger (schema example)
 
-<TweakLedger
-  caption="Rows are filled only after a measured run. “Pending” is deliberate: no data, no percentage."
-  rows={[
-    {
-      name: 'Memory integrity (HVCI)',
-      mechanism: 'Disables VBS/HVCI kernel integrity checks; reduces virtualization overhead',
-      delta: 'Pending (M-V)',
-      risk: 'R2',
-      rollback: 'Windows Security → Device security → Core isolation → Memory integrity → On',
-      track: 'stable'
-    },
-    {
-      name: 'Hardware-accelerated GPU scheduling',
-      mechanism: 'Moves GPU scheduling from the CPU to the GPU scheduler',
-      delta: 'Pending (M-V)',
-      risk: 'R1',
-      rollback: 'Settings → System → Display → Graphics → Change default graphics settings → Off',
-      track: 'stable'
-    },
-    {
-      name: 'Core parking override',
-      mechanism: 'Keeps selected cores unparked; changes scheduler behavior',
-      delta: 'Pending (M-V)',
-      risk: 'R2',
-      rollback: 'Restore the exported power-plan GUID or `powercfg /restoredefaultschemes`',
-      track: 'extreme'
-    }
-  ]}
-/>
+<TweakLedger id="gaming-measure" />
 
 ## Passthrough-VM caveats
 

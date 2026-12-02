@@ -1,4 +1,4 @@
-/** Structured data for the download pages, built from the same catalogue the pages render. */
+/** Structured data nodes for the download pages, built from the same catalogue the pages render. */
 import {
   downloadFaq,
   labDownloads,
@@ -15,17 +15,24 @@ const lists: Record<string, DownloadItem[]> = {
   lab: labDownloads,
 };
 
-export function downloadJsonLd(id: string, pageUrl: string): object[] {
+function applicationCategory(item: DownloadItem): string {
+  if (item.kind === 'image') return 'OperatingSystem';
+  if (item.kind === 'driver') return 'DriverApplication';
+  return 'UtilitiesApplication';
+}
+
+export function downloadSchemaNodes(id: string, pageUrl: string): Record<string, unknown>[] {
   const match = /^(en|zh)\/downloads(?:\/(\w+))?$/.exec(id);
   if (!match || match[2] === 'get') return [];
   const lang = match[1] as 'en' | 'zh';
+  const inLanguage = lang === 'zh' ? 'zh-CN' : 'en';
   if (!match[2]) {
     return [
       {
-        '@context': 'https://schema.org',
         '@type': 'FAQPage',
+        '@id': `${pageUrl}#faq`,
         url: pageUrl,
-        inLanguage: lang,
+        inLanguage,
         mainEntity: downloadFaq.map((f) => ({
           '@type': 'Question',
           name: f.q[lang],
@@ -38,24 +45,31 @@ export function downloadJsonLd(id: string, pageUrl: string): object[] {
   if (!items) return [];
   return [
     {
-      '@context': 'https://schema.org',
       '@type': 'ItemList',
+      '@id': `${pageUrl}#downloads`,
       url: pageUrl,
-      inLanguage: lang,
+      inLanguage,
       numberOfItems: items.length,
       itemListElement: items.map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        item: {
-          '@type': 'SoftwareApplication',
-          name: item.name[lang],
-          url: item.url,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'Windows',
-          processorRequirements: item.arch.join(', '),
-          publisher: { '@type': 'Organization', name: item.vendor },
-          description: item.notes[lang],
-        },
+        item: item.noDownload
+          ? {
+              '@type': 'WebPage',
+              name: item.name[lang],
+              url: item.url,
+              description: item.notes[lang],
+            }
+          : {
+              '@type': 'SoftwareApplication',
+              name: item.name[lang],
+              url: item.url,
+              applicationCategory: applicationCategory(item),
+              operatingSystem: 'Windows',
+              processorRequirements: item.arch.join(', '),
+              publisher: { '@type': 'Organization', name: item.vendor },
+              description: item.notes[lang],
+            },
       })),
     },
   ];
