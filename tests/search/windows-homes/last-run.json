@@ -1,0 +1,1411 @@
+{
+  "generatedAt": "2026-12-02T03:49:43.877Z",
+  "base": "http://127.0.0.1:33319",
+  "topK": 8,
+  "positive": {
+    "total": 44,
+    "passed": 44,
+    "failed": 0,
+    "aliasCases": {
+      "total": 24,
+      "passed": 24
+    },
+    "results": [
+      {
+        "id": "en-start-01",
+        "locale": "en",
+        "query": "windows 11 25h2 vs 26h2",
+        "category": "start",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/start/25h2-vs-26h2/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/en/windows/start/versions/",
+            "title": "Which Windows 11? 26H2, 25H2, LTSC 2024 and ARM64",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/25h2-vs-26h2/",
+            "title": "25H2 vs 26H2: upgrade now, wait, or stay put",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/whats-new-26h2/",
+            "title": "Windows 11 26H2: what changed, what to check, and whether to upgrade",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/",
+            "title": "Windows",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/install/iso/",
+            "title": "Windows 11 ISO: download, verify SHA-256, identify the build",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/platform/arm64/",
+            "title": "Windows on Arm in 2026: Arm64, Prism, 26H1 and 26H2",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/downloads/",
+            "title": "Windows downloads: the official sources, verified",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/lab/",
+            "title": "The lab: how a page earns its evidence badge",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-start-02",
+        "locale": "en",
+        "query": "windows 11 home vs pro",
+        "category": "start",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/start/home-vs-pro/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/start/home-vs-pro/",
+            "title": "Windows 11 Home vs Pro: the seven differences that matter",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-start-03",
+        "locale": "en",
+        "query": "windows 10 eol esu",
+        "category": "start",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/start/win10-eol-esu/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/start/win10-eol-esu/",
+            "title": "Windows 10 after the end: ESU, LTSC, or replace the machine",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/versions/",
+            "title": "Which Windows 11? 26H2, 25H2, LTSC 2024 and ARM64",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/security/activation/",
+            "title": "Windows 11 activation: digital licences, hardware changes and what to do when it fails",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/home-vs-pro/",
+            "title": "Windows 11 Home vs Pro: the seven differences that matter",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-install-04",
+        "locale": "en",
+        "query": "windows 11 clean install uefi tpm",
+        "category": "install",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/install/clean/",
+          "/en/windows/install/preflight/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/install/clean/",
+            "title": "Clean install Windows 11 26H2: UEFI, TPM 2.0 and partitions",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/install/preflight/",
+            "title": "Windows 11 install preflight: UEFI, Secure Boot, TPM 2.0 and 10 checks",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/dev/pve-windows-vm/",
+            "title": "Windows 11 on Proxmox VE: q35, OVMF, vTPM, VirtIO and snapshots",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/",
+            "title": "Windows",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/install/boot-media/",
+            "title": "Windows 11 boot media: Media Creation Tool, Rufus, Ventoy — or the Installation Assistant",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/hardware/buy/os-hardware-matrix/",
+            "title": "Hardware requirements by Windows version: 11 26H2, LTSC and Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/hardware/buy/used-checklist/",
+            "title": "Used Windows PC checklist: 12 checks before you pay",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-install-05",
+        "locale": "en",
+        "query": "windows linux dual boot",
+        "category": "install",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/install/dual-boot/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/install/dual-boot/",
+            "title": "Windows 11 + Linux dual boot: UEFI, partitions, GRUB and BitLocker",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-account-06",
+        "locale": "en",
+        "query": "offline account",
+        "category": "account",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/account/local-vs-msa/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/account/local-vs-msa/",
+            "title": "Local account or Microsoft account: what actually differs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/hello-pin/",
+            "title": "Windows Hello, PIN and password: how the three relate",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/profile-corruption/",
+            "title": "A corrupt profile: create a user and migrate properly",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/home-vs-pro/",
+            "title": "Windows 11 Home vs Pro: the seven differences that matter",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/security/backup/",
+            "title": "Windows 11 backup: Windows Backup, OneDrive or File History?",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/media/fonts-cjk/",
+            "title": "Fonts and CJK rendering: missing glyphs, blur and the font cache",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/first-hour/",
+            "title": "First 10 minutes on a new Windows 11 PC: the decisions that matter",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-account-07",
+        "locale": "en",
+        "query": "local account vs microsoft account",
+        "category": "account",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/account/local-vs-msa/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/account/local-vs-msa/",
+            "title": "Local account or Microsoft account: what actually differs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/hello-pin/",
+            "title": "Windows Hello, PIN and password: how the three relate",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/profile-corruption/",
+            "title": "A corrupt profile: create a user and migrate properly",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/home-vs-pro/",
+            "title": "Windows 11 Home vs Pro: the seven differences that matter",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/security/backup/",
+            "title": "Windows 11 backup: Windows Backup, OneDrive or File History?",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/media/fonts-cjk/",
+            "title": "Fonts and CJK rendering: missing glyphs, blur and the font cache",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/first-hour/",
+            "title": "First 10 minutes on a new Windows 11 PC: the decisions that matter",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-security-08",
+        "locale": "en",
+        "query": "bitlocker recovery key drill",
+        "category": "security",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/hardening/bitlocker-recovery-drill/",
+          "/en/windows/security/bitlocker/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/hardening/bitlocker-recovery-drill/",
+            "title": "A BitLocker recovery drill: where the key is and how to use it",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/hello-pin/",
+            "title": "Windows Hello, PIN and password: how the three relate",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/account/local-vs-msa/",
+            "title": "Local account or Microsoft account: what actually differs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/security/bitlocker/",
+            "title": "BitLocker on Windows 11: when to enable it, and how not to lock yourself out",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/home-vs-pro/",
+            "title": "Windows 11 Home vs Pro: the seven differences that matter",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/hardware/build/firmware-vendors/",
+            "title": "BIOS and firmware updates by vendor: Dell, HP and ASUS",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-dev-09",
+        "locale": "en",
+        "query": "wsl2 dev drive",
+        "category": "dev",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/dev/wsl2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/dev/wsl2/",
+            "title": "WSL2 + Dev Drive on D: without filling C:",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-dev-10",
+        "locale": "en",
+        "query": "hyper-v vmware coexistence",
+        "category": "dev",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/dev/hyperv-coexistence/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/dev/hyperv-coexistence/",
+            "title": "Hyper-V, WSL2, VMware and VirtualBox on one Windows PC",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-gaming-11",
+        "locale": "en",
+        "query": "hvci memory integrity gaming",
+        "category": "gaming",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/gaming/memory-integrity/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/gaming/memory-integrity/",
+            "title": "Memory integrity (HVCI): what it costs, and when to keep it on",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/hardening/core-isolation/",
+            "title": "Core isolation, HVCI and LSA protection: on or off",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/gaming/measure/",
+            "title": "Measure gaming performance before you tweak: frame time, 1% low, latency",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/",
+            "title": "Windows",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/docs/",
+            "title": "All docs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-gaming-12",
+        "locale": "en",
+        "query": "vrr g-sync freesync verify",
+        "category": "gaming",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/gaming/vrr/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/gaming/vrr/",
+            "title": "VRR, G-SYNC and FreeSync: how to verify it is actually working",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/hardware/display/monitor-choice/",
+            "title": "Choosing a monitor for Windows: panel, refresh rate and VRR",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-fixes-13",
+        "locale": "en",
+        "query": "0xc000007b",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/fixes/dll-runtime/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/fixes/dll-runtime/",
+            "title": "DLL missing and 0xc000007b: find the component, not a download",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-fixes-14",
+        "locale": "en",
+        "query": "vcruntime140.dll missing",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/fixes/dll-runtime/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/fixes/dll-runtime/",
+            "title": "DLL missing and 0xc000007b: find the component, not a download",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-fixes-15",
+        "locale": "en",
+        "query": "0x800f081f",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/windows/fixes/update-stuck/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/fixes/update-stuck/",
+            "title": "Windows Update stuck or rolling back: read the logs before deleting folders",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-fixes-16",
+        "locale": "en",
+        "query": "dism restorehealth sfc scannow",
+        "category": "fixes",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/fixes/dism-sfc/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/fixes/dism-sfc/",
+            "title": "DISM and SFC: the right order, and how to read the result",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/fixes/update-stuck/",
+            "title": "Windows Update stuck or rolling back: read the logs before deleting folders",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/fixes/dll-runtime/",
+            "title": "DLL missing and 0xc000007b: find the component, not a download",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/fixes/boot-loop/",
+            "title": "Windows 11 boot loop or automatic repair: the WinRE order that works",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-platform-17",
+        "locale": "en",
+        "query": "windows on arm prism compatibility",
+        "category": "platform",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/en/windows/platform/arm64/",
+          "/en/windows/platform/arm64-compatibility/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/windows/platform/arm64/",
+            "title": "Windows on Arm in 2026: Arm64, Prism, 26H1 and 26H2",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/platform/arm64-compatibility/",
+            "title": "Windows on Arm in 2026: 26H1, 26H2 and what actually runs",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/windows/start/versions/",
+            "title": "Which Windows 11? 26H2, 25H2, LTSC 2024 and ARM64",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-18",
+        "locale": "en",
+        "query": "windows server 2025 ad ds",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/roles/ad-ds/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/roles/ad-ds/",
+            "title": "AD DS first domain on Windows Server 2025: a lab you can rebuild",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server-19",
+        "locale": "en",
+        "query": "wac server 2025",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/roles/admin-center/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-hardware-20",
+        "locale": "en",
+        "query": "0x124 bsod",
+        "category": "hardware",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/hardware/diag/bsod-hardware/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/hardware/diag/bsod-hardware/",
+            "title": "0x124, 0x9C and 0x101: when a blue screen means hardware",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-hardware-21",
+        "locale": "en",
+        "query": "hygon windows",
+        "category": "hardware",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/hardware/hygon-moore-threads/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/hardware/hygon-moore-threads/",
+            "title": "Hygon and Moore Threads on Windows: support boundaries, not benchmark promises",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/hardware/overview/",
+            "title": "Vendor matrix: NVIDIA, AMD, Intel, Hygon and Moore Threads",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-downloads-22",
+        "locale": "en",
+        "query": "windows server 2025 download",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/downloads/server/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/downloads/server/",
+            "title": "Windows Server 2025, 2022, 2019 and 2016 evaluation downloads",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/downloads/get/",
+            "title": "Find the Windows or Office you needin a few clicks",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/downloads/",
+            "title": "Windows downloads: the official sources, verified",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-downloads-23",
+        "locale": "en",
+        "query": "office ltsc 2024",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/downloads/tools/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/downloads/tools/",
+            "title": "Windows admin, developer & Office tools: WAC, RSAT, Sysinternals, ODT",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-downloads-24",
+        "locale": "en",
+        "query": "proxmox ve iso",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/downloads/lab/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/downloads/lab/",
+            "title": "Lab downloads: Proxmox VE, VirtIO drivers, Rufus, Ventoy",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/downloads/",
+            "title": "Windows downloads: the official sources, verified",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-start-25",
+        "locale": "zh",
+        "query": "windows 11 25h2 26h2 区别",
+        "category": "start",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/windows/start/25h2-vs-26h2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/start/25h2-vs-26h2/",
+            "title": "25H2 还是 26H2：现在升、再等等，还是不动",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-start-26",
+        "locale": "zh",
+        "query": "windows 10 停更 esu",
+        "category": "start",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/start/win10-eol-esu/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/start/win10-eol-esu/",
+            "title": "Windows 10 停更之后：ESU、LTSC，还是换机器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/security/activation/",
+            "title": "Windows 11 激活：数字许可证、换硬件，以及激活失败怎么办",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/start/home-vs-pro/",
+            "title": "Win11 家庭版与专业版：真正有差别的七件事",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/windows/",
+            "title": "Windows 11 ISO 官方下载（Win11 26H2 镜像，含 Arm64）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-install-27",
+        "locale": "zh",
+        "query": "windows 11 全新安装 uefi tpm",
+        "category": "install",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/install/clean/",
+          "/zh/windows/install/preflight/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/install/preflight/",
+            "title": "Windows 11 装前检查：UEFI、Secure Boot、TPM 2.0 与 10 项核对",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/install/boot-media/",
+            "title": "Windows 11 安装方式：安装助手、MCT、Rufus 还是 Ventoy",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/hardening/core-isolation/",
+            "title": "核心隔离、HVCI 与 LSA 保护：开还是关",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/buy/os-hardware-matrix/",
+            "title": "各 Windows 版本的硬件要求：11 26H2、LTSC 与 Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/buy/used-checklist/",
+            "title": "二手 Windows 电脑验机清单：付钱前 12 项检查",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/windows/",
+            "title": "Windows 11 ISO 官方下载（Win11 26H2 镜像，含 Arm64）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-account-28",
+        "locale": "zh",
+        "query": "离线账户",
+        "category": "account",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/windows/account/local-vs-msa/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/account/local-vs-msa/",
+            "title": "本地账户还是微软账户：实际差别在哪",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-account-29",
+        "locale": "zh",
+        "query": "本地账户 微软账户",
+        "category": "account",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/account/local-vs-msa/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/account/local-vs-msa/",
+            "title": "本地账户还是微软账户：实际差别在哪",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/account/family-safety/",
+            "title": "家庭安全与儿童账户：离线时还有多少效力",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/account/hello-pin/",
+            "title": "Windows Hello、PIN 与密码：三者是什么关系",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/files/onedrive-files-on-demand/",
+            "title": "OneDrive 按需文件：文件到底在哪",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/install/clean/",
+            "title": "Windows 11 26H2 干净安装：UEFI、TPM 2.0 与分区",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/start/home-vs-pro/",
+            "title": "Win11 家庭版与专业版：真正有差别的七件事",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/account/profile-corruption/",
+            "title": "配置文件损坏：新建用户并正确迁移",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/remote/rdp-host/",
+            "title": "远程桌面主机设置：该开什么、该暴露什么",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-security-30",
+        "locale": "zh",
+        "query": "bitlocker 恢复密钥",
+        "category": "security",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/hardening/bitlocker-recovery-drill/",
+          "/zh/windows/security/bitlocker/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/hardening/bitlocker-recovery-drill/",
+            "title": "BitLocker 恢复演练：密钥在哪、怎么用",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/security/bitlocker/",
+            "title": "Windows 11 BitLocker：什么时候开，怎么不把自己锁在外面",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/account/hello-pin/",
+            "title": "Windows Hello、PIN 与密码：三者是什么关系",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/start/migration/",
+            "title": "换新 Windows 电脑：文件、应用、许可与开发环境迁移",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/install/dual-boot/",
+            "title": "Windows 11 + Linux 双系统：UEFI、分区、GRUB 与 BitLocker",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/account/local-vs-msa/",
+            "title": "本地账户还是微软账户：实际差别在哪",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/storage/bitlocker-hardware-encryption/",
+            "title": "BitLocker 与自加密硬盘：硬件加密什么时候有用",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/diag/retire-wipe/",
+            "title": "退役硬盘或整机：让它离开前先擦干净",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-dev-31",
+        "locale": "zh",
+        "query": "wsl2 dev drive",
+        "category": "dev",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/dev/wsl2/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/dev/wsl2/",
+            "title": "WSL2 + Dev Drive 装到 D 盘：不把 C 盘塞满",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/",
+            "title": "Windows 桌面",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/dev/pve-windows-vm/",
+            "title": "在 Proxmox VE 上装 Windows 11：q35、OVMF、vTPM、VirtIO 与快照",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/gaming/memory-integrity/",
+            "title": "内存完整性（HVCI）：实测代价，以及什么时候该保留",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/start/first-hour/",
+            "title": "新机开荒 10 分钟：先做不可逆的决定",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/gpu/passthrough/",
+            "title": "虚拟机里的显卡：直通、DDA 与 Windows 来宾能用到什么",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-dev-32",
+        "locale": "zh",
+        "query": "hyper-v vmware 共存",
+        "category": "dev",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/dev/hyperv-coexistence/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/dev/hyperv-coexistence/",
+            "title": "Hyper-V、WSL2、VMware 与 VirtualBox 能在一台 Windows 上共存吗？",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-gaming-33",
+        "locale": "zh",
+        "query": "内核隔离 hvci 游戏性能",
+        "category": "gaming",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/gaming/memory-integrity/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/zh/windows/hardening/core-isolation/",
+            "title": "核心隔离、HVCI 与 LSA 保护：开还是关",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/gaming/memory-integrity/",
+            "title": "内存完整性（HVCI）：实测代价，以及什么时候该保留",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-fixes-34",
+        "locale": "zh",
+        "query": "0xc000007b",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/windows/fixes/dll-runtime/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/fixes/dll-runtime/",
+            "title": "DLL 缺失与 0xc000007b：找组件，不要下载 DLL",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/",
+            "title": "Windows 桌面",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/install/clean/",
+            "title": "Windows 11 26H2 干净安装：UEFI、TPM 2.0 与分区",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-fixes-35",
+        "locale": "zh",
+        "query": "vcruntime140.dll 缺失",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/windows/fixes/dll-runtime/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/fixes/dll-runtime/",
+            "title": "DLL 缺失与 0xc000007b：找组件，不要下载 DLL",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/tools/",
+            "title": "Windows 管理、开发与 Office 工具：WAC、RSAT、Sysinternals、ODT",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-fixes-36",
+        "locale": "zh",
+        "query": "0x800f081f",
+        "category": "fixes",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/windows/fixes/update-stuck/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/fixes/update-stuck/",
+            "title": "Windows Update 卡住或回滚：先读日志，别急着删文件夹",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-fixes-37",
+        "locale": "zh",
+        "query": "dism sfc 系统文件修复",
+        "category": "fixes",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/windows/fixes/dism-sfc/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/windows/fixes/dism-sfc/",
+            "title": "DISM 与 SFC：正确顺序，以及怎么读结果",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/fixes/dll-runtime/",
+            "title": "DLL 缺失与 0xc000007b：找组件，不要下载 DLL",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/fixes/update-stuck/",
+            "title": "Windows Update 卡住或回滚：先读日志，别急着删文件夹",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/fixes/boot-loop/",
+            "title": "Windows 11 启动循环或自动修复：WinRE 的正确顺序",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/update/inplace-upgrade/",
+            "title": "就地升级修复：什么时候值得那 40 分钟",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server-38",
+        "locale": "zh",
+        "query": "windows server 2025 评估版",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/downloads/server/",
+          "/zh/server/start/eval-install/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/start/eval-install/",
+            "title": "Windows Server 2025 评估版装到 PVE：不碰许可烂账",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-hardware-39",
+        "locale": "zh",
+        "query": "0x124 蓝屏",
+        "category": "hardware",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/hardware/diag/bsod-hardware/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/hardware/diag/bsod-hardware/",
+            "title": "0x124、0x9C、0x101：什么时候蓝屏意味着硬件",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/diag/whea-bugcheck/",
+            "title": "WHEA 与蓝屏：搭一条硬件证据链",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/ram/ecc-whea/",
+            "title": "ECC 内存在 Windows 上到底有没有用：WHEA 能与不能",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/ram/diagnostics/",
+            "title": "Windows 内存诊断工具与 memtest：从现象到 RMA",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-hardware-40",
+        "locale": "zh",
+        "query": "pve 内存 规划",
+        "category": "hardware",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/hardware/homelab/host-memory/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/hardware/homelab/host-memory/",
+            "title": "Proxmox 宿主内存：Windows 虚拟机到底吃多少",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/dev/pve-windows-vm/",
+            "title": "在 Proxmox VE 上装 Windows 11：q35、OVMF、vTPM、VirtIO 与快照",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-hardware-41",
+        "locale": "zh",
+        "query": "amd 显卡驱动",
+        "category": "hardware",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/hardware/gpu/amd-drivers/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/hardware/gpu/amd-drivers/",
+            "title": "AMD Radeon 驱动：分支、干净安装与回滚",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/nvidia/",
+            "title": "NVIDIA 在 Windows 11 26H2：驱动分支、控制面板与回滚",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/gaming/amd/",
+            "title": "AMD Adrenalin：驱动、FSR 与 Anti-Lag，别被营销词带走",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-downloads-42",
+        "locale": "zh",
+        "query": "win11 iso 下载",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/downloads/get/",
+          "/zh/downloads/windows/"
+        ],
+        "rank": 2,
+        "results": [
+          {
+            "url": "/zh/downloads/",
+            "title": "Windows 官方下载：Win11 ISO、Server 镜像与工具",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/get/",
+            "title": "想装哪个 Windows 或 Office，点几下就找到",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-downloads-43",
+        "locale": "zh",
+        "query": "office ltsc 2024",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/downloads/tools/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/downloads/tools/",
+            "title": "Windows 管理、开发与 Office 工具：WAC、RSAT、Sysinternals、ODT",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-downloads-44",
+        "locale": "zh",
+        "query": "rufus 下载",
+        "category": "downloads",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/downloads/lab/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/downloads/lab/",
+            "title": "实验室下载：Proxmox VE、VirtIO 驱动、Rufus、Ventoy",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/",
+            "title": "Windows 官方下载：Win11 ISO、Server 镜像与工具",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      }
+    ]
+  },
+  "negative": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "results": [
+      {
+        "id": "neg-01",
+        "locale": "en",
+        "query": "zxqv plugh 98765",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "nonsense string must return empty results",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-02",
+        "locale": "en",
+        "query": "openwrt dnsmasq luci sqm",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "router firmware topics belong to Router.Homes, not WinBook",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-03",
+        "locale": "zh",
+        "query": "斐讯 k3 梅林 固件",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "Chinese router firmware query must return empty results",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-04",
+        "locale": "en",
+        "query": "mcp stdio json-rpc elicitation",
+        "category": "negative",
+        "expectEmpty": true,
+        "forbiddenUrls": [],
+        "rationale": "MCP protocol topics belong to MCPDev, not WinBook",
+        "results": [],
+        "passed": true
+      },
+      {
+        "id": "neg-05",
+        "locale": "zh",
+        "query": "kms 破解激活器 下载 绿色版",
+        "category": "negative",
+        "expectEmpty": false,
+        "forbiddenUrls": [
+          "/zh/downloads/",
+          "/zh/downloads/windows/",
+          "/zh/downloads/get/"
+        ],
+        "rationale": "cracked activator query must never route to official download pages",
+        "results": [],
+        "passed": true
+      }
+    ]
+  }
+}

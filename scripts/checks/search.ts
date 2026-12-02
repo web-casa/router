@@ -68,6 +68,7 @@ if (new Set(contract.queries.map((q) => q.id)).size !== contract.queries.length)
 for (const q of contract.queries) {
   if (!localeSet.has(q.locale)) throw new Error(`${q.id}: bad locale ${q.locale}`);
   if (!q.expectedUrls.length) throw new Error(`${q.id}: expectedUrls empty`);
+  if (typeof q.aliasCase !== 'boolean') throw new Error(`${q.id}: aliasCase must be boolean`);
 }
 
 const negativeContract = JSON.parse(await readFile(negativePath, 'utf8')) as NegativeContract;
@@ -81,13 +82,6 @@ for (const q of negativeContract.queries) {
   if (!q.expectEmpty && !q.forbiddenUrls.length) {
     throw new Error(`${q.id}: negative query needs expectEmpty or forbiddenUrls`);
   }
-}
-if (new Set(contract.queries.map((q) => q.id)).size !== contract.queries.length) {
-  throw new Error('query ids must be unique');
-}
-for (const q of contract.queries) {
-  if (!localeSet.has(q.locale)) throw new Error(`${q.id}: bad locale ${q.locale}`);
-  if (!q.expectedUrls.length) throw new Error(`${q.id}: expectedUrls empty`);
 }
 
 await access(path.join(root, 'pagefind/pagefind.js')).catch(() => {
@@ -179,23 +173,75 @@ interface CaseResult {
 }
 
 
-/** Wait until the Pagefind UI stops changing: two identical snapshots in a row (or 6s). */
-async function settle(page: Page) {
+type SearchMode = 'pagefind-ui' | 'wh-search';
+
+const WH_BOX = 'wh-search:not([data-hero])';
+const WH_INPUT = `${WH_BOX} input[role="combobox"]`;
+const WH_SUG = `${WH_BOX} .wh-sug`;
+const WH_RESULTS = `${WH_BOX} .wh-sug-list a.r:not(.sub)`;
+const WH_MAX_ITEMS = 8;
+
+async function detectSearchMode(page: Page): Promise<SearchMode> {
+  if ((await page.locator(WH_INPUT).count()) > 0) return 'wh-search';
+  return 'pagefind-ui';
+}
+
+/** Wait until the search UI stops changing: two identical settled snapshots in a row (or 6s). */
+async function settle(page: Page, mode: SearchMode) {
   const snapshot = () =>
-    page.evaluate(() => {
-      const links = [...document.querySelectorAll('.pagefind-ui__result-link')].map((el) => el.getAttribute('href'));
-      const message = document.querySelector('.pagefind-ui__message')?.textContent ?? '';
-      return `${links.join('|')}#${message.trim()}`;
-    });
-  await page.waitForTimeout(500);
+    mode === 'wh-search'
+      ? page.evaluate(
+          ({ boxSel, sugSel, resSel }) => {
+            const box = document.querySelector<HTMLElement>(boxSel);
+            const sug = document.querySelector<HTMLElement>(sugSel);
+            const loading = box?.dataset.loading ?? '';
+            const none = box?.querySelector('.wh-sug-list .none')?.textContent?.trim() ?? '';
+            const links = [...document.querySelectorAll(resSel)].map((el) => el.getAttribute('href'));
+            const ready = Boolean(sug && !sug.hidden && none !== loading && (links.length > 0 || none.length > 0));
+            return { ready, sig: `${links.join('|')}#${none}` };
+          },
+          { boxSel: WH_BOX, sugSel: WH_SUG, resSel: WH_RESULTS },
+        )
+      : page.evaluate(() => {
+          const links = [...document.querySelectorAll('.pagefind-ui__result-link')].map((el) => el.getAttribute('href'));
+          const message = document.querySelector('.pagefind-ui__message')?.textContent ?? '';
+          return { ready: true, sig: `${links.join('|')}#${message.trim()}` };
+        });
+
+  await page.waitForTimeout(350);
   let previous = await snapshot();
   const deadline = Date.now() + 6000;
   while (Date.now() < deadline) {
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(200);
     const current = await snapshot();
-    if (current === previous) return;
+    if (current.ready && previous.ready && current.sig === previous.sig) return;
     previous = current;
   }
+}
+
+async function runQuery(page: Page, mode: SearchMode, query: string): Promise<RawResult[]> {
+  const input = page.locator(mode === 'wh-search' ? WH_INPUT : '.pagefind-ui__search-input');
+  await input.fill('');
+  await page.waitForTimeout(80);
+  await input.fill(query);
+  await settle(page, mode);
+
+  if (mode === 'wh-search') {
+    return page.locator(WH_RESULTS).evaluateAll((els) =>
+      els.map((el) => ({
+        url: String(el.getAttribute('href') || ''),
+        title: String(el.querySelector('b')?.textContent || el.textContent || '').trim(),
+        excerpt: '',
+      })),
+    );
+  }
+  return page.locator('.pagefind-ui__result-link').evaluateAll((els) =>
+    els.map((el) => ({
+      url: String(el.getAttribute('href') || ''),
+      title: String(el.textContent || '').trim(),
+      excerpt: '',
+    })),
+  );
 }
 
 let browser: Browser | null = null;
@@ -217,6 +263,7 @@ try {
   });
 
   const pages = new Map<string, Page>();
+  let mode: SearchMode = 'pagefind-ui';
   for (const locale of site.locales) {
     const page = await browser.newPage();
     await page.goto(`${base}/${locale}/`, { waitUntil: 'domcontentloaded' });
@@ -224,31 +271,29 @@ try {
   }
 
   for (const page of pages.values()) {
-    await page.waitForSelector('button[data-open-modal]:not([disabled])');
-    await page.locator('button[data-open-modal]').click();
-    await page.locator('.pagefind-ui__search-input').waitFor({ state: 'visible' });
+    mode = await detectSearchMode(page);
+    if (mode === 'wh-search') {
+      if (contract.topK > WH_MAX_ITEMS || negativeContract.topK > WH_MAX_ITEMS) {
+        throw new Error(`wh-search renders at most ${WH_MAX_ITEMS} results; contract topK must be <= ${WH_MAX_ITEMS}`);
+      }
+      const input = page.locator(WH_INPUT);
+      await input.waitFor({ state: 'visible' });
+      await input.focus();
+    } else {
+      await page.waitForSelector('button[data-open-modal]:not([disabled])');
+      await page.locator('button[data-open-modal]').click();
+      await page.locator('.pagefind-ui__search-input').waitFor({ state: 'visible' });
+    }
   }
 
   for (const q of contract.queries) {
     const page = pages.get(q.locale);
     if (!page) throw new Error(`no page for locale ${q.locale}`);
 
-    const input = page.locator('.pagefind-ui__search-input');
-    await input.fill('');
-    await page.waitForTimeout(80);
-    await input.fill(q.query);
-    await settle(page);
-
-    const raw = await page.locator('.pagefind-ui__result-link').evaluateAll((els) =>
-      els.map((el) => ({
-        url: String(el.getAttribute('href') || ''),
-        title: String(el.textContent || '').trim(),
-        excerpt: '',
-      })),
-    );
+    const raw = await runQuery(page, mode, q.query);
 
     const seen = new Set<string>();
-    const top = (raw as RawResult[])
+    const top = raw
       .filter((r) => {
         const key = normalizeUrl(r.url);
         if (!key || seen.has(key)) return false;
@@ -284,22 +329,10 @@ try {
     const page = pages.get(q.locale);
     if (!page) throw new Error(`no page for locale ${q.locale}`);
 
-    const input = page.locator('.pagefind-ui__search-input');
-    await input.fill('');
-    await page.waitForTimeout(80);
-    await input.fill(q.query);
-    await settle(page);
-
-    const raw = await page.locator('.pagefind-ui__result-link').evaluateAll((els) =>
-      els.map((el) => ({
-        url: String(el.getAttribute('href') || ''),
-        title: String(el.textContent || '').trim(),
-        excerpt: '',
-      })),
-    );
+    const raw = await runQuery(page, mode, q.query);
 
     const seen = new Set<string>();
-    const top = (raw as RawResult[])
+    const top = raw
       .filter((r) => {
         const key = normalizeUrl(r.url);
         if (!key || seen.has(key)) return false;

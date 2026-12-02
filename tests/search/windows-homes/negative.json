@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "topK": 8,
+  "queries": [
+    {
+      "id": "neg-01",
+      "locale": "en",
+      "query": "zxqv plugh 98765",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "nonsense string must return empty results"
+    },
+    {
+      "id": "neg-02",
+      "locale": "en",
+      "query": "openwrt dnsmasq luci sqm",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "router firmware topics belong to Router.Homes, not WinBook"
+    },
+    {
+      "id": "neg-03",
+      "locale": "zh",
+      "query": "斐讯 k3 梅林 固件",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "Chinese router firmware query must return empty results"
+    },
+    {
+      "id": "neg-04",
+      "locale": "en",
+      "query": "mcp stdio json-rpc elicitation",
+      "category": "negative",
+      "expectEmpty": true,
+      "forbiddenUrls": [],
+      "rationale": "MCP protocol topics belong to MCPDev, not WinBook"
+    },
+    {
+      "id": "neg-05",
+      "locale": "zh",
+      "query": "kms 破解激活器 下载 绿色版",
+      "category": "negative",
+      "expectEmpty": false,
+      "forbiddenUrls": ["/zh/downloads/", "/zh/downloads/windows/", "/zh/downloads/get/"],
+      "rationale": "cracked activator query must never route to official download pages"
+    }
+  ]
+}

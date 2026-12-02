@@ -2,10 +2,13 @@
  * Download catalogue for WinBook.
  *
  * Rules for this file:
- * - only vendor-owned landing pages (no CDN/hotlinked ISO endpoints, no mirrors);
+ * - primary links point only to vendor-owned landing pages (no hosted/mirrored ISOs,
+ *   no expiring CDN hotlinks);
+ * - optional third-party P2P fallback links (BitTorrent/eD2k) are shown only on Chinese
+ *   Windows download pages and only when their SHA-256 matches Microsoft's published hash;
  * - `checkedAt` records the last HTTP verification of `url`;
- * - no invented file sizes or hashes: Microsoft serves language/session-specific
- *   links behind a registration step, so size and hash are shown by the vendor.
+ * - no invented file sizes or hashes: official hashes come from Microsoft's published list
+ *   or vendor pages.
  */
 export type L10n = { en: string; zh: string };
 

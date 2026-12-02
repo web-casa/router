@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "topK": 8,
+  "queries": [
+    {
+      "id": "en-start-01",
+      "locale": "en",
+      "query": "windows 11 25h2 vs 26h2",
+      "expectedUrls": ["/en/windows/start/25h2-vs-26h2/"],
+      "category": "start",
+      "aliasCase": false
+    },
+    {
+      "id": "en-start-02",
+      "locale": "en",
+      "query": "windows 11 home vs pro",
+      "expectedUrls": ["/en/windows/start/home-vs-pro/"],
+      "category": "start",
+      "aliasCase": false
+    },
+    {
+      "id": "en-start-03",
+      "locale": "en",
+      "query": "windows 10 eol esu",
+      "expectedUrls": ["/en/windows/start/win10-eol-esu/"],
+      "category": "start",
+      "aliasCase": true
+    },
+    {
+      "id": "en-install-04",
+      "locale": "en",
+      "query": "windows 11 clean install uefi tpm",
+      "expectedUrls": ["/en/windows/install/clean/", "/en/windows/install/preflight/"],
+      "category": "install",
+      "aliasCase": false
+    },
+    {
+      "id": "en-install-05",
+      "locale": "en",
+      "query": "windows linux dual boot",
+      "expectedUrls": ["/en/windows/install/dual-boot/"],
+      "category": "install",
+      "aliasCase": false
+    },
+    {
+      "id": "en-account-06",
+      "locale": "en",
+      "query": "offline account",
+      "expectedUrls": ["/en/windows/account/local-vs-msa/"],
+      "category": "account",
+      "aliasCase": true
+    },
+    {
+      "id": "en-account-07",
+      "locale": "en",
+      "query": "local account vs microsoft account",
+      "expectedUrls": ["/en/windows/account/local-vs-msa/"],
+      "category": "account",
+      "aliasCase": true
+    },
+    {
+      "id": "en-security-08",
+      "locale": "en",
+      "query": "bitlocker recovery key drill",
+      "expectedUrls": ["/en/windows/hardening/bitlocker-recovery-drill/", "/en/windows/security/bitlocker/"],
+      "category": "security",
+      "aliasCase": false
+    },
+    {
+      "id": "en-dev-09",
+      "locale": "en",
+      "query": "wsl2 dev drive",
+      "expectedUrls": ["/en/windows/dev/wsl2/"],
+      "category": "dev",
+      "aliasCase": false
+    },
+    {
+      "id": "en-dev-10",
+      "locale": "en",
+      "query": "hyper-v vmware coexistence",
+      "expectedUrls": ["/en/windows/dev/hyperv-coexistence/"],
+      "category": "dev",
+      "aliasCase": false
+    },
+    {
+      "id": "en-gaming-11",
+      "locale": "en",
+      "query": "hvci memory integrity gaming",
+      "expectedUrls": ["/en/windows/gaming/memory-integrity/"],
+      "category": "gaming",
+      "aliasCase": false
+    },
+    {
+      "id": "en-gaming-12",
+      "locale": "en",
+      "query": "vrr g-sync freesync verify",
+      "expectedUrls": ["/en/windows/gaming/vrr/"],
+      "category": "gaming",
+      "aliasCase": false
+    },
+    {
+      "id": "en-fixes-13",
+      "locale": "en",
+      "query": "0xc000007b",
+      "expectedUrls": ["/en/windows/fixes/dll-runtime/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "en-fixes-14",
+      "locale": "en",
+      "query": "vcruntime140.dll missing",
+      "expectedUrls": ["/en/windows/fixes/dll-runtime/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "en-fixes-15",
+      "locale": "en",
+      "query": "0x800f081f",
+      "expectedUrls": ["/en/windows/fixes/update-stuck/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "en-fixes-16",
+      "locale": "en",
+      "query": "dism restorehealth sfc scannow",
+      "expectedUrls": ["/en/windows/fixes/dism-sfc/"],
+      "category": "fixes",
+      "aliasCase": false
+    },
+    {
+      "id": "en-platform-17",
+      "locale": "en",
+      "query": "windows on arm prism compatibility",
+      "expectedUrls": ["/en/windows/platform/arm64/", "/en/windows/platform/arm64-compatibility/"],
+      "category": "platform",
+      "aliasCase": false
+    },
+    {
+      "id": "en-server-18",
+      "locale": "en",
+      "query": "windows server 2025 ad ds",
+      "expectedUrls": ["/en/server/roles/ad-ds/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server-19",
+      "locale": "en",
+      "query": "wac server 2025",
+      "expectedUrls": ["/en/server/roles/admin-center/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-hardware-20",
+      "locale": "en",
+      "query": "0x124 bsod",
+      "expectedUrls": ["/en/hardware/diag/bsod-hardware/"],
+      "category": "hardware",
+      "aliasCase": true
+    },
+    {
+      "id": "en-hardware-21",
+      "locale": "en",
+      "query": "hygon windows",
+      "expectedUrls": ["/en/hardware/hygon-moore-threads/"],
+      "category": "hardware",
+      "aliasCase": true
+    },
+    {
+      "id": "en-downloads-22",
+      "locale": "en",
+      "query": "windows server 2025 download",
+      "expectedUrls": ["/en/downloads/server/"],
+      "category": "downloads",
+      "aliasCase": true
+    },
+    {
+      "id": "en-downloads-23",
+      "locale": "en",
+      "query": "office ltsc 2024",
+      "expectedUrls": ["/en/downloads/tools/"],
+      "category": "downloads",
+      "aliasCase": true
+    },
+    {
+      "id": "en-downloads-24",
+      "locale": "en",
+      "query": "proxmox ve iso",
+      "expectedUrls": ["/en/downloads/lab/"],
+      "category": "downloads",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-start-25",
+      "locale": "zh",
+      "query": "windows 11 25h2 26h2 区别",
+      "expectedUrls": ["/zh/windows/start/25h2-vs-26h2/"],
+      "category": "start",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-start-26",
+      "locale": "zh",
+      "query": "windows 10 停更 esu",
+      "expectedUrls": ["/zh/windows/start/win10-eol-esu/"],
+      "category": "start",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-install-27",
+      "locale": "zh",
+      "query": "windows 11 全新安装 uefi tpm",
+      "expectedUrls": ["/zh/windows/install/clean/", "/zh/windows/install/preflight/"],
+      "category": "install",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-account-28",
+      "locale": "zh",
+      "query": "离线账户",
+      "expectedUrls": ["/zh/windows/account/local-vs-msa/"],
+      "category": "account",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-account-29",
+      "locale": "zh",
+      "query": "本地账户 微软账户",
+      "expectedUrls": ["/zh/windows/account/local-vs-msa/"],
+      "category": "account",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-security-30",
+      "locale": "zh",
+      "query": "bitlocker 恢复密钥",
+      "expectedUrls": ["/zh/windows/hardening/bitlocker-recovery-drill/", "/zh/windows/security/bitlocker/"],
+      "category": "security",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-dev-31",
+      "locale": "zh",
+      "query": "wsl2 dev drive",
+      "expectedUrls": ["/zh/windows/dev/wsl2/"],
+      "category": "dev",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-dev-32",
+      "locale": "zh",
+      "query": "hyper-v vmware 共存",
+      "expectedUrls": ["/zh/windows/dev/hyperv-coexistence/"],
+      "category": "dev",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-gaming-33",
+      "locale": "zh",
+      "query": "内核隔离 hvci 游戏性能",
+      "expectedUrls": ["/zh/windows/gaming/memory-integrity/"],
+      "category": "gaming",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-fixes-34",
+      "locale": "zh",
+      "query": "0xc000007b",
+      "expectedUrls": ["/zh/windows/fixes/dll-runtime/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-fixes-35",
+      "locale": "zh",
+      "query": "vcruntime140.dll 缺失",
+      "expectedUrls": ["/zh/windows/fixes/dll-runtime/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-fixes-36",
+      "locale": "zh",
+      "query": "0x800f081f",
+      "expectedUrls": ["/zh/windows/fixes/update-stuck/"],
+      "category": "fixes",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-fixes-37",
+      "locale": "zh",
+      "query": "dism sfc 系统文件修复",
+      "expectedUrls": ["/zh/windows/fixes/dism-sfc/"],
+      "category": "fixes",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server-38",
+      "locale": "zh",
+      "query": "windows server 2025 评估版",
+      "expectedUrls": ["/zh/downloads/server/", "/zh/server/start/eval-install/"],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-hardware-39",
+      "locale": "zh",
+      "query": "0x124 蓝屏",
+      "expectedUrls": ["/zh/hardware/diag/bsod-hardware/"],
+      "category": "hardware",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-hardware-40",
+      "locale": "zh",
+      "query": "pve 内存 规划",
+      "expectedUrls": ["/zh/hardware/homelab/host-memory/"],
+      "category": "hardware",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-hardware-41",
+      "locale": "zh",
+      "query": "amd 显卡驱动",
+      "expectedUrls": ["/zh/hardware/gpu/amd-drivers/"],
+      "category": "hardware",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-downloads-42",
+      "locale": "zh",
+      "query": "win11 iso 下载",
+      "expectedUrls": ["/zh/downloads/get/", "/zh/downloads/windows/"],
+      "category": "downloads",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-downloads-43",
+      "locale": "zh",
+      "query": "office ltsc 2024",
+      "expectedUrls": ["/zh/downloads/tools/"],
+      "category": "downloads",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-downloads-44",
+      "locale": "zh",
+      "query": "rufus 下载",
+      "expectedUrls": ["/zh/downloads/lab/"],
+      "category": "downloads",
+      "aliasCase": true
+    }
+  ]
+}

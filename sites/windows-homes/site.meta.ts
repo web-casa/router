@@ -194,11 +194,6 @@ const meta = {
           translations: zh('安全与备份'),
           items: [
             {
-              label: 'Local vs Microsoft account',
-              translations: zh('本地账户 vs Microsoft 账户'),
-              slug: 'windows/security/account',
-            },
-            {
               label: 'BitLocker',
               translations: zh('BitLocker'),
               slug: 'windows/security/bitlocker',

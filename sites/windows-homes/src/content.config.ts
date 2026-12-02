@@ -39,7 +39,7 @@ const extended = z.object({
   symptoms: z.array(z.string()).default([]),
   errorCodes: z.array(z.string()).default([]),
   dllNames: z.array(z.string()).default([]),
-  sources: z.array(z.object({ label: z.string(), url: z.string().url() })).default([]),
+  sources: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
   // Translations only: fingerprint of the English page this file was translated from.
   sourceHash: z.string().regex(/^[0-9a-f]{16}$/).optional(),
 });

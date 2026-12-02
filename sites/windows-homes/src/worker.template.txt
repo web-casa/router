@@ -1,4 +1,4 @@
-// Generated at build time into dist/_worker.js from src/worker.template.js + fleet.config.json + src/data/redirects.ts.
+// Generated at build time into dist/_worker.js from src/worker.template.txt + fleet.config.json + src/data/redirects.ts.
 // Single source of truth for root locale routing, 301 redirects, noindex protection and apex host normalization.
 const DOMAIN = __DOMAIN__;
 const APEX = `https://${DOMAIN}`;

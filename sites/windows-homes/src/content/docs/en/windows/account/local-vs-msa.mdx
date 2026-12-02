@@ -1,19 +1,23 @@
 ---
 title: "Local account or Microsoft account: what actually differs"
-description: "Device encryption, account recovery, settings sync and app access depend on this choice — and switching later has a cost."
+description: "Device encryption, account recovery, settings sync, privacy and app access depend on this choice — without OOBE bypass scripts, and switching later has a cost."
 pageType: concept
 tested: false
 testedBuilds: ['26300.9457']
-edition: Pro (26H2)
+edition: Home / Pro (26H2)
 arch: x64
 evidenceLevel: E1
 lastVerifiedAt: '2026-10-29'
-aliases: ['local account vs microsoft account', 'local account windows 11', 'microsoft account vs local', 'msa vs local account']
+aliases: ['local account vs microsoft account', 'local account windows 11', 'microsoft account vs local', 'msa vs local account', 'windows 11 local account', 'windows 11 sign in', 'offline account']
 sources:
   - label: Microsoft Learn — Accounts CSP
     url: https://learn.microsoft.com/en-us/windows/client-management/mdm/accounts-csp
+  - label: Microsoft Learn — Local accounts
+    url: https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/local-accounts
   - label: Microsoft Learn — Identity protection
     url: https://learn.microsoft.com/en-us/windows/security/identity-protection/
+  - label: Microsoft Learn — BitLocker recovery overview
+    url: https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/recovery-overview
   - label: Microsoft Learn — Windows 11 overview
     url: https://learn.microsoft.com/en-us/windows/whats-new/windows-11-overview
 ---
@@ -23,7 +27,7 @@ import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
 
-<BuildCard build="26300.9457" edition="Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
+<BuildCard build="26300.9457" edition="Home / Pro (26H2)" arch="x64" support="Documentation (E1)" verified="2026-10-29" />
 
 <EvidenceBadge level="E1" date="2026-10-29" />
 
@@ -39,6 +43,10 @@ The account type decides four things, and only one of them is about privacy:
 | **Store / subscriptions** | separate sign-in | automatic |
 
 A local account is not "more secure" by default and an MSA is not "more convenient" by default. The right answer depends on whether you can afford to lose access to the machine.
+
+<Aside type="caution" title="No OOBE bypass scripts">
+Some guides use registry edits, `ms-cxh` commands or a fake email to force a local account during OOBE. We do not document those. Edition and build behaviour changes; a bypass may break OOBE, updates or support. Use a supported account flow, or choose an edition/management path designed for local or domain accounts.
+</Aside>
 
 ## What the MSA actually keys
 
@@ -85,14 +93,31 @@ manage-bde -status C:
 If device encryption is on and the key lives only in the Microsoft account, signing out of that account can leave the drive encrypted with a key you cannot retrieve. Export the key first — see the [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/).
 </Aside>
 
+## The privacy question
+
+A local account reduces cross-service identity linkage, not all telemetry. Windows still has diagnostic data, update services and Defender. Do not choose a local account and then disable security updates “for privacy”; that is a different trade.
+
+A Microsoft account does not require you to use OneDrive, Edge sync or an advertising ID. You can sign in for recovery-key escrow and still turn those optional services off.
+
+## Supported ways to get a local account
+
+Availability varies by edition, build and OOBE flow. Supported paths include:
+
+1. **Windows Pro/Enterprise joined to a domain or Entra ID** — the organisation controls identity.
+2. **Add a local user after setup:** Settings → Accounts → Other users → Add account → “I don’t have this person’s sign-in information” → “Add a user without a Microsoft account” (where the edition exposes it).
+3. **Windows Enterprise/Education with local account policy** — managed organisations can configure this directly.
+
+Windows 11 Home may require a Microsoft account and internet during OOBE in some builds. If that is your edition, plan for it instead of fighting OOBE.
+
 ## Practical recommendations
 
 | Machine | Recommendation |
 |---|---|
-| Home PC, one user | MSA, with the recovery key exported to a safe place |
-| Lab/VM, no personal data | local account |
-| Machine that must work offline forever | local account + documented password |
-| Shared family PC | MSA per person (separate profiles) |
+| Home PC, one user | MSA, with the BitLocker recovery key escrow verified and exported to a safe place |
+| Lab/VM, no personal data | local account, snapshot, no personal cloud account |
+| Machine that must work offline forever | local account + documented password and recovery-key procedure |
+| Shared family PC | MSA per person (separate profiles), or local standard users with no admin |
+| Work PC | Entra ID or domain join, not a personal Microsoft account |
 | Kiosk / single-app | local account with assigned access |
 
 ## Related
@@ -100,9 +125,10 @@ If device encryption is on and the key lives only in the Microsoft account, sign
 - [Windows Hello, PIN and password](/en/windows/account/hello-pin/)
 - [A corrupt profile: create a user and migrate](/en/windows/account/profile-corruption/)
 - [BitLocker recovery drill](/en/windows/hardening/bitlocker-recovery-drill/)
+- [Privacy settings on Windows 11](/en/windows/security/privacy/)
 
 ## Lab boundary
 
-E1. Account behaviour is documented by Microsoft; the lab VMs use local accounts only, so no MSA sign-in flow was exercised here.
+E1. Account behaviour is documented by Microsoft. Our PVE Windows VMs use a local `winlab` administrator created by an answer file for lab convenience — not a recommendation for a home PC — so no Microsoft-account OOBE or device-encryption escrow flow was exercised here.
 
 <PageSources />

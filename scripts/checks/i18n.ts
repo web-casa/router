@@ -10,6 +10,7 @@ const dist = path.resolve(distDir);
 const PROFILES: Record<string, { sample: string; root: 'redirects' | 'worker' }> = {
   'router-homes': { sample: 'network/dns', root: 'redirects' },
   'mcpdev-org': { sample: 'learn', root: 'worker' },
+  'windows-homes': { sample: 'windows/install/clean', root: 'worker' },
 };
 const profile = PROFILES[SITE_ID];
 if (!profile) throw new Error(`no i18n check profile for ${SITE_ID}; add one to scripts/checks/i18n.ts`);
@@ -71,7 +72,33 @@ if (profile.root === 'worker' && (await exists(path.join(dist, '_worker.js')))) 
   await expectRedirect('/', { 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8' }, 302, '/zh/');
   await expectRedirect('/', { 'accept-language': 'en-US,en;q=0.9' }, 302, '/en/');
   await expectRedirect('/', {}, 302, '/en/');
-  await expectRedirect('/zh-hans/learn/', {}, 301, '/zh/learn/');
+  await expectRedirect(`/zh-hans/${sample}/`, {}, 301, `/zh/${sample}/`);
+  if (SITE_ID === 'windows-homes') {
+    await expectRedirect('/en/windows/security/account/', {}, 301, '/en/windows/account/local-vs-msa/');
+    await expectRedirect('/zh/windows/security/account', {}, 301, '/zh/windows/account/local-vs-msa/');
+    if (indexable) {
+      const expectHostRedirect = async (rawUrl: string, expectedLocation: string) => {
+        const res = (await worker.fetch(new Request(rawUrl), env)) as Response;
+        const actual = res.headers.get('location');
+        if (res.status !== 301 || actual !== expectedLocation) {
+          errors.push(`worker host redirect ${rawUrl}: expected 301 ${expectedLocation}, got ${res.status} ${actual}`);
+        } else notes.push(`✓ worker ${rawUrl} → 301 ${expectedLocation}`);
+      };
+      await expectHostRedirect(`https://www.${site.domain}/en/`, `https://${site.domain}/en/`);
+      await expectHostRedirect('https://winbook.pages.dev/', `https://${site.domain}/en/`);
+      await expectHostRedirect('https://abc123.winbook.pages.dev/en/downloads/', `https://${site.domain}/en/downloads/`);
+      const previewRes = (await worker.fetch(new Request('https://preview.winbook.pages.dev/en/'), env)) as Response;
+      if (previewRes.status !== 200) {
+        errors.push(`worker preview host should serve asset (200), got ${previewRes.status}`);
+      } else notes.push('✓ worker preview.winbook.pages.dev serves without redirect');
+    } else {
+      const robotsTxt = await call('/robots.txt');
+      const body = await robotsTxt.text();
+      if (robotsTxt.status !== 200 || !body.includes('Disallow: /')) {
+        errors.push(`worker /robots.txt must disallow all while domainStatus=${site.deploy.domainStatus}`);
+      } else notes.push('✓ worker /robots.txt disallows crawling while unindexed');
+    }
+  }
   const asset = await call(`/en/${sample}/`);
   const robots = asset.headers.get('x-robots-tag');
   if (!indexable && robots !== 'noindex') errors.push(`worker must send X-Robots-Tag: noindex while domainStatus=${site.deploy.domainStatus}`);

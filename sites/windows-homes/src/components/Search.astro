@@ -102,9 +102,8 @@ const sug = hero ? 'wh-sug-hero' : 'wh-sug';
 </wh-search>
 
 <script is:inline>
-  // Show ⌘ on Apple devices before first paint. `navigator.platform` is deprecated but
-  // still the only synchronous signal here; fall back to the user agent when it is absent.
-  const platform = navigator.userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
+  // Show ⌘ on Apple devices before first paint.
+  const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
   if (/(Mac|iPhone|iPod|iPad)/i.test(platform)) {
     document.querySelectorAll('.wh-k span').forEach((s) => (s.textContent = '⌘'));
   }
