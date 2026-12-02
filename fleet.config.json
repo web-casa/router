@@ -23,7 +23,7 @@
       "description": "Windows 11 与 Windows Server 的任务文档：安装、游戏、开发、故障与实验室",
       "defaultLocale": "en",
       "locales": ["en", "zh"],
-      "i18n": { "planned": [], "hashExempt": ["zh"] },
+      "i18n": { "planned": [], "hashExempt": [] },
       "audience": "Windows 初学者、玩家、开发者与 homelab 学生",
       "angle": "按版本、证据与可回滚操作组织的 Windows 任务文档",
       "minPages": 4,
