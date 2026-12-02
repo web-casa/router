@@ -1,0 +1,181 @@
+---
+title: "Windows Server 2028 原生 NVMe-oF/TCP 发起程序实测（E2）"
+description: "在 PVE 上实测 Windows Server 2028 预览版（Build 29706.1000）内置 stornvmeofi.sys 与 nvmeofutil.exe 直连 Linux nvmet-tcp（TCP/4420）目标，含预览版 storport.sys 0xD1 蓝屏规避方案（-qc 1 -qs 32）。"
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 宿主机 Linux 内核 7.0.2-6-pve nvmet-tcp 目标（192.168.50.2:4420，块设备 /dev/loop4）直连 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 nvme-of tcp', 'nvmeofutil 教程', 'stornvmeofi', 'nvme over tcp windows server', 'nvmet-tcp windows 挂载']
+sources:
+  - label: Microsoft Learn — Windows Server 2028（预览版）的新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2028
+  - label: Microsoft Learn — 弹性文件系统 (ReFS) 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/refs/refs-overview
+sourceHash: '9b7a587f9e53bc63'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import nvmeofShot from '../../../../../assets/lab/server-2028/nvmeof-tcp-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（桌面体验）" arch="x64" support="实验室（Linux nvmet-tcp ↔ 原生发起程序）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="预览版驱动稳定性边界（已实测复现 BugCheck 0x000000D1）">
+Build **29706.1000** 是微软首个内置原生 NVMe-oF 发起程序（`stornvmeofi.sys` + `nvmeofutil.exe`）的预览版本。在我们的 Linux `7.0.2` `nvmet-tcp` 实测中，**同时连接 Discovery 控制器 + 未限队列数的默认多队列 + 文件直通后端**触发了真实的内核蓝屏 **`0x000000D1`（`storport.sys`）**。改为**块设备后端 + 直连 I/O Subsystem Port + `-qc 1 -qs 32`** 后零蓝屏稳定挂载、格式化并完成读写校验。请勿在预览版上挂载生产 SAN 存储卷。
+</Aside>
+
+## 先说结论
+
+与完全不带内置 NVMe-oF 发起程序的 Windows Server 2025 不同，Windows Server 2028 预览版（`Build 29706.1000`）已原生内置 **`Microsoft NVMeoF Initiator Adapter`**（`ROOT\STORNVMEOFI\0000`，驱动 `stornvmeofi.sys`）与命令行工具 **`C:\Windows\System32\nvmeofutil.exe`**。
+
+无需安装任何第三方客户端，即可直接通过普通以太网 TCP **`4420`** 端口挂载标准 Linux **`nvmet-tcp`** 存储目标。要在 Build `29706.1000` 上稳定跑通，必须遵守 3 条实测经验：
+
+1. Linux `nvmet` 命名空间请绑定**真实块设备**（如 `/dev/loopX` 或 LVM 逻辑卷），不要直接填稀疏文件路径。
+2. 直接添加并连接 **I/O Subsystem Port**（`-dy true`），避免在 Discovery 阶段触发 `nvmet_tcp: failed cmd ... opcode 33`。
+3. 连接时显式加上队列上限 **`-qc 1 -qs 32`**，绕过 Build `29706.1000` 默认多队列下的 `storport.sys` 空指针蓝屏（`0xD1`）。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={nvmeofShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={nvmeofShot} alt="Windows Server 2028 Build 29706.1000 中文版磁盘管理显示远端 4 GiB Linux NVMe-oF/TCP 磁盘 2（N:），右侧 PowerShell 核验 stornvmeofi.sys、TCP 4420 连接与文件回读。" />
+    </a>
+    <figcaption>端到端 E2 实测：左侧磁盘管理识别出远端 4 GiB Linux <code>nvmet-tcp</code> 磁盘 2 并挂载为 <code>N: (NVMeoF-TCP)</code>，右侧 PowerShell 确认 <code>ROOT\STORNVMEOFI\0000</code>、两条 Established 状态的 TCP/4420 队列（Admin + I/O）与文件回读通过。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：在 Linux 宿主机拉起临时 `nvmet-tcp` 实验目标
+
+在同二层网段的 Linux 主机（本实验为 PVE 9.2.2 宿主机 `192.168.50.2`）上，通过 `configfs` 暴露一块临时 4 GiB 块设备命名空间：
+
+```bash
+modprobe nvmet nvmet-tcp
+truncate -s 4G /tmp/nvmeof-test.img
+LOOP=$(losetup --find --show /tmp/nvmeof-test.img)
+
+SUB=/sys/kernel/config/nvmet/subsystems/nqn.2026-12.fyi.winbook:lab-nvme0
+PORT=/sys/kernel/config/nvmet/ports/1
+
+mkdir -p "$SUB/namespaces/1"
+echo 1 > "$SUB/attr_allow_any_host"
+echo -n "$LOOP" > "$SUB/namespaces/1/device_path"
+echo 1 > "$SUB/namespaces/1/enable"
+
+mkdir -p "$PORT"
+echo 192.168.50.2 > "$PORT/addr_traddr"
+echo tcp          > "$PORT/addr_trtype"
+echo 4420         > "$PORT/addr_trsvcid"
+echo ipv4         > "$PORT/addr_adrfam"
+ln -s "$SUB" "$PORT/subsystems/nqn.2026-12.fyi.winbook:lab-nvme0"
+
+ss -tlnp | grep 4420
+```
+
+## 第 2 步：在 Server 2028 上查看内置发起程序与 Host Gateway
+
+在 Windows Server 2028 管理员 PowerShell 中执行：
+
+```powershell
+# 1. 确认内置 NVMe-oF 发起程序适配器编号（本实验为 Adapter 4）
+nvmeofutil.exe list -t ia
+
+# 2. 查看本机自动生成的 Host NQN（目标端做白名单鉴权时需要）
+nvmeofutil.exe host -t gi
+
+# 3. 列出 Host Gateway（每个 IPv4/IPv6 网卡端点对应一个标识符）
+nvmeofutil.exe list -t hg -ia 4
+```
+
+Build `29706.1000` 实测输出对照：
+
+| 对象 | 查询命令 | Build `29706.1000` 实测结果 |
+|---|---|---|
+| 发起程序适配器 | `nvmeofutil list -t ia` | Adapter `4` — `Microsoft NVMeoF Initiator Adapter`（`ROOT\STORNVMEOFI\0000`） |
+| 主机 NQN | `nvmeofutil host -t gi` | `nqn.2014-08.org.nvmexpress:uuid:...` |
+| Host Gateway（`-hg`） | `nvmeofutil list -t hg -ia 4` | 每个 IPv4/IPv6 接口对应 16 位十六进制句柄（重启后会变化） |
+| 内核驱动服务 | `Get-Service stornvmeofi` | `Microsoft NVMeoF Initiator Driver`（`Running`） |
+
+## 第 3 步：添加 I/O Subsystem Port 并建立连接
+
+动态获取发起程序适配器编号（`$ia` 会随存储控制器数量变动，本实验两台 VM 分别为 `3` 和 `4`）与 IPv4 Host Gateway 句柄，添加动态控制器模式的 I/O 端口（`-dy true`），并以 `-qc 1 -qs 32` 建立连接：
+
+```powershell
+$ia = ((nvmeofutil.exe list -t ia | Where-Object { $_ -match '^\s*\d+\s+' } | Select-Object -First 1).ToString().Trim() -split '\s+')[0]
+$hg = ([regex]::Match((nvmeofutil.exe list -t hg -ia $ia | Select-String 'IPv4' | Select-Object -First 1).ToString(), '[0-9A-Fa-f]{16}')).Value
+
+nvmeofutil.exe add -t sp -ia $ia -hg $hg -pi 1 `
+  -nq nqn.2026-12.fyi.winbook:lab-nvme0 `
+  -ta 192.168.50.2 -ts 4420 -dy true
+
+$sp = ((nvmeofutil.exe list -t sp -ia $ia | Select-String 'lab-nvme0' | Select-Object -First 1).ToString().Trim() -split '\s+')[1]
+
+nvmeofutil.exe connect -ia $ia -sp $sp -qc 1 -qs 32
+```
+
+检查活动控制器、命名空间、TCP 4420 会话与 Windows 磁盘状态：
+
+```powershell
+nvmeofutil.exe list -t nv -ia $ia
+nvmeofutil.exe list -t nm -ia $ia
+Get-NetTCPConnection -RemotePort 4420 | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, State
+Get-Disk | Select-Object Number, FriendlyName, BusType, Size, OperationalStatus, PartitionStyle
+Get-PnpDevice | Where-Object { $_.FriendlyName -like '*Linux*' -or $_.FriendlyName -like '*NVMeoF*' }
+```
+
+本实验实测立即上线后的关键属性：
+
+- **控制器**：`Type = IO`、`State = Connected`、`Max IO Queue Count = 1`、`Max IO Queue Size = 32`
+- **命名空间**：`Namespace Id = 0x1`、`Command Set = NVM`、`Device State = Operational`
+- **PnP 设备**：类别 `DiskDrive`、`FriendlyName = Linux`、`InstanceId = NVME\DISK&PROD_LINUX\...`
+- **网络会话**：到 `192.168.50.2:4420` 的 2 条 `Established` TCP 连接（1 条 Admin 队列 + 1 条 I/O 队列）
+- **预览版细节**：Build `29706.1000` 中 `Get-Disk` 对 NVMe-oF 远端盘暂时显示 `BusType = Unknown`（而本地 PCIe NVMe 显示 `BusType = NVMe` 与 `NvmeDisk` 类别）。
+
+## 第 4 步：初始化分区、读写验证与安全断开
+
+```powershell
+$disk = Get-Disk | Where-Object { $_.FriendlyName -like '*Linux*' } | Select-Object -First 1
+Initialize-Disk -Number $disk.Number -PartitionStyle GPT -PassThru |
+  New-Partition -DriveLetter N -UseMaximumSize |
+  Format-Volume -FileSystem NTFS -NewFileSystemLabel 'NVMeoF-TCP' -Confirm:$false
+
+'Windows Server 2028 原生 NVMe-oF/TCP 读写校验通过' | Set-Content -Encoding UTF8 N:\nvmeof-e2-zh.txt
+Get-Content -Encoding UTF8 N:\nvmeof-e2-zh.txt
+```
+
+拆卸 Linux 目标前，务必先将磁盘脱机并断开控制器：
+
+```powershell
+Set-Disk -Number $disk.Number -IsOffline $true
+$cols = ((nvmeofutil.exe list -t nv -ia 4 | Select-String 'Connected' | Select-Object -First 1).ToString().Trim() -split '\s+')
+nvmeofutil.exe disconnect -ia 4 -sp $cols[1] -ct $cols[2]
+```
+
+随后在 Linux 端按逆序删除软链、端口、命名空间、子系统并释放 `losetup -d` 与临时镜像文件。
+
+## NVMe over RDMA 与认证密钥边界
+
+- **`nvmeofutil.exe authkey`** 已内置于 Build `29706.1000`，支持配合 `connect -hk / -sk` 配置 DH-HMAC-CHAP 主机与子系统认证密钥。
+- **NVMe over RDMA（RoCEv2 / iWARP）** 依赖物理 RDMA 网卡与交换机 DCB/PFC 流控，PVE 虚拟网卡无法复现（属 E1 边界）。
+
+## 相关
+
+- [ReFS 启动与原生 NVMe 实测](/zh/server/2028/refs-boot-nvme/)
+- [ReFS 去重、压缩与完整性流实测（E2）](/zh/server/2028/refs-dedup-compression/)
+- [Windows Server 2028 相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+
+## 实验室边界
+
+E2。2026-12-02 在 PVE 9.2.2 宿主机（Linux `7.0.2-6-pve` `nvmet-tcp`，`192.168.50.2:4420`，`/dev/loop4` 4 GiB 块设备）与 Windows Server 2028 预览版 Build `29706.1000`（英文 VM 363 与中文 VM 362）间完整复现原生 `stornvmeofi.sys` / `nvmeofutil.exe` 连接、分区格式化与读写校验，并实测记录默认多队列 + 文件后端触发的 `storport.sys` `0x000000D1` 蓝屏与 `-qc 1 -qs 32` 规避方案（配方见 `content/labs/win2028-29706-pve.md`）。NVMe over RDMA、MPIO 多路径故障切换、DH-HMAC-CHAP 与物理吞吐压测未在此复现（E1）。
+
+<PageSources />

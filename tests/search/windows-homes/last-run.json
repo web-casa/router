@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-02T06:08:30.304Z",
-  "base": "http://127.0.0.1:39605",
+  "generatedAt": "2026-12-02T10:26:35.698Z",
+  "base": "http://127.0.0.1:41507",
   "topK": 8,
   "positive": {
-    "total": 54,
-    "passed": 54,
+    "total": 64,
+    "passed": 64,
     "failed": 0,
     "aliasCases": {
-      "total": 32,
-      "passed": 32
+      "total": 42,
+      "passed": 42
     },
     "results": [
       {
@@ -204,13 +204,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/windows/account/hello-pin/",
-            "title": "Windows Hello, PIN and password: how the three relate",
+            "url": "/en/windows/account/profile-corruption/",
+            "title": "A corrupt profile: create a user and migrate properly",
             "excerpt": ""
           },
           {
-            "url": "/en/windows/account/profile-corruption/",
-            "title": "A corrupt profile: create a user and migrate properly",
+            "url": "/en/windows/account/hello-pin/",
+            "title": "Windows Hello, PIN and password: how the three relate",
             "excerpt": ""
           },
           {
@@ -229,13 +229,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/server/roles/admin-center/",
-            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/entra-intune/",
-            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
             "excerpt": ""
           }
         ]
@@ -257,13 +257,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/windows/account/hello-pin/",
-            "title": "Windows Hello, PIN and password: how the three relate",
+            "url": "/en/windows/account/profile-corruption/",
+            "title": "A corrupt profile: create a user and migrate properly",
             "excerpt": ""
           },
           {
-            "url": "/en/windows/account/profile-corruption/",
-            "title": "A corrupt profile: create a user and migrate properly",
+            "url": "/en/windows/account/hello-pin/",
+            "title": "Windows Hello, PIN and password: how the three relate",
             "excerpt": ""
           },
           {
@@ -282,13 +282,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/server/roles/admin-center/",
-            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/entra-intune/",
-            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
             "excerpt": ""
           }
         ]
@@ -405,13 +405,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
+            "url": "/en/docs/",
+            "title": "All docs",
             "excerpt": ""
           },
           {
-            "url": "/en/docs/",
-            "title": "All docs",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -887,8 +887,18 @@
           "/zh/windows/hardening/bitlocker-recovery-drill/",
           "/zh/windows/security/bitlocker/"
         ],
-        "rank": 1,
+        "rank": 3,
         "results": [
+          {
+            "url": "/zh/hardware/storage/bitlocker-hardware-encryption/",
+            "title": "BitLocker 与自加密硬盘：硬件加密什么时候有用",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/hardware/diag/retire-wipe/",
+            "title": "退役硬盘或整机：让它离开前先擦干净",
+            "excerpt": ""
+          },
           {
             "url": "/zh/windows/hardening/bitlocker-recovery-drill/",
             "title": "BitLocker 恢复演练：密钥在哪、怎么用",
@@ -900,33 +910,23 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/windows/account/hello-pin/",
-            "title": "Windows Hello、PIN 与密码：三者是什么关系",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/start/migration/",
-            "title": "换新 Windows 电脑：文件、应用、许可与开发环境迁移",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/install/dual-boot/",
-            "title": "Windows 11 + Linux 双系统：UEFI、分区、GRUB 与 BitLocker",
-            "excerpt": ""
-          },
-          {
             "url": "/zh/windows/account/local-vs-msa/",
             "title": "本地账户还是微软账户：实际差别在哪",
             "excerpt": ""
           },
           {
-            "url": "/zh/hardware/storage/bitlocker-hardware-encryption/",
-            "title": "BitLocker 与自加密硬盘：硬件加密什么时候有用",
+            "url": "/zh/windows/account/hello-pin/",
+            "title": "Windows Hello、PIN 与密码：三者是什么关系",
             "excerpt": ""
           },
           {
-            "url": "/zh/hardware/diag/retire-wipe/",
-            "title": "退役硬盘或整机：让它离开前先擦干净",
+            "url": "/zh/windows/start/first-hour/",
+            "title": "新机开荒 10 分钟：先做不可逆的决定",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/windows/start/migration/",
+            "title": "换新 Windows 电脑：文件、应用、许可与开发环境迁移",
             "excerpt": ""
           }
         ]
@@ -945,41 +945,6 @@
           {
             "url": "/zh/windows/dev/wsl2/",
             "title": "WSL2 + Dev Drive 装到 D 盘：不把 C 盘塞满",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/",
-            "title": "Windows 桌面",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/dev/pve-windows-vm/",
-            "title": "在 Proxmox VE 上装 Windows 11：q35、OVMF、vTPM、VirtIO 与快照",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/gaming/memory-integrity/",
-            "title": "内存完整性（HVCI）：实测代价，以及什么时候该保留",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/start/first-hour/",
-            "title": "新机开荒 10 分钟：先做不可逆的决定",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/",
-            "title": "别再照着过时的教程折腾老 Win 了。",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/docs/",
-            "title": "全部文档",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/hardware/gpu/passthrough/",
-            "title": "虚拟机里的显卡：直通、DDA 与 Windows 来宾能用到什么",
             "excerpt": ""
           }
         ]
@@ -1045,21 +1010,6 @@
             "url": "/zh/windows/fixes/dll-runtime/",
             "title": "DLL 缺失与 0xc000007b：找组件，不要下载 DLL",
             "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/",
-            "title": "Windows 桌面",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/windows/install/clean/",
-            "title": "Windows 11 26H2 干净安装：UEFI、TPM 2.0 与分区",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/docs/",
-            "title": "全部文档",
-            "excerpt": ""
           }
         ]
       },
@@ -1077,11 +1027,6 @@
           {
             "url": "/zh/windows/fixes/dll-runtime/",
             "title": "DLL 缺失与 0xc000007b：找组件，不要下载 DLL",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/downloads/tools/",
-            "title": "Windows 管理、开发与 Office 工具：WAC、RSAT、Sysinternals、ODT",
             "excerpt": ""
           }
         ]
@@ -1139,6 +1084,11 @@
             "url": "/zh/windows/update/inplace-upgrade/",
             "title": "就地升级修复：什么时候值得那 40 分钟",
             "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
           }
         ]
       },
@@ -1175,26 +1125,6 @@
           {
             "url": "/zh/hardware/diag/bsod-hardware/",
             "title": "0x124、0x9C、0x101：什么时候蓝屏意味着硬件",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/hardware/diag/whea-bugcheck/",
-            "title": "WHEA 与蓝屏：搭一条硬件证据链",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/hardware/ram/ecc-whea/",
-            "title": "ECC 内存在 Windows 上到底有没有用：WHEA 能与不能",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/hardware/ram/diagnostics/",
-            "title": "Windows 内存诊断工具与 memtest：从现象到 RMA",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/docs/",
-            "title": "全部文档",
             "excerpt": ""
           }
         ]
@@ -1260,16 +1190,16 @@
           "/zh/downloads/get/",
           "/zh/downloads/windows/"
         ],
-        "rank": 2,
+        "rank": 1,
         "results": [
           {
-            "url": "/zh/downloads/",
-            "title": "Windows 官方下载：Win11 ISO、Server 镜像与工具",
+            "url": "/zh/downloads/windows/",
+            "title": "Windows 11 ISO 官方下载（Win11 26H2 镜像，含 Arm64）",
             "excerpt": ""
           },
           {
-            "url": "/zh/downloads/get/",
-            "title": "想装哪个 Windows 或 Office，点几下就找到",
+            "url": "/zh/downloads/",
+            "title": "Windows 官方下载：Win11 ISO、Server 镜像与工具",
             "excerpt": ""
           }
         ]
@@ -1337,13 +1267,23 @@
             "excerpt": ""
           },
           {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          },
+          {
             "url": "/en/server/2028/refs-boot-nvme/",
             "title": "ReFS Boot and Native NVMe in Windows Server 2028 (Build 29706)",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/server/2028/local-ai-inference/",
+            "title": "Local AI Inference in Windows Server 2028 Preview: Reality Check & E2 Audit",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/quick-machine-recovery/",
+            "title": "Quick Machine Recovery (QMR) in Windows Server 2028: reagentc and GPO setup",
             "excerpt": ""
           },
           {
@@ -1354,16 +1294,6 @@
           {
             "url": "/en/server/2028/powershell7-smb-policy/",
             "title": "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/server/",
-            "title": "Windows Server",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/lab/",
-            "title": "The lab: how a page earns its evidence badge",
             "excerpt": ""
           }
         ]
@@ -1392,6 +1322,11 @@
           {
             "url": "/en/server/2028/powershell7-smb-policy/",
             "title": "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/upgrade-from-2025/",
+            "title": "In-place upgrade from Windows Server 2025 to Server 2028 Preview (E2)",
             "excerpt": ""
           },
           {
@@ -1433,18 +1368,18 @@
             "excerpt": ""
           },
           {
+            "url": "/en/server/2028/nvme-of-tcp/",
+            "title": "Native NVMe-oF/TCP initiator in Windows Server 2028 Preview (E2)",
+            "excerpt": ""
+          },
+          {
             "url": "/en/server/2028/whats-new/",
             "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/pve-install/",
-            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/server/2028/refs-dedup-compression/",
+            "title": "ReFS Deduplication, Compression & Integrity Streams in Server 2028 (E2)",
             "excerpt": ""
           },
           {
@@ -1453,8 +1388,18 @@
             "excerpt": ""
           },
           {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/quick-machine-recovery/",
+            "title": "Quick Machine Recovery (QMR) in Windows Server 2028: reagentc and GPO setup",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
             "excerpt": ""
           }
         ]
@@ -1476,18 +1421,18 @@
             "excerpt": ""
           },
           {
+            "url": "/en/server/2028/nvme-of-tcp/",
+            "title": "Native NVMe-oF/TCP initiator in Windows Server 2028 Preview (E2)",
+            "excerpt": ""
+          },
+          {
             "url": "/en/server/2028/whats-new/",
             "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
             "excerpt": ""
           },
           {
-            "url": "/en/server/2028/pve-install/",
-            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/server/2028/deprecations-upgrade/",
-            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "url": "/en/server/2028/refs-dedup-compression/",
+            "title": "ReFS Deduplication, Compression & Integrity Streams in Server 2028 (E2)",
             "excerpt": ""
           },
           {
@@ -1496,8 +1441,18 @@
             "excerpt": ""
           },
           {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/quick-machine-recovery/",
+            "title": "Quick Machine Recovery (QMR) in Windows Server 2028: reagentc and GPO setup",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
             "excerpt": ""
           }
         ]
@@ -1524,13 +1479,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/powershell7-smb-policy/",
-            "title": "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器",
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/refs-boot-nvme/",
-            "title": "Windows Server 2028 的 ReFS 启动与原生 NVMe（Build 29706）",
+            "url": "/zh/server/",
+            "title": "Windows Server",
             "excerpt": ""
           },
           {
@@ -1539,18 +1494,18 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/hyperv-trusted-launch/",
-            "title": "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测",
+            "url": "/zh/server/2028/local-ai-inference/",
+            "title": "Windows Server 2028 本地 AI 推理实测评估：镜像现状、WinGet 踩坑与 Linux 边界",
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/hardened-server-core/",
-            "title": "Server 2028 默认加固 Server Core：首启到底锁死了什么",
+            "url": "/zh/downloads/server/",
+            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/pve-install/",
-            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "url": "/zh/lab/",
+            "title": "实验室：一个页面凭什么拿到证据徽章",
             "excerpt": ""
           }
         ]
@@ -1597,8 +1552,8 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/entra-intune/",
-            "title": "Windows Server 2028 的 Entra ID、Intune 与 Azure Arc 管理边界",
+            "url": "/zh/server/2028/smb-encryption-quic/",
+            "title": "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）",
             "excerpt": ""
           },
           {
@@ -1625,13 +1580,18 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/whats-new/",
-            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "url": "/zh/server/2028/nvme-of-tcp/",
+            "title": "Windows Server 2028 原生 NVMe-oF/TCP 发起程序实测（E2）",
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/pve-install/",
-            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "url": "/zh/server/2028/refs-dedup-compression/",
+            "title": "Windows Server 2028 ReFS 去重、压缩与完整性流实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
             "excerpt": ""
           },
           {
@@ -1640,13 +1600,18 @@
             "excerpt": ""
           },
           {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
+          },
+          {
             "url": "/zh/server/2028/deprecations-upgrade/",
             "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
             "excerpt": ""
           },
           {
-            "url": "/zh/",
-            "title": "别再照着过时的教程折腾老 Win 了。",
+            "url": "/zh/server/2028/quick-machine-recovery/",
+            "title": "Windows Server 2028 快速计算机恢复（QMR）：reagentc 与组策略实测",
             "excerpt": ""
           }
         ]
@@ -1673,8 +1638,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/hyperv-trusted-launch/",
-            "title": "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测",
+            "url": "/zh/server/2028/iis-pqc-tls-http3/",
+            "title": "Windows Server 2028 IIS 后量子 TLS 1.3（X25519MLKEM768）、HTTP/3 与自动证书实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/smb-encryption-quic/",
+            "title": "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）",
             "excerpt": ""
           },
           {
@@ -1683,23 +1653,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/",
-            "title": "Windows Server",
-            "excerpt": ""
-          },
-          {
             "url": "/zh/server/2028/deprecations-upgrade/",
             "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
             "excerpt": ""
           },
           {
-            "url": "/zh/docs/",
-            "title": "全部文档",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/",
-            "title": "别再照着过时的教程折腾老 Win 了。",
+            "url": "/zh/server/2028/remote-ops-openssh-wac/",
+            "title": "Windows Server 2028 远程运维：OpenSSH、内置 Sysmon、WinRM HTTPS 与 WinGet 实测（E2）",
             "excerpt": ""
           }
         ]
@@ -1721,33 +1681,13 @@
             "excerpt": ""
           },
           {
-            "url": "/zh/server/2028/pve-install/",
-            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/server/2028/whats-new/",
-            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
-            "excerpt": ""
-          },
-          {
             "url": "/zh/server/",
             "title": "Windows Server",
             "excerpt": ""
           },
           {
-            "url": "/zh/downloads/server/",
-            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/downloads/get/",
-            "title": "想装哪个 Windows 或 Office，点几下就找到",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/docs/",
-            "title": "全部文档",
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
             "excerpt": ""
           },
           {
@@ -1777,10 +1717,295 @@
             "url": "/zh/server/2028/whats-new/",
             "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
             "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-55",
+        "locale": "zh",
+        "query": "windows server 2028 预览版",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/whats-new/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
           },
           {
             "url": "/zh/server/",
             "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/entra-intune/",
+            "title": "Windows Server 2028 的 Entra ID、Intune 与 Azure Arc 管理边界",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/local-ai-inference/",
+            "title": "Windows Server 2028 本地 AI 推理实测评估：镜像现状、WinGet 踩坑与 Linux 边界",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/server/",
+            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/lab/",
+            "title": "实验室：一个页面凭什么拿到证据徽章",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-56",
+        "locale": "zh",
+        "query": "smb 策略控制器 windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/powershell7-smb-policy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/powershell7-smb-policy/",
+            "title": "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/iis-pqc-tls-http3/",
+            "title": "Windows Server 2028 IIS 后量子 TLS 1.3（X25519MLKEM768）、HTTP/3 与自动证书实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/smb-encryption-quic/",
+            "title": "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/hardened-server-core/",
+            "title": "Server 2028 默认加固 Server Core：首启到底锁死了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/remote-ops-openssh-wac/",
+            "title": "Windows Server 2028 远程运维：OpenSSH、内置 Sysmon、WinRM HTTPS 与 WinGet 实测（E2）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-57",
+        "locale": "en",
+        "query": "0xc1900208 flightsigning",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/upgrade-from-2025/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/upgrade-from-2025/",
+            "title": "In-place upgrade from Windows Server 2025 to Server 2028 Preview (E2)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-58",
+        "locale": "zh",
+        "query": "windows server 2025 升级 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/upgrade-from-2025/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/upgrade-from-2025/",
+            "title": "Windows Server 2025 就地升级至 Server 2028 预览版全流程实测（E2）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-59",
+        "locale": "en",
+        "query": "nvmeofutil windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/nvme-of-tcp/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/nvme-of-tcp/",
+            "title": "Native NVMe-oF/TCP initiator in Windows Server 2028 Preview (E2)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/refs-dedup-compression/",
+            "title": "ReFS Deduplication, Compression & Integrity Streams in Server 2028 (E2)",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-60",
+        "locale": "zh",
+        "query": "refs 去重 windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/refs-dedup-compression/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/refs-dedup-compression/",
+            "title": "Windows Server 2028 ReFS 去重、压缩与完整性流实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/nvme-of-tcp/",
+            "title": "Windows Server 2028 原生 NVMe-oF/TCP 发起程序实测（E2）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-61",
+        "locale": "zh",
+        "query": "smb over quic 教程",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/smb-encryption-quic/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/smb-encryption-quic/",
+            "title": "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-62",
+        "locale": "zh",
+        "query": "内置 sysmon windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/remote-ops-openssh-wac/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/remote-ops-openssh-wac/",
+            "title": "Windows Server 2028 远程运维：OpenSSH、内置 Sysmon、WinRM HTTPS 与 WinGet 实测（E2）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-63",
+        "locale": "en",
+        "query": "windows2028forest schema 93",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/ad-ds-kerberos-dmsa/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/ad-ds-kerberos-dmsa/",
+            "title": "AD DS in Windows Server 2028: Forest Level 2028, Schema 93, 32K Pages & dMSA (E2)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-64",
+        "locale": "zh",
+        "query": "x25519mlkem768 iis",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/iis-pqc-tls-http3/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/iis-pqc-tls-http3/",
+            "title": "Windows Server 2028 IIS 后量子 TLS 1.3（X25519MLKEM768）、HTTP/3 与自动证书实测（E2）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           }
         ]

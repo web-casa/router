@@ -1,0 +1,171 @@
+---
+title: "Windows Server 2025 就地升级至 Server 2028 预览版全流程实测（E2）"
+description: "在 PVE 上实测从 Windows Server 2025（26100）就地升级到 Windows Server 2028 预览版（Build 29706.1000）：评估版转正式版、0xC1900215、0xC1900208（Setup_FlightSigningEnabled）排障与升级后 IIS/文件留存验证。"
+pageType: task
+tested: true
+testedBuilds: ['26100.1742', '26100.32230', '29706.1000']
+edition: Datacenter（2025 → 2028 预览版）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 临时 VM 369（q35/OVMF/vTPM 2.0，4 vCPU / 6 GiB RAM / VirtIO SCSI）；Windows Server 2025 Datacenter 英文版（26100.1742）与中文版（26100.32230）分别就地升级至 Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2025 升级 2028', 'server 2025 就地升级 2028', '0xc1900208 flightsigning', '0xc1900215 server 2028', 'server 2025 评估版升级 2028']
+sources:
+  - label: Microsoft Learn — Windows Server 升级概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/upgrade-overview
+  - label: Microsoft Learn — Windows Server 升级和转换选项
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/upgrade-conversion-options
+  - label: Microsoft Learn — KMS 客户端激活和产品密钥（GVLK）
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/kms-client-activation-keys
+sourceHash: '2dd1d8f0dc2a6a8e'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import wizardShot from '../../../../../assets/lab/server-2028/upgrade-2025-wizard-zh.webp';
+import readyShot from '../../../../../assets/lab/server-2028/upgrade-2025-ready-zh.webp';
+import doneShot from '../../../../../assets/lab/server-2028/upgrade-2025-done-zh.webp';
+
+<BuildCard build="26100 → 29706.1000" edition="Datacenter（2025 → 2028 预览版）" arch="x64" support="实验室（就地升级全流程实测）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="仅限实验克隆机——不要把生产 Server 2025 直接升进预览版">
+Windows Server 2028 Build **29706.1000** 是带到期日（`2027-10-31 UTC`）的 Insider 预览版。请务必在**克隆出来的实验虚拟机 + 快照**上做升级演练，切勿对生产主机或打算长期保留的 AD DS 域执行就地升级。
+</Aside>
+
+## 先说结论
+
+**可以——Windows Server 2025 Datacenter（`Build 26100`）可以直接就地升级到 Windows Server 2028 Datacenter 预览版（`Build 29706.1000`），并完整保留文件、设置与已安装角色（实测 IIS 升级后继续返回 HTTP 200）。**
+
+我们在 PVE 上对英文版（`26100.1742`）与中文版（`26100.32230`）分别跑通了全程（约 **13 分钟**），但真正跑通前必须先过 **3 道真实拦截关**：
+
+1. **评估版（`ServerDatacenterEval`）必须先转换版本**：先用 `DISM /Set-Edition:ServerDatacenter` 转为非评估版并重启。
+2. **必须开启测试飞行签名（Flight Signing）**：Server 2025 正式版默认关闭 `flightsigning`，直接跑 29706 安装器会触发硬拦截 **`0xC1900208`（`Setup_FlightSigningEnabled`）**；执行 `bcdedit /set flightsigning on` 并重启即可通过。
+3. **静默命令行必须显式带 `/imageindex`**：预览版 Datacenter 密钥同时对应 Core（索引 3）和桌面体验（索引 4），静默运行漏传 `/imageindex 4` 会报错 **`0xC1900215`**。
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wizardShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={wizardShot} alt="Windows Server 2028 中文安装程序运行在 Server 2025 Datacenter 上，显示“保留文件、设置和应用”处于可选中状态。" />
+    </a>
+    <figcaption>完成评估版转换与开启飞行签名后，Build 29706 安装向导在 Server 2025 Datacenter 上顺利解锁<strong>保留文件、设置和应用</strong>。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={readyShot.src} target="_blank" rel="noreferrer">
+      <Image src={readyShot} alt="Windows Server 2028 中文安装程序“准备安装”确认页，显示安装 Windows Server 2028 Datacenter（桌面体验）并保留文件、设置和应用。" />
+    </a>
+    <figcaption>“准备安装”确认界面：明确显示升级目标为 Windows Server 2028 Datacenter（桌面体验）且保留文件、设置和应用。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：克隆机前置准备（评估版转换 + 开启飞行签名）
+
+动手前先给实验机打快照。如果你的实验机装的是 **Windows Server 2025 评估版**（`ServerDatacenterEval` / `ServerStandardEval`），先用微软公开的 GVLK 通过 `DISM` 转为标准目标版本（仅用于离线实验解锁升级路径；生产环境需合法授权与激活）：
+
+```powershell
+# 查看当前版本
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') |
+  Select-Object ProductName, EditionID, CurrentBuild, UBR
+
+# 查看可转换目标并从评估版转为 ServerDatacenter
+dism /online /Get-TargetEditions
+dism /online /Set-Edition:ServerDatacenter /ProductKey:D764K-2NDRG-47T6Q-P8T8W-YP6DF /AcceptEula /NoRestart
+
+# 开启飞行签名（从 LTSC 2025 升级到 rs_flight 预览版 29706 必需）
+bcdedit /set flightsigning on
+Restart-Computer -Force
+```
+
+重启后复查两项前置条件：
+
+```powershell
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+# 预期：ServerDatacenter
+bcdedit /enum '{current}' | Select-String 'flightsigning'
+# 预期：flightsigning           Yes
+```
+
+## 第 2 步：先做无损兼容性扫描（`/compat scanonly`）
+
+挂载同语言的 Build `29706.1000` ISO（假设盘符为 `E:`），正式升级前先跑一次只读兼容性扫描：
+
+```powershell
+$p = Start-Process -FilePath 'E:\setup.exe' `
+  -ArgumentList '/auto','upgrade','/compat','scanonly','/eula','accept',
+                '/pkey','2KNJJ-33Y9H-2GXGX-KMQWH-G6H67','/imageindex','4',
+                '/dynamicupdate','disable','/telemetry','disable','/quiet' `
+  -Wait -PassThru
+'0x{0:X}' -f $p.ExitCode
+```
+
+我们在 Build `29706.1000` 上实测命中的 3 个关键返回码对照：
+
+| 返回码 | Build 29706.1000 实测根因 | 解决方法 |
+|---|---|---|
+| **`0xC1900215`** | `CDlpActionProductKeyValidate::SelectImageIndex`——预览密钥匹配到多个 WIM 索引（Core + 桌面体验） | 显式传入 `/imageindex 4`（Datacenter 桌面体验）、`3`（Datacenter Core）、`2`（Standard 桌面体验）或 `1`（Standard Core）。 |
+| **`0xC1900208`** | `C:\$WINDOWS.~BT\Sources\Panther\CompatData_*.xml` 报硬阻断——干净 Server 2025 LTSC 下唯一硬阻断项为 `Setup_FlightSigningEnabled` | 执行 `bcdedit /set flightsigning on` 并重启。 |
+| **`0xC1900210`** | **零兼容性阻断**（`UplevelEdition="Windows Server 2028"`）——IIS、AD DS、Hyper-V、集群与 VirtIO 驱动（`oem*.inf`）全部为 `BlockingType="None"` | 可以安全启动正式就地升级。 |
+
+## 第 3 步：执行就地升级并核验留存
+
+可以直接交互式运行（`E:\setup.exe /dynamicupdate disable /pkey 2KNJJ-33Y9H-2GXGX-KMQWH-G6H67 /imageindex 4`），或去掉第 2 步里的 `/compat scanonly` 静默执行。
+
+在 4 vCPU / 6 GiB RAM 的 PVE 虚拟机上，从 Server 2025 到 Server 2028 Build `29706.1000` 英文版（`26100.1742`）全程耗时 **761 秒（约 12.7 分钟）**，中文版（`26100.32230`）全程耗时 **636 秒（约 10.6 分钟）**。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={doneShot.src} target="_blank" rel="noreferrer">
+      <Image src={doneShot} alt="升级完成后的 Windows Server 2028 Build 29706.1000 中文桌面，左侧 winver 与右侧 PowerShell 核验显示升级前标记文件、Windows.old、运行中的 IIS HTTP 200、PowerShell 7.6.9 与 X25519_MLKEM768。" />
+    </a>
+    <figcaption>升级完成实测核验：<code>winver</code> 升至 Build 29706.1000，升级前标记文件与 <code>C:\Windows.old</code> 完整留存，IIS（<code>W3SVC</code>）继续返回 HTTP 200，PowerShell 7.6.9 与后量子曲线 <code>X25519_MLKEM768</code> 自动生效。</figcaption>
+  </figure>
+</div>
+
+重启后逐项核验留存状态与新特性：
+
+```powershell
+# 1. 系统版本
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') |
+  Select-Object ProductName, EditionID, CurrentBuild, UBR
+
+# 2. 升级前文件、角色与回滚目录
+Test-Path C:\Windows.old
+Get-Service W3SVC | Select-Object Name, Status, StartType
+(Invoke-WebRequest -UseBasicParsing http://localhost/).StatusCode
+
+# 3. 升级后自动引入的 Server 2028 新特性
+(Get-AppxPackage Microsoft.PowerShell).PackageFullName
+(Get-TlsEccCurve) -join ', '
+```
+
+| 核验项 | 2025 → 2028 就地升级后实测结果 |
+|---|---|
+| 操作系统版本 | `Windows Server 2028 Datacenter`，`29706.1000`（`rs_flight.261104-1540`） |
+| 升级前标记文件（`C:\LabMarker\pre-upgrade-2025.txt`） | **完整保留** |
+| 升级前已装 IIS（`Web-Server` / `W3SVC`） | **保持 Installed 且 Running**，`http://localhost/` 返回 **HTTP 200** |
+| `C:\Windows.old` | **已自动生成**（支持窗口期内回滚） |
+| PowerShell 7.6.9 MSIX | **自动安装到位**（`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`） |
+| 后量子 TLS 曲线 | **`X25519_MLKEM768`** 自动升至 `Get-TlsEccCurve` 首位 |
+
+<Aside type="note" title="就地升级不会强行套用 Hardened Server Core 默认加固">
+微软官方文档明确说明：**默认加固 Server Core 仅适用于全新安装**。从 Server 2025 就地升级上来会保留原有的防火墙、SMB 与安全配置，不会突然锁死既有业务；同理，原有 NTFS 系统盘升级后仍为 NTFS，想改用 [ReFS 启动](/zh/server/2028/refs-boot-nvme/) 必须全新安装。
+</Aside>
+
+## 相关
+
+- [废弃组件、升级基线与迁移准备](/zh/server/2028/deprecations-upgrade/)
+- [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)
+- [快速计算机恢复（QMR）实测](/zh/server/2028/quick-machine-recovery/)
+
+## 实验室边界
+
+E2。2026-12-02 在临时 PVE VM 369 上分别实测英文版（`26100.1742`）与中文版（`26100.32230`）Windows Server 2025 Datacenter Evaluation 转换 `ServerDatacenter`、复现并解决 `0xC1900215` 与 `0xC1900208`（`Setup_FlightSigningEnabled`）、完成至 Build `29706.1000` 的全程就地升级，并验证 IIS 与文件留存（配方见 `content/labs/win2028-29706-pve.md`）。域控制器、故障转移群集及从 Server 2022/2019 跨代升级未在此实测，正式版升级矩阵以 GA 文档为准（E1）。
+
+<PageSources />

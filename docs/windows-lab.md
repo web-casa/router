@@ -159,5 +159,11 @@
   - Hardened Server Core 对比 Desktop Experience：默认强制 SMB 签名与加密（`RequireSecuritySignature=True`、`EncryptData=True`）、全三配置文件防火墙 `Block`、PowerShell 脚本块日志与进程命令行审计默认开启，且 TLS ECC 曲线首位升级为 `secp384r1_mlkem1024`（Desktop Experience 为 `X25519_MLKEM768`）。
   - PowerShell 7.6.9 以 MSIX（`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`）预装在用户 `WindowsApps\pwsh.exe`（非交互 SYSTEM 会话默认不在 PATH）；SMB Policy Controller 在 29706.1000 中尚未包含（需 29707+ FoD）。
   - 嵌套 Hyper-V 最高支持 VM 版本 `12.5`（默认 `12.3`），成功创建 Gen2 + Secure Boot + vTPM + 状态/迁移加密 VM。
-- 截图资产：`sites/windows-homes/src/assets/lab/server-2028/` 下 13 对（共 26 张）原生中英文 WebP 截图。
+- 截图资产：`sites/windows-homes/src/assets/lab/server-2028/` 下共 **25 对（50 张）** 原生中英文 WebP 截图（Wave 1 13 对 + Wave 2 12 对）。
+- Wave 2 增补 E2 实测（2026-12-02，测完均已销毁临时 VM 369、拆除临时 `nvmet-tcp` 目标并回滚 VM 362/363/364 至干净快照）：
+  - **Server 2025 → 2028 就地升级**（临时 VM 369，中英双测）：Eval → `ServerDatacenter`、`0xC1900215`（`/imageindex 4`）、`0xC1900208`（`bcdedit /set flightsigning on`），全程 761s（英）/ 636s（中），IIS HTTP 200 与标记文件完整留存。
+  - **QMR 与 16 项废弃组件 + SeaBIOS**：实测 `reagentc /getrecoverysettings` 报 `Error 57` 需用 `/path`；SeaBIOS 配合 `--cpu host`（POPCNT）在预览版仍可进入安装器而 `kvm64` 重启循环。
+  - **原生 NVMe-oF/TCP**：PVE `nvmet-tcp`（TCP/4420）↔ `stornvmeofi.sys` 实测 `-qc 1 -qs 32` 稳定挂载读写并记录默认多队列 `storport.sys` `0xD1` 蓝屏边界。
+  - **ReFS 3.14 去重/完整性流 + SMB 加密/QUIC**：实测 `Enable-ReFSDedup`（ZSTD/LZ4）回收 654–816 MiB（需在 PS 5.1 查看状态）；Linux `smbclient` 触发审计事件 `3022`；UDP/443 SMB over QUIC 在标准 Datacenter 挂载成功。
+  - **OpenSSH + 内置 Sysmon + IIS 后量子 TLS + AD DS Schema 93 / dMSA + AI 盘点**：定位 `OpenSSH-Server-In-TCP` 仅限 `Private` 坑点；内置 `Sysmon` 免下载激活；Linux OpenSSL `3.5.7` 直连 IIS 协商出 `X25519MLKEM768` 并验证 `Disable-TlsEccCurve` 秒级回退；临时隔离 AD 林验证 `Windows2028Forest` / `Windows2028Domain` / Schema `93` / 32K 页 / `dMSA`；客观盘点内置 DirectML/ONNX/Windows ML DLL 与 WinGet AI 现状。
 - 完整配方见 `content/labs/win2028-29706-pve.md`。

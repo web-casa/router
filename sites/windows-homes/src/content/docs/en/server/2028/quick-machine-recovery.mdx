@@ -1,0 +1,145 @@
+---
+title: "Quick Machine Recovery (QMR) in Windows Server 2028: reagentc and GPO setup"
+description: "Hands-on E2 verification of Quick Machine Recovery on Windows Server 2028 Build 29706.1000: why Settings has no toggle, reagentc /setrecoverysettings XML, test mode, and QuickMachineRecovery.admx."
+pageType: admin
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VMs 362 & 363 (Windows Server 2028 Datacenter Preview Build 29706.1000, en-US & zh-CN, WinRE 10.0.29706.1000 Enabled)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['quick machine recovery windows server 2028', 'reagentc setrecoverysettings', 'quickmachinerecovery.admx', 'qmr windows server', 'reagentc setrecoverytestmode']
+sources:
+  - label: Microsoft Learn — Quick Machine Recovery
+    url: https://learn.microsoft.com/en-us/windows/configuration/quick-machine-recovery/
+  - label: Microsoft Learn — Configure Quick Machine Recovery by using Group Policy
+    url: https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/configure-quick-machine-recovery-via-group-policy
+  - label: Microsoft Learn — What's new in Windows Server 2028 Preview
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2028
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import qmrShot from '../../../../../assets/lab/server-2028/qmr-settings-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="Lab (reagentc QMR + ADMX verified)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+**Quick Machine Recovery (QMR)** — first added to Windows Server 2028 Preview in Build 29574 (and backported to Server 2025 starting with the October 2026 security update) — lets a server stuck in repeated boot failures boot into a network-connected WinRE, pull a Microsoft-published remediation from Windows Update, apply it, and restart automatically.
+
+Three hands-on findings from Build **29706.1000** save real troubleshooting time:
+
+1. **No Settings toggle on Windows Server:** unlike Windows 11, **Settings → System → Recovery** on Server 2028 exposes only *Fix problems without resetting your PC* and *Advanced startup*. Configure QMR on Server via **`reagentc.exe`** or **Group Policy (`QuickMachineRecovery.admx`)**.
+2. **`/getrecoverysettings` requires `/path` in Build 29706:** calling bare `reagentc /getrecoverysettings` (despite `/getrecoverysettings /?` listing `/path` as optional) returns `REAGENTC.EXE: Operation failed: 57`; passing `/path C:\Temp\qmr-out.xml` succeeds and exports the active XML including `<Headless state="0"/>`.
+3. **Safe dry-run exists in-box:** `reagentc /setrecoverytestmode` lets you verify WinRE auto-remediation behaviour without breaking a real boot driver.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={qmrShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={qmrShot} alt="Windows Server 2028 Build 29706 Settings Recovery showing no QMR GUI toggle alongside Windows Terminal displaying reagentc /getrecoverysettings XML export, active test mode, and QuickMachineRecovery.admx policies." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>): Settings → System → Recovery has no Windows 11-style QMR toggle; right pane shows verified <code>reagentc /getrecoverysettings /path</code> XML output, active test mode, and built-in <code>QuickMachineRecovery.admx</code> bounds (up to 4320 minutes / 72 hours).</figcaption>
+  </figure>
+</div>
+
+## Prerequisite: healthy WinRE partition
+
+QMR executes inside the Windows Recovery Environment (WinRE). Confirm WinRE is enabled first (if you use [ReFS Boot](/en/server/2028/refs-boot-nvme/), remember WinRE must live on a dedicated NTFS recovery partition of at least 2 GB):
+
+```powershell
+reagentc /info
+```
+
+On VMs 362 and 363, `reagentc /info` confirmed `Windows RE status: Enabled` (`Windows RE Version: 10.0.29706.1000`).
+
+## Configure QMR with `reagentc` XML
+
+Create a minimal QMR XML file (servers on wired Ethernet do not need Wi-Fi credentials; keep `<CloudRemediation state="1" />` paired with `<AutoRemediation>`):
+
+```powershell
+New-Item -ItemType Directory -Force -Path C:\Temp | Out-Null
+@'
+<WindowsRE>
+  <CloudRemediation state="1" />
+  <AutoRemediation state="1" totalwaittime="2400" waitinterval="30" />
+</WindowsRE>
+'@ | Set-Content -Encoding UTF8 C:\Temp\qmr.xml
+
+reagentc /setrecoverysettings /path C:\Temp\qmr.xml
+```
+
+Verify the saved settings by **explicitly passing `/path`**:
+
+```powershell
+reagentc /getrecoverysettings /path C:\Temp\qmr-out.xml
+Get-Content C:\Temp\qmr-out.xml
+```
+
+Verified Build `29706.1000` export:
+
+```xml
+<?xml version='1.0' encoding='utf-8'?>
+<WindowsRE>
+  <WifiCredential>
+  </WifiCredential>
+  <CloudRemediation state="1"/>
+  <AutoRemediation state="1" totalwaittime="2400" waitinterval="30"/>
+  <Headless state="0"/>
+</WindowsRE>
+```
+
+To clear custom settings later:
+
+```powershell
+reagentc /clearrecoverysettings
+```
+
+## Built-in Group Policy (`QuickMachineRecovery.admx`)
+
+Build `29706.1000` ships `C:\Windows\PolicyDefinitions\QuickMachineRecovery.admx` under **Computer Configuration → Administrative Templates → System → Quick Machine Recovery**, writing to `HKLM\SOFTWARE\Policies\Microsoft\Windows\AutoRemediation`:
+
+| Policy / Registry value | Type / Range | Effect |
+|---|---|---|
+| `CloudRemediation` | `REG_DWORD` (`0` / `1`) | Allows WinRE to fetch cloud-sourced remediation packages from Windows Update |
+| `AutoRemediation` | `REG_DWORD` (`0` / `1`) | Automatically retries remediation after boot failures (requires `CloudRemediation = 1`) |
+| `WaitInterval` (`RetryInterval`) | `REG_DWORD` (`0`–`4320` min) | Minutes between retry attempts (`0` = attempt once, no retries) |
+| `TotalWaitTime` | `REG_DWORD` (`1`–`4320` min) | Maximum total waiting window (up to 72 hours) |
+
+## Dry-run test mode (without breaking boot)
+
+Enable and verify test mode cleanly before scheduling a WinRE boot check:
+
+```powershell
+reagentc /setrecoverytestmode
+reagentc /getrecoverytestmode
+# Output: Recovery test mode is currently active.
+
+# Clear test mode if you decide not to reboot into WinRE:
+reagentc /clearrecoverytestmode
+```
+
+<Aside type="caution" title="What QMR can and cannot fix">
+QMR is a **best-effort cloud remediation mechanism**, not a substitute for tested backups or PVE/Hyper-V snapshots. It requires outbound Windows Update connectivity from WinRE and succeeds **only** when Microsoft has published a targeted remediation for the boot-breaking update or driver. Air-gapped servers without internet access cannot pull cloud remediations.
+</Aside>
+
+## Related
+
+- [ReFS Boot and Native NVMe (WinRE partition rules)](/en/server/2028/refs-boot-nvme/)
+- [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/)
+- [Deprecations, upgrade baseline and migration prep](/en/server/2028/deprecations-upgrade/)
+
+## Lab boundary
+
+E2 for Settings UI absence check, `reagentc /setrecoverysettings /path`, `/getrecoverysettings /path` (and the bare `/getrecoverysettings` error `57` quirk), `/setrecoverytestmode` / `/getrecoverytestmode`, and `QuickMachineRecovery.admx` inspection on Build `29706.1000` (PVE VMs 362 & 363, `content/labs/win2028-29706-pve.md`, 2026-12-02). End-to-end WinRE cloud remediation package download depends on a Microsoft-published live remediation event and remains E1.
+
+<PageSources />

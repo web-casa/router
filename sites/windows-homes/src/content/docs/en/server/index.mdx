@@ -7,19 +7,19 @@ description: "Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29
 
 <p class="area-lede">Build it on PVE, break it safely, rebuild it from a template. Learn the role and the licence, not just the next-next-finish.</p>
 
-<p class="wh-hub-meta"><span>51 hosting guides + 8 Server 2028 Preview</span> · Windows Server 2025 LTSC baseline · E1 docs + E2 lab</p>
+<p class="wh-hub-meta"><span>51 hosting guides + 17 Server 2028 Preview</span> · Windows Server 2025 LTSC baseline · E1 docs + E2 lab</p>
 
 <section class="wh-section">
   <div class="wh-section-head">
     <p class="wh-kicker">Preview track · Build 29706.1000</p>
-    <h2>Windows Server 2028 Preview (E2 lab series)</h2>
-    <p>Keep stable labs on Server 2025. Use these 8 hands-on PVE guides to test upcoming Server 2028 defaults before GA — Hardened Server Core, ReFS Boot, Native NVMe, PowerShell 7.6.9, and removed legacy roles.</p>
+    <h2>Windows Server 2028 Preview (17-guide E2 lab series)</h2>
+    <p>Keep stable labs on Server 2025. Use these 17 hands-on PVE guides to test Server 2028 before GA — from Server 2025 in-place upgrade and Hardened Server Core to native NVMe-oF/TCP, ReFS 3.14 Dedup, SMB over QUIC, built-in Sysmon, AD DS Schema 93 / dMSA, and live IIS post-quantum TLS 1.3.</p>
   </div>
   <div class="wh-use-grid wh-hub-grid">
     <a class="wh-use" href="/en/server/2028/whats-new/">
       <span class="wh-type">Preview · E2</span>
       <h3>What changed from Server 2025</h3>
-      <p>Side-by-side Build 29706.1000 diff, expiry boundary, and who should test now.</p>
+      <p>Side-by-side Build 29706.1000 diff, workload upgrade matrix, and expiry boundary.</p>
       <span class="wh-arrow">→</span>
     </a>
     <a class="wh-use" href="/en/server/2028/pve-install/">
@@ -28,10 +28,16 @@ description: "Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29
       <p>q35/OVMF/vTPM, VirtIO drivers, Windows Update check, and reusable snapshots.</p>
       <span class="wh-arrow">→</span>
     </a>
+    <a class="wh-use" href="/en/server/2028/upgrade-from-2025/">
+      <span class="wh-type">Upgrade · E2</span>
+      <h3>In-place upgrade from Server 2025</h3>
+      <p>Eval conversion, 0xC1900215 / 0xC1900208 flightsigning fixes, and IIS survival.</p>
+      <span class="wh-arrow">→</span>
+    </a>
     <a class="wh-use" href="/en/server/2028/hardened-server-core/">
       <span class="wh-type">Security · E2</span>
       <h3>Hardened Server Core defaults</h3>
-      <p>SMB sign+encrypt, Firewall Block, ML-KEM-1024, auditing, and controlled relaxation.</p>
+      <p>SMB sign+encrypt, Firewall Block, RunAsPPL, encrypted pagefile, and ML-KEM-1024.</p>
       <span class="wh-arrow">→</span>
     </a>
     <a class="wh-use" href="/en/server/2028/refs-boot-nvme/">
@@ -40,16 +46,52 @@ description: "Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29
       <p>GPT layout with separate NTFS WinRE plus NvmeDisk / nvmedisk.sys verification.</p>
       <span class="wh-arrow">→</span>
     </a>
+    <a class="wh-use" href="/en/server/2028/nvme-of-tcp/">
+      <span class="wh-type">Storage · E2</span>
+      <h3>Native NVMe-oF/TCP initiator</h3>
+      <p>Connect inbox stornvmeofi.sys to Linux nvmet-tcp (TCP/4420) with -qc 1 workaround.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/refs-dedup-compression/">
+      <span class="wh-type">Storage · E2</span>
+      <h3>ReFS Dedup, Compression &amp; Integrity</h3>
+      <p>ReFS 3.14 Enable-ReFSDedup (ZSTD/LZ4), Block Cloning, Integrity Streams &amp; PS 7 gotcha.</p>
+      <span class="wh-arrow">→</span>
+    </a>
     <a class="wh-use" href="/en/server/2028/powershell7-smb-policy/">
       <span class="wh-type">Admin · E2</span>
       <h3>PowerShell 7.6.9 &amp; SMB Policy</h3>
       <p>MSIX WindowsApps Session 0 PATH trap, post-quantum TLS, and Build 29707+ boundary.</p>
       <span class="wh-arrow">→</span>
     </a>
+    <a class="wh-use" href="/en/server/2028/smb-encryption-quic/">
+      <span class="wh-type">Network · E2</span>
+      <h3>SMB Forced Encryption &amp; QUIC</h3>
+      <p>Linux smbclient Event ID 3022 troubleshooting, SMB 3.1.1 seal, and UDP/443 QUIC mount.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/remote-ops-openssh-wac/">
+      <span class="wh-type">Ops · E2</span>
+      <h3>OpenSSH, Built-in Sysmon &amp; WinGet</h3>
+      <p>TCP/22 Private-profile trap, pwsh DefaultShell, zero-download Sysmon, and WinRM HTTPS.</p>
+      <span class="wh-arrow">→</span>
+    </a>
     <a class="wh-use" href="/en/server/2028/deprecations-upgrade/">
       <span class="wh-type">Checklist · E2</span>
       <h3>Deprecations &amp; migration prep</h3>
-      <p>WINS/FS-SMB1 removed, WSUS &amp; VBScript FoD audit, and Build 29531 upgrade floor.</p>
+      <p>Complete 16-item Build 29706 removal audit, SeaBIOS POPCNT test, and upgrade floor.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/quick-machine-recovery/">
+      <span class="wh-type">Recovery · E2</span>
+      <h3>Quick Machine Recovery (QMR)</h3>
+      <p>reagentc /path workaround for Error 57, headless WinRE, and QuickMachineRecovery.admx.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/ad-ds-kerberos-dmsa/">
+      <span class="wh-type">Identity · E2</span>
+      <h3>AD DS, Schema 93 &amp; dMSA</h3>
+      <p>Windows2028Forest/Domain levels, Schema 93, 32k pages activation, and live dMSA test.</p>
       <span class="wh-arrow">→</span>
     </a>
     <a class="wh-use" href="/en/server/2028/entra-intune/">
@@ -58,10 +100,22 @@ description: "Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29
       <p>Native Settings work/school entry vs AD DS, hybrid, and Arc governance boundaries.</p>
       <span class="wh-arrow">→</span>
     </a>
+    <a class="wh-use" href="/en/server/2028/iis-pqc-tls-http3/">
+      <span class="wh-type">Web · E2</span>
+      <h3>IIS Post-Quantum TLS &amp; HTTP/3</h3>
+      <p>Live OpenSSL 3.5.7 X25519MLKEM768 wire handshake, instant fallback, and HTTP/3 limits.</p>
+      <span class="wh-arrow">→</span>
+    </a>
     <a class="wh-use" href="/en/server/2028/hyperv-trusted-launch/">
       <span class="wh-type">Role · E2</span>
       <h3>Nested Hyper-V &amp; Trusted Launch</h3>
       <p>VM config versions 12.3–12.5, Gen2 Secure Boot, vTPM, and encrypted state/migration.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/local-ai-inference/">
+      <span class="wh-type">AI · E2</span>
+      <h3>Local AI Inference Reality Check</h3>
+      <p>Inbox DirectML/ONNX/Windows ML audit, WinGet Foundry Local reality, and Linux boundary.</p>
       <span class="wh-arrow">→</span>
     </a>
   </div>

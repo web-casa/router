@@ -12,6 +12,8 @@ testRecipe: 'content/labs/win2028-29706-pve.md'
 lastVerifiedAt: '2026-12-02'
 aliases: ['windows server 2028', 'windows server 2028 preview', 'server 2028 whats new', 'server vnext 29706', 'windows server 2028 vs 2025']
 sources:
+  - label: Microsoft Learn — What's new in Windows Server 2028 Preview
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2028
   - label: Microsoft Learn — Windows Server release information
     url: https://learn.microsoft.com/en-us/windows-server/get-started/windows-server-release-info
   - label: Microsoft Learn — What's new in Windows Server 2025
@@ -65,12 +67,25 @@ Windows Server 2028 Preview Build 29706 is not a UI refresh — it is a **defaul
 | **Server Core security baseline** | Compatible by default; harden post-install | **Hardened by default** (SMB sign+encrypt, Firewall Block, auditing, ML-KEM-1024) |
 | **TLS post-quantum curves** | Classical curves by default | Desktop: `X25519_MLKEM768` first · Server Core: `secp384r1_mlkem1024` first |
 | **OS boot filesystem** | NTFS | **ReFS Boot** supported (requires separate NTFS WinRE partition) |
-| **NVMe driver stack** | Legacy `stornvme` + SCSI `DiskDrive` | **Native NVMe** (`NvmeDisk` / `nvmedisk.sys` `Running`, plus `stornvmeofi.sys`) |
-| **Built-in PowerShell** | Windows PowerShell 5.1 | **PowerShell 7.6.9** (MSIX `Microsoft.PowerShell`) + Windows PowerShell 5.1 |
+| **NVMe driver stack** | Opt-in Native NVMe via update (legacy `stornvme` default) | **Native NVMe on by default** (`NvmeDisk` / `nvmedisk.sys`) + built-in **NVMe-oF** (`nvmeofutil.exe` / `stornvmeofi.sys`) |
+| **Recovery** | Quick Machine Recovery added via Oct 2026 update | **Quick Machine Recovery (QMR)** built-in (`reagentc` + `QuickMachineRecovery.admx`) |
+| **Built-in PowerShell** | Windows PowerShell 5.1 | **PowerShell 7.6.9** (MSIX `Microsoft.PowerShell`) + Windows PowerShell 5.1 (deprecated) |
 | **SMB Policy Controller** | Not present | Requires **Build 29707+** FoD (0 cmdlets in `29706.1000`) |
-| **Hyper-V VM config version** | Up to 12.0 | Default **12.3** (`26H1`), supported up to **12.5** (`Rubidium`) |
-| **Cloud & local management** | Azure Arc + WAC | Native Settings **Access work or school** (Entra ID) + `AzureArcSetup` + `WacSetup` + `OpenSSH.Server` installed |
-| **Removed / deprecated roles** | SMB1 / WINS deprecated | **`WINS` & `FS-SMB1` removed** from `Get-WindowsFeature`; WSUS deprecated (`Available`); `VBSCRIPT` FoD |
+| **Hyper-V VM config version** | Up to 12.0 | Default **12.3** (`26H1`), supported up to **12.5** (`Rubidium`) + Gen2 Trusted Launch |
+| **Cloud & local management** | Azure Arc + WAC | Native Settings **Access work or school** (Entra ID) + `AzureArcSetup` + `WacSetup` + `OpenSSH.Server` + built-in **`Sysmon`** optional feature |
+| **Removed / deprecated roles** | SMB1 / WINS deprecated | **`WINS`, `FS-SMB1`, `.NET 3.5`, `PowerShell-V2`, `WMIC`, `at.exe` already absent** in 29706; WSUS/VBScript/DirectAccess/BIOS scheduled for GA removal; WDS/BranchCache/PS 5.1 deprecated |
+
+## Upgrade value by workload (honest expectations)
+
+Microsoft's headline **+80% random 4K read IOPS / -45% CPU cycles per I/O** Native NVMe figure was measured on **Windows Server 2025 Native NVMe vs Server 2022**, **not** Server 2028 vs Server 2025 — and there is no evidence that Server 2028 reduces idle RAM or general CPU usage compared with 2025. Judge 2028 by infrastructure fit:
+
+| Workload | Expected upgrade value vs Server 2025 | Why |
+|---|---|---|
+| **Bare-metal NVMe / NVMe-oF storage server** | **High** | Native NVMe on by default, ReFS Boot, ReFS dedup/compression, built-in NVMe-oF initiator |
+| **Dedicated Hyper-V virtualisation host** | **High** | Gen2 Trusted Launch, VM config `12.3`–`12.5`, heterogeneous cluster balancing, ReFS block cloning |
+| **Headless Server Core fleet** | **High** | Hardened Server Core CIS/STIG posture on first boot, built-in `Sysmon`, OpenSSH, PowerShell 7 |
+| **Windows VM inside Proxmox VE / KVM** | **Low** | Physical storage and hypervisor scheduling live in the Linux/KVM host; stay on Server 2025 for stable VMs |
+| **Routine IIS / PHP web host or RDP box** | **Low** | Minimal runtime gain; watch out for post-quantum TLS compatibility and Build 29706 LSASS known issue |
 
 ## What we actually saw in the lab
 

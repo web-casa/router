@@ -1,0 +1,160 @@
+---
+title: "Windows Server 2028 SMB 强制加密、Linux 客户端排障与 SMB over QUIC 实测（E2）"
+description: "在 Windows Server 2028 预览版（Build 29706.1000）上实测默认加固 SMB 加密与 Linux smbclient/mount.cifs 排障（审计事件 3022）、SMB 3.1.1 加密挂载及本机 UDP/443 SMB over QUIC 证书映射。"
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验与默认加固 Core）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 宿主机 Linux smbclient（192.168.50.2）直连 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000，实测 SMB 强制加密审计与 UDP/443 QUIC 挂载'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['smb 强制加密 linux windows server 2028', 'smb over quic 教程', 'smb 事件 3022', 'mount.cifs seal windows server 2028', 'new-smbservercertificatemapping']
+sources:
+  - label: Microsoft Learn — SMB 安全增强功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-security
+  - label: Microsoft Learn — SMB 安全强化
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-security-hardening
+  - label: Microsoft Learn — 基于 QUIC 的 SMB
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-over-quic
+sourceHash: '822111a904070be0'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import smbShot from '../../../../../assets/lab/server-2028/smb-encryption-quic-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（强制加密 SMB 与 QUIC）" arch="x64" support="实验室（Linux smbclient + UDP/443 QUIC）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+全新安装的 [默认加固 Server Core](/zh/server/2028/hardened-server-core/)（Build `29706.1000`）开箱即启用 **`EncryptData = True`**、**`RejectUnencryptedAccess = True`**、**`RequireSecuritySignature = True`** 与 **`AuditClientDoesNotSupportEncryption = True`**，同时标准 Datacenter / Standard 版本直接内置 **`EnableSMBQUIC = True`**（不再限定 Azure Edition）。
+
+当 Linux 或老旧 NAS 客户端接入 Server 2028 时，会出现 3 个实测必知现象：
+
+1. **未加密的 SMB 2.x 客户端会被直接拒连（`NT_STATUS_ACCESS_DENIED`）**，且 Server 2028 会立即在 **`Microsoft-Windows-SMBServer/Audit`** 写入 **事件 ID `3022`**，明确记录客户端 IP。
+2. **现代 Linux 客户端只要强制启用 SMB 3.1.1 + 加密即可顺畅挂载**（`smbclient -m SMB3_11 --option='client smb encrypt=required'` 或 `mount.cifs -o vers=3.1.1,seal`）。
+3. **本地数据中心可直接启用 UDP/443 的 SMB over QUIC**：只需用 `New-SmbServerCertificateMapping` 绑定一张带 `Server Authentication`（`1.3.6.1.5.5.7.3.1`）EKU 的证书即可，无需暴露 TCP/445。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={smbShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={smbShot} alt="Windows Server 2028 Build 29706.1000 中文版 PowerShell 展示 SMB 强制加密配置、拒绝 Linux 客户端 192.168.50.2 的审计事件 3022，以及 SMB over QUIC 证书映射与 UDP/443 加密会话。" />
+    </a>
+    <figcaption>Build 29706.1000 端到端实测：强制加密 SMB 拒绝来自 <code>192.168.50.2</code> 的未加密 Linux <code>smbclient</code> 并记录审计事件 3022，同时 UDP/443 SMB over QUIC 监听与 SMB 3.1.1 加密挂载均正常生效。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：核查并启用与 Hardened Server Core 对齐的 SMB 加密与审计
+
+在桌面体验版上（默认 `EncryptData = False`），可以先开审计日志排查老客户端，再切换为强制加密：
+
+```powershell
+# 查看当前 SMB 服务端配置
+Get-SmbServerConfiguration |
+  Select-Object EncryptData, RejectUnencryptedAccess, RequireSecuritySignature,
+                AuditClientDoesNotSupportEncryption, AuditClientDoesNotSupportSigning, EnableSMBQUIC
+
+# 确保审计通道已启用并创建加密测试共享
+wevtutil sl Microsoft-Windows-SMBServer/Audit /e:true
+New-Item -ItemType Directory -Force -Path C:\LabShare | Out-Null
+New-SmbShare -Name LabSecure -Path C:\LabShare -FullAccess Administrators -EncryptData $true
+
+Set-SmbServerConfiguration `
+  -EncryptData $true `
+  -RejectUnencryptedAccess $true `
+  -RequireSecuritySignature $true `
+  -AuditClientDoesNotSupportEncryption $true `
+  -AuditClientDoesNotSupportSigning $true `
+  -Force
+```
+
+## 第 2 步：定位 Linux 客户端拒连（事件 3022）并改为加密挂载
+
+我们在 PVE 宿主机（`192.168.50.2`）用 `smbclient` 实测两组对照命令：
+
+```bash
+# 1. 未加密 SMB 2.1 客户端 → 被 Server 2028 立即拒绝
+smbclient //192.168.50.217/LabSecure -U 'Administrator' \
+  -m SMB2_10 --option='client smb encrypt=off' -c 'ls'
+# 实测输出：session setup failed: NT_STATUS_ACCESS_DENIED
+
+# 2. 加密 SMB 3.1.1 客户端 → 正常读写
+smbclient //192.168.50.217/LabSecure -U 'Administrator' \
+  -m SMB3_11 --option='client smb encrypt=required' -c 'ls; get hello.txt -'
+```
+
+Linux 内核持久挂载（`/etc/fstab` 或 `mount.cifs`）请显式加上 **`vers=3.1.1,seal`**：
+
+```bash
+mount -t cifs //192.168.50.217/LabSecure /mnt/lab \
+  -o username=Administrator,vers=3.1.1,seal
+```
+
+在 Server 2028 端直接筛选未通过加密/签名要求的客户端 IP：
+
+```powershell
+Get-WinEvent -LogName 'Microsoft-Windows-SMBServer/Audit' -MaxEvents 10 |
+  Where-Object { $_.Id -in 3020,3021,3022,3023 } |
+  Select-Object TimeCreated, Id, Message | Format-List
+```
+
+实测未加密 `SMB2_10` 连接命中：
+
+- **日志通道**：`Microsoft-Windows-SMBServer/Audit`
+- **事件 ID**：**`3022`**
+- **核心信息**：记录客户端 IP `\\192.168.50.2` 不支持加密且服务器要求强制加密（`Server requires encryption: true`）。
+
+## 第 3 步：在本地标准 Datacenter 上配置 SMB over QUIC（UDP/443）
+
+Build `29706.1000` 默认开启 `EnableSMBQUIC = True` 并自带防火墙规则 `FPS-SMB-In-UDP-QUIC`。签发并绑定一张包含 **`Server Authentication` EKU（`1.3.6.1.5.5.7.3.1`）** 与匹配 SAN 域名的证书：
+
+```powershell
+# 实验室自签证书（生产环境请使用企业 AD CS 或公信 CA 证书）
+$cert = New-SelfSignedCertificate `
+  -DnsName 'win2028-zh.lab.local' `
+  -CertStoreLocation 'Cert:\LocalMachine\My' `
+  -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1') `
+  -NotAfter (Get-Date).AddYears(1)
+
+# 放行 UDP/443 并映射证书到 SMB over QUIC
+Enable-NetFirewallRule -Name 'FPS-SMB-In-UDP-QUIC'
+New-SmbServerCertificateMapping -Name 'win2028-zh.lab.local' -Thumbprint $cert.Thumbprint -StoreName My -Force
+
+# 核验映射与 UDP/443 监听
+Get-SmbServerCertificateMapping | Format-List
+Get-NetUDPEndpoint -LocalPort 443
+```
+
+在信任该 CA 证书且能解析 `win2028-zh.lab.local` 的 Windows 11 / Windows Server 2025+ 客户端上通过 QUIC 挂载：
+
+```powershell
+New-SmbMapping -LocalPath Q: -RemotePath '\\win2028-zh.lab.local\LabSecure' -TransportType QUIC
+Get-SmbConnection | Select-Object ServerName, ShareName, Dialect, Encrypted
+```
+
+<Aside type="note" title="SMB over QUIC 实验室排障 2 个要点">
+1. **自签证书必须导入客户端 `Cert:\LocalMachine\Root`**：QUIC 强制执行 TLS 1.3 证书链校验，不受信任的证书会直接握手中止。
+2. **本机回环用自定义域名测试会命中 NTLM 回环检查（错误 5 / 拒绝访问）**：同机自测需把域名加入 `HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0\BackConnectionHostNames`，或改从另一台客户端虚拟机连接。
+</Aside>
+
+## 相关
+
+- [默认加固 Server Core 安全基线详解](/zh/server/2028/hardened-server-core/)
+- [PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器](/zh/server/2028/powershell7-smb-policy/)
+- [Windows 局域网 SMB 共享指南](/zh/windows/remote/smb-shares/)
+
+## 实验室边界
+
+E2。2026-12-02 在 PVE 9.2.2 上用真实 Linux `smbclient`（`192.168.50.2`）实测连接 Windows Server 2028 Build `29706.1000`（英文 VM 363 与中文 VM 362），完整复现未加密 `SMB2_10` 触发审计事件 `3022` 拒连、加密 `SMB3_11` 正常传输、`New-SmbServerCertificateMapping` 绑定、UDP/443 监听与 `New-SmbMapping -TransportType QUIC` 挂载（配方见 `content/labs/win2028-29706-pve.md`）。公网 KDC Proxy / Entra Kerberos over QUIC 与客户端访问控制（CAC）证书白名单未在此实测（E1）。
+
+<PageSources />

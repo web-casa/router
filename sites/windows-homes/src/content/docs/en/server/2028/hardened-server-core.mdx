@@ -73,8 +73,15 @@ Every row below was queried directly on freshly installed Build `29706.1000` VMs
 | `ProcessCreationIncludeCmdLine` | Not configured | **`1`** | Command-line arguments recorded in process audit logs |
 | `LocalMachine ExecutionPolicy` | Default | **`RemoteSigned`** | Remote/downloaded `.ps1` scripts must be signed |
 | `Lsa.restrictanonymous` / `NoLmHash` | Default | **`1` / `1`** | Blocks anonymous enumeration and LM hash storage |
+| `Lsa.RunAsPPL` / `AllowCustomSSPsAPs` | Not configured | **`RunAsPPL = 2`, `AllowCustomSSPsAPs = 0`** | LSASS runs as Protected Process Light and blocks custom SSP/AP injection |
+| `fsutil behavior query encryptpagingfile` | `0` (Disabled) | **`1` (Enabled via local GPO)** | Pagefile encrypted automatically even when `NtfsEncryptPagingFile` reads `0` |
+| `WinRM Service & Client` | Legacy defaults | **`AllowBasic = 0`, `AllowUnencryptedTraffic = 0`, `AllowDigest = 0`, `DisableRunAs = 1` (GPO)** | Forces Kerberos/Negotiate encrypted transport; blocks plain HTTP basic auth |
+| `DNSClient` (LLMNR / NetBIOS) | Enabled by default | **`EnableMulticast = 0`, `EnableNetbios = 0`** | Eliminates LLMNR and NetBIOS broadcast name poisoning |
+| `Terminal Services` (RDP policy) | Basic defaults | **`UserAuthentication = 1` (NLA), `SecurityLayer = 2` (TLS), `MinEncryptionLevel = 3`, `fDisableCdm = 1`, `DisablePasswordSaving = 1`** | Even if RDP is later enabled, NLA + TLS + High encryption stay enforced |
+| `SmbServer` audit & QUIC | Audit off | **`AuditClientDoesNotSupportEncryption = True`, `AuditClientDoesNotSupportSigning = True`, `EnableSMBQUIC = True`** | Legacy clients are logged cleanly when rejected |
 | `fDenyTSConnections` (RDP) | Disabled initially | **`1` (Disabled)** | Manage via WinRM / OpenSSH / WAC instead of RDP |
 | `Get-TlsEccCurve` (priority order) | `X25519_MLKEM768`, `curve25519`, `NistP256`, `NistP384` | **`secp384r1_mlkem1024`, `x25519_mlkem768`, `curve25519`, `mlkem1024`, `nistP384`, `nistP256`, `nistP521`** | Post-quantum **ML-KEM-1024** preferred on Core |
+| Built-in optional tooling | Same image family | **`Sysmon` / `Sysmon-Service` (Optional Feature, Disabled)** · **`Microsoft.DesktopAppInstaller` (`1.29.380.0`) staged** · **`WoW64-Support` removable** | Native Sysmon without external downloads; 32-bit subsystem can be stripped |
 
 ## How to inspect the posture yourself
 

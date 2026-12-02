@@ -1,0 +1,141 @@
+---
+title: "ReFS Deduplication, Compression & Integrity Streams in Server 2028 (E2)"
+description: "Hands-on E2 guide to ReFS 3.14 on Windows Server 2028 Preview (Build 29706.1000): native Enable-ReFSDedup, Start-ReFSDedupJob with LZ4/ZSTD, File Integrity Streams, Block Cloning, and the PowerShell 7.6.9 FormatData gotcha."
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000 with temporary 16 GiB VirtIO SCSI ReFS 3.14 data volume R:'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['refs deduplication windows server 2028', 'enable-refsdedup', 'refs zstd compression', 'refs integrity streams', 'refsutil compression']
+sources:
+  - label: Microsoft Learn — Resilient File System (ReFS) overview
+    url: https://learn.microsoft.com/en-us/windows-server/storage/refs/refs-overview
+  - label: Microsoft Learn — ReFS integrity streams
+    url: https://learn.microsoft.com/en-us/windows-server/storage/refs/integrity-streams
+  - label: Microsoft Learn — ReFS block cloning
+    url: https://learn.microsoft.com/en-us/windows-server/storage/refs/block-cloning
+  - label: Microsoft Learn — Data Deduplication overview
+    url: https://learn.microsoft.com/en-us/windows-server/storage/data-deduplication/overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import refsShot from '../../../../../assets/lab/server-2028/refs-dedup-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Desktop Experience)" arch="x64" support="Lab (ReFS 3.14 data volume)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+Windows Server 2028 Preview (`Build 29706.1000`) formats new ReFS data volumes at **ReFS 3.14** (driver maximum **3.15**) and ships **13 native `Microsoft.ReFsDedup.Commands` cmdlets** plus **`refsutil.exe`** out of the box — no separate NTFS Data Deduplication role install required.
+
+Four first-hand details from our 16 GiB ReFS lab volume (`R:`):
+
+1. **Block Cloning works automatically** on same-volume copies (`Copy-Item`), keeping allocated clusters near 1× even when multiple logical copies exist.
+2. **Native ReFS Deduplication actively reclaims independent duplicate files**: running `Enable-ReFSDedup -Type DedupAndCompress` + `Start-ReFSDedupJob -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD` reclaimed **565 MiB → 816.7 MiB** across independent duplicate payloads (`Status: Succeeded`).
+3. **PowerShell 7.6.9 gotcha**: `Get-ReFSDedupStatus` displays **blank** values for `Status`, `Used`, `Deduped`, and `ScannedOnLastRun` when invoked from `pwsh` 7.6.9 (WinPSCompat deserialization drops its `.format.ps1xml` computed columns) — run it from **Windows PowerShell 5.1 (`powershell.exe`)** without piping through `Select-Object`.
+4. **Metadata checksums are on by default (`CRC64`), data checksums are off by default (`CHECKSUM_TYPE_NONE`)** until you enable Integrity Streams per file, directory, or volume with `Set-FileIntegrity`.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={refsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={refsShot} alt="Windows PowerShell 5.1 on Windows Server 2028 Build 29706.1000 displaying fsutil fsinfo refsinfo R: (ReFS 3.14, CRC64), Get-FileIntegrity Enabled=True Enforced=True, and Get-ReFSDedupStatus showing Status Succeeded and 816.7 MiB deduplicated." />
+    </a>
+    <figcaption>Verified in Windows PowerShell 5.1 on Build 29706.1000: ReFS 3.14 volume <code>R:</code> with Integrity Streams enforced and native <code>DedupAndCompress</code> (<code>ZSTD</code> level 3, 128 KiB chunk) reporting <code>Status: Succeeded</code> and <code>Deduped: 816.7 MiB</code>.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Format a ReFS data volume and inspect checksum defaults
+
+Attach a spare virtual disk (16 GiB `scsi1` in our PVE lab), initialize it as GPT, and format as ReFS:
+
+```powershell
+Set-Disk -Number 1 -IsOffline $false
+Initialize-Disk -Number 1 -PartitionStyle GPT -PassThru |
+  New-Partition -DriveLetter R -UseMaximumSize |
+  Format-Volume -FileSystem ReFS -NewFileSystemLabel 'ReFS-Lab' -Confirm:$false
+
+fsutil fsinfo refsinfo R:
+```
+
+Key lines returned on Build `29706.1000`:
+
+| Field | Observed value on Build `29706.1000` |
+|---|---|
+| `REFS Volume Version` | `3.14` (`Maximum Supported Version: 3.15`) |
+| `Bytes Per Cluster` | `4096` (4 KiB default) |
+| `Metadata Checksum Type` | `CHECKSUM_TYPE_CRC64` (always on) |
+| `Data Checksum Type` | `CHECKSUM_TYPE_NONE` (opt-in via `Set-FileIntegrity`) |
+
+## Step 2: Enable Integrity Streams & verify Block Cloning
+
+Enable data integrity checksums on a folder or file (inheritance applies to newly created files inside a protected folder):
+
+```powershell
+New-Item -ItemType Directory -Force -Path R:\Data | Out-Null
+Set-FileIntegrity -FileName R:\Data\vm-template-1.bin -Enable $true -Enforce $true
+Get-FileIntegrity -FileName R:\Data\vm-template-1.bin
+# Enabled  : True
+# Enforced : True
+```
+
+- **Block Cloning**: Copying `R:\Data\vm-template-1.bin` (`~80 MiB`) three times via `Copy-Item` on the same ReFS volume consumed almost zero extra clusters (`VolumeTotalAllocatedClusters = 21,508` × 4 KiB ≈ `84 MiB` total for ~320 MiB of logical data) because ReFS shares extents automatically via `FSCTL_DUPLICATE_EXTENTS_TO_FILE`.
+- **When you need Deduplication**: Files written independently (such as VM backups, container layers, or uploaded artifacts arriving from separate streams) do **not** trigger copy-time Block Cloning — that is where ReFS Deduplication reclaims duplicate clusters post-process.
+
+## Step 3: Enable native ReFS Deduplication & Compression
+
+Check the supported modes and compression algorithms in Build `29706.1000`:
+
+- **`-Type`** values: `Disabled`, `Dedup`, `DedupAndCompress`, `Compress`
+- **`-CompressionFormat`** values: `LZ4` (levels `1`, `3–12`; default `1`) or `ZSTD` (levels `1–22`; default `3`)
+
+Enable `DedupAndCompress` and trigger an immediate full scan (note **`-MinimumLastModifiedTimeHours 0`** so newly written lab files are not skipped by the default age filter, and remember `Start-ReFSDedupJob` returns a PowerShell Background Job):
+
+```powershell
+# Run in Windows PowerShell 5.1 (powershell.exe) for full Get-ReFSDedupStatus formatting
+Enable-ReFSDedup -Volume R: -Type DedupAndCompress
+
+$job = Start-ReFSDedupJob -Volume R: -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD
+$job | Wait-Job | Receive-Job
+
+Get-ReFSDedupStatus -Volume R: | Format-List
+```
+
+To inspect or tune volume-level compression parameters directly via `refsutil.exe`:
+
+```powershell
+refsutil compression /q R:
+refsutil compression /c /f ZSTD /cs 131072 R:
+```
+
+<Aside type="note" title="Two real Build 29706.1000 quirks to expect">
+1. **Run `Get-ReFSDedupStatus` in `powershell.exe` (5.1), not `pwsh` 7.6.9**: In `pwsh` 7.6.9, `Microsoft.ReFsDedup.Commands` imports through WinPSCompat and loses the formatted string properties (`Status`, `Used`, `Deduped`, `ScannedOnLastRun`), printing blank lines even when deduplication succeeded.
+2. **Small lab volume compression (`NTSTATUS 0xc00000a3`)**: While deduplication reclaimed **565–816.7 MiB** cleanly on our 16 GiB 4 KiB-cluster volume, the background volume compression pass logged `Last compression run NTSTATUS: 0xc00000a3` with `Compressed: 0 B` after chunks were already deduplicated. Treat ZSTD/LZ4 compression savings as workload- and volume-geometry-dependent; measure on your actual target volume size before projecting capacity savings.
+</Aside>
+
+## Operational guardrails
+
+- **Schedule off-peak**: Use `Set-ReFSDedupSchedule` so CPU-heavy ZSTD/dedup passes run outside peak VM I/O windows.
+- **Keep backups separate**: Integrity Streams detect silent corruption (and auto-heal only on Storage Spaces mirrored/parity pools); neither ReFS checksums nor deduplication replaces off-host backups.
+
+## Related
+
+- [ReFS Boot & Native NVMe in Windows Server 2028](/en/server/2028/refs-boot-nvme/)
+- [Native NVMe-oF/TCP initiator in Windows Server 2028](/en/server/2028/nvme-of-tcp/)
+- [What changed from Windows Server 2025](/en/server/2028/whats-new/)
+
+## Lab boundary
+
+E2 on PVE 9.2.2 VM 363 (`en-US`) and VM 362 (`zh-CN`) running Windows Server 2028 Preview Build `29706.1000` with a temporary 16 GiB VirtIO SCSI ReFS 3.14 volume (`R:`), verifying `fsutil fsinfo refsinfo`, `Set-FileIntegrity` / `Get-FileIntegrity`, Block Cloning cluster allocation, `Enable-ReFSDedup`, `Start-ReFSDedupJob -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD`, `Get-ReFSDedupStatus`, and `refsutil compression /q` (`content/labs/win2028-29706-pve.md`, 2026-12-02). Multi-disk Storage Spaces mirror self-healing and large-scale (multi-TiB) ZSTD compression ratios were not tested here (E1).
+
+<PageSources />

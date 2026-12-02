@@ -22,7 +22,7 @@ sources:
     url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-security
   - label: Microsoft Learn — TLS 注册表设置
     url: https://learn.microsoft.com/zh-cn/windows-server/security/tls/tls-registry-settings
-sourceHash: '8bf96832d6528e84'
+sourceHash: 'e0dd376864f01b1e'
 ---
 
 import BuildCard from '@components/BuildCard.astro';
@@ -74,8 +74,15 @@ import hardenedShot from '../../../../../assets/lab/server-2028/core-hardened-zh
 | `ProcessCreationIncludeCmdLine` | 未配置 | **`1`** | 进程创建审计日志默认附带完整命令行参数 |
 | `LocalMachine ExecutionPolicy` | 默认 | **`RemoteSigned`** | 远程或下载的 `.ps1` 脚本必须有签名 |
 | `Lsa.restrictanonymous` / `NoLmHash` | 默认 | **`1` / `1`** | 禁止匿名枚举与存储 LM 哈希 |
+| `Lsa.RunAsPPL` / `AllowCustomSSPsAPs` | 未配置 | **`RunAsPPL = 2`，`AllowCustomSSPsAPs = 0`** | LSASS 以受保护进程（PPL）运行，并阻止注入自定义 SSP/AP |
+| `fsutil behavior query encryptpagingfile` | `0`（关闭） | **`1`（由本地组策略开启）** | 分页文件默认加密（即便底层 `NtfsEncryptPagingFile` 为 `0`，仍以 GPO 生效） |
+| `WinRM Service & Client` | 传统默认 | **`AllowBasic = 0`、`AllowUnencryptedTraffic = 0`、`AllowDigest = 0`、`DisableRunAs = 1`（GPO）** | 强制走 Kerberos/Negotiate 加密通道，阻断明文与 Basic 认证 |
+| `DNSClient`（LLMNR / NetBIOS） | 默认启用 | **`EnableMulticast = 0`、`EnableNetbios = 0`** | 彻底关闭 LLMNR 与 NetBIOS 广播投毒攻击面 |
+| `Terminal Services`（RDP 策略） | 常规默认 | **`UserAuthentication = 1`（NLA）、`SecurityLayer = 2`（TLS）、`MinEncryptionLevel = 3`、`fDisableCdm = 1`、`DisablePasswordSaving = 1`** | 即使后续放开 RDP，仍强制 NLA + TLS + 高强度加密且禁用磁盘重定向 |
+| `SmbServer` 审计与 QUIC | 未开启审计 | **`AuditClientDoesNotSupportEncryption = True`、`AuditClientDoesNotSupportSigning = True`、`EnableSMBQUIC = True`** | 拒绝旧客户端时自动记录审计事件，便于排障 |
 | `fDenyTSConnections`（RDP） | 初始关闭 | **`1`（禁用）** | 改用 WinRM / OpenSSH / WAC 远程管理 |
 | `Get-TlsEccCurve`（优先级顺序） | `X25519_MLKEM768`, `curve25519`, `NistP256`, `NistP384` | **`secp384r1_mlkem1024`, `x25519_mlkem768`, `curve25519`, `mlkem1024`, `nistP384`, `nistP256`, `nistP521`** | Server Core 连后量子曲线都升级到 **ML-KEM-1024** 优先 |
+| 内置可选工具与子系统 | 同源镜像 | **内置 `Sysmon` / `Sysmon-Service`（可选功能，默认 Disabled）** · **预置 `Microsoft.DesktopAppInstaller`（`1.29.380.0`）** · **`WoW64-Support` 可卸载** | 无需外网下载 Sysmon；纯 64 位环境可移除 WoW64 |
 
 ## 自己动手做首启核查
 

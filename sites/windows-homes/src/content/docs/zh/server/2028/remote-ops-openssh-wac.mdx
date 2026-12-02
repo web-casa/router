@@ -1,0 +1,160 @@
+---
+title: "Windows Server 2028 远程运维：OpenSSH、内置 Sysmon、WinRM HTTPS 与 WinGet 实测（E2）"
+description: "在 Windows Server 2028 预览版（Build 29706.1000）上实测预装 OpenSSH 密钥登录、Private 防火墙坑点、MSIX pwsh 默认 Shell、免下载内置 Sysmon、WinRM HTTPS 5986 与 WinGet。"
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验与默认加固 Core）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 宿主机（192.168.50.2）SSH ED25519 客户端直连 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['openssh windows server 2028', '内置 sysmon windows server 2028', 'winget windows server 2028', 'winrm https 5986', 'openssh defaultshell pwsh']
+sources:
+  - label: Microsoft Learn — Windows 版 OpenSSH 入门
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/openssh/openssh_install_firstuse
+  - label: Microsoft Learn — Windows 版 OpenSSH 服务器配置
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/openssh/openssh_server_configuration
+  - label: Microsoft Learn — Sysmon 文档
+    url: https://learn.microsoft.com/zh-cn/sysinternals/downloads/sysmon
+  - label: Microsoft Learn — Windows 程序包管理器 (WinGet)
+    url: https://learn.microsoft.com/zh-cn/windows/package-manager/winget/
+  - label: Microsoft Learn — Windows Admin Center 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/manage/windows-admin-center/overview
+sourceHash: 'a1b4ad6870183bfd'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import opsShot from '../../../../../assets/lab/server-2028/remote-openssh-sysmon-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（远程运维与内置工具链）" arch="x64" support="实验室（SSH 密钥登录 + 内置 Sysmon）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+Windows Server 2028 预览版（`Build 29706.1000`）已把现代无界面运维的核心工具直接预置进了系统镜像：
+
+- **预装 OpenSSH Server（`OpenSSH.Server~~~~0.0.1.0`）**：镜像自带但 `sshd` 默认停止。**实测第一坑**：内置防火墙规则 `OpenSSH-Server-In-TCP` **仅对 `Private` 网络生效**，而新装工作组网卡默认落入 **`Public`**，不改网络配置直接连 TCP/22 会静默超时！
+- **内置 Sysmon 可选功能（`Sysmon` / `Sysmon-Service`）**：一条 `Enable-WindowsOptionalFeature` 即可激活（**免重启、免去 Sysinternals 下载**），直接在 `C:\Windows\System32\sysmon.exe` 就位并产出 `Microsoft-Windows-Sysmon/Operational` 日志。
+- **预置 WinGet（`v1.29.380`）与 WAC 能力（`WacSetup~~~~`）**：均已自带。
+- **WinRM**：在 [默认加固 Server Core](/zh/server/2028/hardened-server-core/) 下已通过组策略锁死 `AllowBasic = 0` 与 `AllowUnencryptedTraffic = 0`，运维请直接规划 **WinRM HTTPS（5986）** 或 **OpenSSH**。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={opsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={opsShot} alt="Windows Server 2028 Build 29706.1000 中文版 PowerShell 展示运行中的 sshd 与 PowerShell 7 默认 Shell、内置 Sysmon 可选功能与实时日志、WinRM HTTPS 5986、WinGet v1.29.380 与 WacSetup。" />
+    </a>
+    <figcaption>Build 29706.1000 实测总览：OpenSSH ED25519 密钥直入 PowerShell 7、内置 <code>Sysmon</code> 免下载激活并记录实时事件、WinRM HTTPS 5986 监听、WinGet <code>v1.29.380</code> 与 <code>WacSetup</code> 全部验证通过。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：启用 OpenSSH 密钥认证并避开 TCP/22 防火墙坑
+
+新装 Server 2028 上 `sshd` 已安装但未启动，且内置 `OpenSSH-Server-In-TCP` 仅放行 `Private` 配置：
+
+```powershell
+# 1. 启动并设为自动
+Set-Service sshd -StartupType Automatic
+Start-Service sshd
+
+# 2. 核查网卡配置类别与内置 SSH 防火墙规则范围
+Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
+Get-NetFirewallRule -Name OpenSSH-Server-In-TCP | Select-Object Name, Profile, Enabled, Action
+
+# 修复：将内网网卡切换为 Private，或仅对运维跳板网段放行 TCP/22
+Set-NetConnectionProfile -InterfaceAlias 'Ethernet' -NetworkCategory Private
+# （若保留 Public，请务必叠加 -RemoteAddress 限制来源网段）
+# Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Profile Any -RemoteAddress 192.168.50.0/24
+```
+
+对于本地 `Administrators` 组成员，Windows OpenSSH 固定读取 **`C:\ProgramData\ssh\administrators_authorized_keys`**（而非 `~/.ssh/authorized_keys`），且必须关闭权限继承：
+
+```powershell
+$ak = 'C:\ProgramData\ssh\administrators_authorized_keys'
+'ssh-ed25519 AAAA... your-admin-key' | Set-Content -Encoding Ascii $ak
+icacls $ak /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'
+```
+
+## 第 2 步：把 OpenSSH `DefaultShell` 设为 PowerShell 7（避开 MSIX 升级断链）
+
+实测中发现，Microsoft Store / AppInstaller 会在后台把预装的 `Microsoft.PowerShell` MSIX 从 `7.6.9.0` 自动升级到 **`7.7.0.0`**，导致 `C:\Program Files\WindowsApps\Microsoft.PowerShell_*` 带版本号的目录名发生变化！
+
+- **不要硬编码**带版本号的 `WindowsApps\Microsoft.PowerShell_7.6.9.0_...\pwsh.exe`，下次自动更新就会导致 SSH 登录报错。
+- **单管理员实验环境**：把 `DefaultShell` 指向稳定的执行别名路径 `C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe`，实测 ED25519 SSH 直入 PowerShell 7 正常（返回 `7.7.0`）。
+- **多管理员生产环境**：建议安装独立 **PowerShell 7 MSI**（`C:\Program Files\PowerShell\7\pwsh.exe`），让所有管理员共享固定的系统级路径：
+
+```powershell
+New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' `
+  -Name DefaultShell `
+  -Value 'C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe' `
+  -PropertyType String -Force
+```
+
+从 Linux / macOS 验证：
+
+```bash
+ssh -i ~/.ssh/lab_ed25519 Administrator@192.168.50.55 '$PSVersionTable.PSVersion.ToString(); whoami'
+```
+
+## 第 3 步：零下载、免重启启用内置 Sysmon
+
+Build `29706.1000` 把 Sysmon 正式集成为了 Windows 可选功能（`Sysmon` 与 `Sysmon-Service`）：
+
+```powershell
+# 1. 启用内置可选功能（实测 RestartNeeded = False，无需重启）
+Enable-WindowsOptionalFeature -Online -FeatureName Sysmon -All -NoRestart
+
+# 2. 初始化内核驱动 SysmonDrv 与 Sysmon 服务
+C:\Windows\System32\sysmon.exe -i
+# 生产环境建议附带过滤策略 XML：C:\Windows\System32\sysmon.exe -i C:\Configs\sysmon-config.xml
+
+# 3. 验证服务状态与实时安全遥测事件
+Get-Service Sysmon | Select-Object Name, Status, StartType
+Get-WinEvent -LogName 'Microsoft-Windows-Sysmon/Operational' -MaxEvents 5 |
+  Select-Object TimeCreated, Id, LevelDisplayName
+```
+
+实测 `sysmon.exe -i` 在 2 秒内完成驱动注册与服务拉起（`Automatic / Running`），并立即在 `Microsoft-Windows-Sysmon/Operational` 写入事件 ID `1`（进程创建）与 `5`（进程终止）。
+
+## 第 4 步：配置 WinRM HTTPS（5986）并核查 WinGet 与 WAC
+
+为适配默认加固 Server Core 禁用明文 WinRM 的策略，提前配置 5986 HTTPS 监听器：
+
+```powershell
+$cert = New-SelfSignedCertificate -DnsName 'win2028-zh.lab.local' `
+  -CertStoreLocation 'Cert:\LocalMachine\My' `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1') `
+  -NotAfter (Get-Date).AddYears(1)
+
+winrm create winrm/config/Listener?Address=*+Transport=HTTPS "@{Hostname=`"win2028-zh.lab.local`";CertificateThumbprint=`"$($cert.Thumbprint)`"}"
+New-NetFirewallRule -Name 'WinRM-HTTPS-In-Lab' -DisplayName 'WinRM HTTPS' `
+  -Protocol TCP -LocalPort 5986 -Action Allow
+
+# 查看内置 WinGet 与 WAC 能力状态
+winget --version
+Get-WindowsCapability -Online -Name WacSetup*
+```
+
+<Aside type="note" title="桌面体验与 Server Core 的 WinGet 边界">
+在桌面体验版（VM 362 / 363）上，交互式用户会话可直接运行 `winget`（`v1.29.380`，路径 `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`）。而在无界面 Server Core 或 Session 0 后台脚本中，`Microsoft.DesktopAppInstaller` 虽已预置在 `WindowsApps`（`1.29.380.0`），但仍需交互式用户会话触发 MSIX 激活，无法在纯 `SYSTEM` `PATH` 下直接裸调。
+</Aside>
+
+## 相关
+
+- [默认加固 Server Core 安全基线详解](/zh/server/2028/hardened-server-core/)
+- [PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器](/zh/server/2028/powershell7-smb-policy/)
+- [Windows Admin Center 指南](/zh/server/roles/admin-center/)
+
+## 实验室边界
+
+E2。2026-12-02 在 PVE 9.2.2 上用真实 Linux SSH ED25519 客户端（`192.168.50.2`）直连 Windows Server 2028 Build `29706.1000`（英文 VM 363 与中文 VM 362），复现并定位 `OpenSSH-Server-In-TCP` 默认仅限 `Private` 导致的连接超时，验证带版本号与执行别名两类 `pwsh.exe` `DefaultShell`，零重启激活内置 `Sysmon` 可选功能并采集事件，配置 WinRM HTTPS 5986 监听器并核验 `winget v1.29.380` 与 `WacSetup~~~~`（配方见 `content/labs/win2028-29706-pve.md`）。完整 WAC 网关部署与 Sysmon SIEM 远端转发未在此实测（E1）。
+
+<PageSources />

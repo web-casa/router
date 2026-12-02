@@ -1,0 +1,161 @@
+---
+title: "Remote Ops in Server 2028: OpenSSH, Built-in Sysmon, WinRM HTTPS & WinGet (E2)"
+description: "Hands-on E2 guide to headless administration in Windows Server 2028 Preview (Build 29706.1000): OpenSSH key auth, firewall Private-profile trap, MSIX pwsh DefaultShell, zero-download inbox Sysmon, WinRM HTTPS, and WinGet."
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience & Hardened Core)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 host (192.168.50.2) SSH ED25519 client against VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['openssh windows server 2028', 'built-in sysmon windows server 2028', 'winget windows server 2028', 'winrm https server 2028', 'openssh defaultshell pwsh msix']
+sources:
+  - label: Microsoft Learn — Get started with OpenSSH for Windows
+    url: https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse
+  - label: Microsoft Learn — OpenSSH Server configuration for Windows
+    url: https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_server_configuration
+  - label: Microsoft Learn — Sysmon documentation
+    url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+  - label: Microsoft Learn — Windows Package Manager (WinGet)
+    url: https://learn.microsoft.com/en-us/windows/package-manager/winget/
+  - label: Microsoft Learn — Windows Admin Center overview
+    url: https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import opsShot from '../../../../../assets/lab/server-2028/remote-openssh-sysmon-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Remote Ops & Tooling)" arch="x64" support="Lab (SSH key auth + Inbox Sysmon)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+Windows Server 2028 Preview (`Build 29706.1000`) pre-stages almost every modern headless administration tool straight into the OS image:
+
+- **OpenSSH Server (`OpenSSH.Server~~~~0.0.1.0`)**: Pre-installed (`sshd` stopped by default). **Critical lab gotcha**: the inbox firewall rule `OpenSSH-Server-In-TCP` is scoped to **`Profile = Private` only**, while new workgroup NICs default to **`Public`** — causing silent TCP/22 timeouts until you switch the NIC profile or widen the rule!
+- **Built-in Sysmon (`Sysmon` / `Sysmon-Service` Optional Feature)**: Enable with one `Enable-WindowsOptionalFeature` call (**zero reboot, zero Sysinternals download**), dropping `C:\Windows\System32\sysmon.exe` and starting `SysmonDrv` + `Microsoft-Windows-Sysmon/Operational`.
+- **WinGet (`v1.29.380`) & WAC (`WacSetup~~~~`)**: Both pre-staged (`Microsoft.DesktopAppInstaller_1.29.380.0_x64__8wekyb3d8bbwe` and `WacSetup~~~~ = Installed`).
+- **WinRM**: On [Hardened Server Core](/en/server/2028/hardened-server-core/), `AllowBasic = 0` and `AllowUnencryptedTraffic = 0` are enforced by policy — plan for **WinRM over HTTPS (`5986`)** or **SSH transport** from day one.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={opsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={opsShot} alt="Windows Server 2028 Build 29706.1000 PowerShell showing running sshd with ED25519 key auth and PowerShell 7 DefaultShell, built-in Sysmon optional feature logging live events, WinRM HTTPS 5986, WinGet v1.29.380, and WacSetup Installed." />
+    </a>
+    <figcaption>Verified on Build 29706.1000: OpenSSH Server running with ED25519 key auth + PowerShell 7 <code>DefaultShell</code>, inbox <code>Sysmon</code> optional feature active with live operational events, WinRM HTTPS on 5986, WinGet <code>v1.29.380</code>, and <code>WacSetup</code> pre-installed.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Enable OpenSSH Server with ED25519 key auth and fix the TCP/22 firewall trap
+
+On a fresh Server 2028 VM, `sshd` is installed but stopped, and the inbox `OpenSSH-Server-In-TCP` rule only matches `Private` networks:
+
+```powershell
+# 1. Start OpenSSH Server automatically
+Set-Service sshd -StartupType Automatic
+Start-Service sshd
+
+# 2. Check NIC profile vs OpenSSH-Server-In-TCP scope!
+Get-NetConnectionProfile | Select-Object InterfaceAlias, NetworkCategory
+Get-NetFirewallRule -Name OpenSSH-Server-In-TCP | Select-Object Name, Profile, Enabled, Action
+
+# Fix: either switch the LAN NIC to Private, or scope TCP/22 explicitly to your mgmt subnet
+Set-NetConnectionProfile -InterfaceAlias 'Ethernet' -NetworkCategory Private
+# (Or if keeping Public profile in a lab, restrict -RemoteAddress to your jump host!)
+# Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -Profile Any -RemoteAddress 192.168.50.0/24
+```
+
+For members of the local `Administrators` group, Windows OpenSSH reads keys from **`C:\ProgramData\ssh\administrators_authorized_keys`** (NOT `~/.ssh/authorized_keys`), and strictly requires ACL inheritance disabled:
+
+```powershell
+$ak = 'C:\ProgramData\ssh\administrators_authorized_keys'
+'ssh-ed25519 AAAA... your-admin-key' | Set-Content -Encoding Ascii $ak
+icacls $ak /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'
+```
+
+## Step 2: Set OpenSSH `DefaultShell` to PowerShell 7 without breaking on MSIX updates
+
+In our lab, Microsoft Store / AppInstaller silently updated the pre-installed `Microsoft.PowerShell` MSIX package from `7.6.9.0` to **`7.7.0.0`** — changing the folder path under `C:\Program Files\WindowsApps\Microsoft.PowerShell_*`!
+
+- **Never hardcode** the versioned `WindowsApps\Microsoft.PowerShell_7.6.9.0_...\pwsh.exe` path in `DefaultShell` — it breaks on the next automatic package update.
+- **Single-admin lab option**: pointing `DefaultShell` to the stable AppExecutionAlias (`C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe`) succeeded cleanly in our ED25519 SSH test (returning `7.7.0`).
+- **Multi-admin production recommendation**: install the standalone **PowerShell 7 MSI** (`C:\Program Files\PowerShell\7\pwsh.exe`) so every SSH admin gets a machine-wide, update-stable path:
+
+```powershell
+New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' `
+  -Name DefaultShell `
+  -Value 'C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe' `
+  -PropertyType String -Force
+```
+
+Verify from Linux / macOS:
+
+```bash
+ssh -i ~/.ssh/lab_ed25519 Administrator@192.168.50.217 '$PSVersionTable.PSVersion.ToString(); whoami'
+# 7.7.0
+# win2028-en\administrator
+```
+
+## Step 3: Enable built-in Sysmon (zero download, zero reboot)
+
+Build `29706.1000` ships Sysmon directly as a Windows Optional Feature (`Sysmon` + `Sysmon-Service`), replacing manual Sysinternals downloads:
+
+```powershell
+# 1. Enable the inbox optional feature (RestartNeeded = False in Build 29706.1000)
+Enable-WindowsOptionalFeature -Online -FeatureName Sysmon -All -NoRestart
+
+# 2. Initialize SysmonDrv + Sysmon service from System32
+C:\Windows\System32\sysmon.exe -i
+# Or supply your XML filter policy: C:\Windows\System32\sysmon.exe -i C:\Configs\sysmon-config.xml
+
+# 3. Verify service & live operational telemetry
+Get-Service Sysmon | Select-Object Name, Status, StartType
+Get-WinEvent -LogName 'Microsoft-Windows-Sysmon/Operational' -MaxEvents 5 |
+  Select-Object TimeCreated, Id, LevelDisplayName
+```
+
+In our lab, `sysmon.exe -i` installed `SysmonDrv` and started `Sysmon` (`Automatic / Running`) in under 2 seconds and immediately began logging Event IDs `1` (Process Create) and `5` (Process Terminated).
+
+## Step 4: Configure WinRM HTTPS (5986) & inspect WinGet / WAC
+
+Because Hardened Server Core disables unencrypted WinRM (`AllowUnencryptedTraffic = 0`, `AllowBasic = 0`), create an HTTPS listener on TCP/5986 for PowerShell remoting or Windows Admin Center:
+
+```powershell
+$cert = New-SelfSignedCertificate -DnsName 'win2028-en.lab.local' `
+  -CertStoreLocation 'Cert:\LocalMachine\My' `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1') `
+  -NotAfter (Get-Date).AddYears(1)
+
+winrm create winrm/config/Listener?Address=*+Transport=HTTPS "@{Hostname=`"win2028-en.lab.local`";CertificateThumbprint=`"$($cert.Thumbprint)`"}"
+New-NetFirewallRule -Name 'WinRM-HTTPS-In-Lab' -DisplayName 'WinRM HTTPS' `
+  -Protocol TCP -LocalPort 5986 -Action Allow
+
+# Verify inbox WinGet & WAC capability
+winget --version
+Get-WindowsCapability -Online -Name WacSetup*
+```
+
+<Aside type="note" title="Desktop vs Server Core WinGet boundary">
+On Desktop Experience (`VM 362`/`363`), `winget` (`v1.29.380`) works immediately in interactive user sessions (`%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`). On headless Server Core or Session 0 automation scripts, `Microsoft.DesktopAppInstaller` is staged in `WindowsApps` (`1.29.380.0`) but requires interactive user MSIX activation rather than bare `SYSTEM` PATH execution.
+</Aside>
+
+## Related
+
+- [Hardened Server Core security defaults](/en/server/2028/hardened-server-core/)
+- [PowerShell 7.6.9, Post-Quantum TLS & SMB Policy Controller](/en/server/2028/powershell7-smb-policy/)
+- [Windows Admin Center](/en/server/roles/admin-center/)
+
+## Lab boundary
+
+E2 on PVE 9.2.2 testing live ED25519 SSH login from Linux (`192.168.50.2`) to Windows Server 2028 Build `29706.1000` (VM 363 `en-US` and VM 362 `zh-CN`), diagnosing the `OpenSSH-Server-In-TCP` `Private`-only firewall profile, testing both versioned `WindowsApps` and AppExecutionAlias `pwsh.exe` `DefaultShell` paths, enabling inbox `Sysmon` optional feature + `sysmon.exe -i`, creating a WinRM HTTPS `5986` listener, and verifying `winget v1.29.380` + `WacSetup~~~~` (`content/labs/win2028-29706-pve.md`, 2026-12-02). Full Windows Admin Center gateway web UI onboarding and custom Sysmon XML SIEM forwarding remain E1.
+
+<PageSources />

@@ -1,0 +1,159 @@
+---
+title: "SMB Forced Encryption, Linux Clients & SMB over QUIC in Server 2028 (E2)"
+description: "Hands-on E2 guide to Hardened SMB encryption vs Linux smbclient/mount.cifs in Windows Server 2028 Preview (Build 29706.1000): diagnosing Event ID 3022, encrypted SMB 3.1.1 mounts, and configuring SMB over QUIC on UDP/443."
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience & Hardened Core)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 Linux smbclient (192.168.50.2) against VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000 with Hardened SMB encryption + SMB over QUIC (UDP/443)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['smb encryption linux windows server 2028', 'smb over quic windows server 2028', 'event id 3022 smb', 'mount.cifs seal windows server 2028', 'new-smbservercertificatemapping']
+sources:
+  - label: Microsoft Learn — SMB security enhancements
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security
+  - label: Microsoft Learn — SMB security hardening
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security-hardening
+  - label: Microsoft Learn — SMB over QUIC
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-over-quic
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import smbShot from '../../../../../assets/lab/server-2028/smb-encryption-quic-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Hardened SMB & QUIC)" arch="x64" support="Lab (Linux smbclient + UDP/443 QUIC)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+On a clean [Hardened Server Core](/en/server/2028/hardened-server-core/) install of Windows Server 2028 (`Build 29706.1000`), **`EncryptData = True`**, **`RejectUnencryptedAccess = True`**, **`RequireSecuritySignature = True`**, and **`AuditClientDoesNotSupportEncryption = True`** are turned on out of the box — and **`EnableSMBQUIC = True`** is built straight into standard Datacenter/Standard editions (no longer exclusive to Azure Edition).
+
+What that means operationally when Linux or legacy NAS clients talk to Server 2028:
+
+1. **Unencrypted SMB 2.x clients fail immediately with `NT_STATUS_ACCESS_DENIED`** — and Server 2028 records **`Microsoft-Windows-SMBServer/Audit` Event ID `3022`** naming the exact client IP.
+2. **Modern Linux clients connect cleanly** once you enforce SMB 3.1.1 + encryption (`smbclient -m SMB3_11 --option='client smb encrypt=required'` or `mount.cifs -o vers=3.1.1,seal`).
+3. **SMB over QUIC works on-premises over UDP/443** as soon as you bind an EKU `Server Authentication` (`1.3.6.1.5.5.7.3.1`) certificate with `New-SmbServerCertificateMapping` — zero TCP/445 exposure required.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={smbShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={smbShot} alt="Windows Server 2028 Build 29706.1000 PowerShell showing Hardened SMB encryption configuration, SMBServer/Audit Event ID 3022 rejecting Linux client 192.168.50.2, and live SMB over QUIC certificate mapping + UDP/443 encrypted 3.1.1 session." />
+    </a>
+    <figcaption>Verified end-to-end on Build 29706.1000: Hardened SMB rejects unencrypted Linux <code>smbclient</code> from <code>192.168.50.2</code> (logging Audit Event 3022) while SMB over QUIC listens on UDP/443 and serves an encrypted SMB 3.1.1 mount.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Audit and enforce SMB encryption (matching Hardened Server Core)
+
+On Desktop Experience (where `EncryptData` still defaults to `False`), you can opt into the same posture Hardened Server Core ships by default — or audit clients first before flipping `RejectUnencryptedAccess`:
+
+```powershell
+# Inspect current SMB server posture
+Get-SmbServerConfiguration |
+  Select-Object EncryptData, RejectUnencryptedAccess, RequireSecuritySignature,
+                AuditClientDoesNotSupportEncryption, AuditClientDoesNotSupportSigning, EnableSMBQUIC
+
+# Enable auditing log + enforce encrypted SMB on a test share
+wevtutil sl Microsoft-Windows-SMBServer/Audit /e:true
+New-Item -ItemType Directory -Force -Path C:\LabShare | Out-Null
+New-SmbShare -Name LabSecure -Path C:\LabShare -FullAccess Administrators -EncryptData $true
+
+Set-SmbServerConfiguration `
+  -EncryptData $true `
+  -RejectUnencryptedAccess $true `
+  -RequireSecuritySignature $true `
+  -AuditClientDoesNotSupportEncryption $true `
+  -AuditClientDoesNotSupportSigning $true `
+  -Force
+```
+
+## Step 2: Diagnose Linux client rejections (`Event ID 3022`) and fix them
+
+We tested two real Linux `smbclient` connections from our PVE host (`192.168.50.2`) against `\\192.168.50.217\LabSecure`:
+
+```bash
+# 1. Legacy / unencrypted SMB 2.1 client → REJECTED by Server 2028
+smbclient //192.168.50.217/LabSecure -U 'Administrator' \
+  -m SMB2_10 --option='client smb encrypt=off' -c 'ls'
+# Output: session setup failed: NT_STATUS_ACCESS_DENIED
+
+# 2. Encrypted SMB 3.1.1 client → SUCCEEDS cleanly
+smbclient //192.168.50.217/LabSecure -U 'Administrator' \
+  -m SMB3_11 --option='client smb encrypt=required' -c 'ls; get hello.txt -'
+```
+
+For persistent Linux kernel mounts (`/etc/fstab` or `mount.cifs`), pass **`vers=3.1.1,seal`**:
+
+```bash
+mount -t cifs //192.168.50.217/LabSecure /mnt/lab \
+  -o username=Administrator,vers=3.1.1,seal
+```
+
+On the Windows Server 2028 host, pinpoint every blocked or non-compliant client directly from the audit channel:
+
+```powershell
+Get-WinEvent -LogName 'Microsoft-Windows-SMBServer/Audit' -MaxEvents 10 |
+  Where-Object { $_.Id -in 3020,3021,3022,3023 } |
+  Select-Object TimeCreated, Id, Message | Format-List
+```
+
+Exact event recorded during our unencrypted `SMB2_10` test:
+
+- **Log**: `Microsoft-Windows-SMBServer/Audit`
+- **Event ID**: **`3022`**
+- **Message**: `The SMB server observed that the client doesn't support encryption. Client name: \\192.168.50.2 / Server requires encryption: true`
+
+## Step 3: Enable SMB over QUIC (UDP/443) without Azure Edition
+
+Build `29706.1000` ships `EnableSMBQUIC = True` and the firewall rule `FPS-SMB-In-UDP-QUIC` on standard Datacenter/Standard editions. Bind a certificate containing **`Server Authentication` EKU (`1.3.6.1.5.5.7.3.1`)** and matching SAN DNS name:
+
+```powershell
+# Lab self-signed cert (in production use your internal AD CS or public CA certificate)
+$cert = New-SelfSignedCertificate `
+  -DnsName 'win2028-en.lab.local' `
+  -CertStoreLocation 'Cert:\LocalMachine\My' `
+  -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1') `
+  -NotAfter (Get-Date).AddYears(1)
+
+# Map certificate to SMB over QUIC and allow UDP/443
+Enable-NetFirewallRule -Name 'FPS-SMB-In-UDP-QUIC'
+New-SmbServerCertificateMapping -Name 'win2028-en.lab.local' -Thumbprint $cert.Thumbprint -StoreName My -Force
+
+# Verify mapping and live UDP/443 listener
+Get-SmbServerCertificateMapping | Format-List
+Get-NetUDPEndpoint -LocalPort 443
+```
+
+On a Windows 11 / Windows Server 2025+ client that trusts the server's CA certificate (and resolves `win2028-en.lab.local`), mount over QUIC:
+
+```powershell
+New-SmbMapping -LocalPath Q: -RemotePath '\\win2028-en.lab.local\LabSecure' -TransportType QUIC
+Get-SmbConnection | Select-Object ServerName, ShareName, Dialect, Encrypted
+```
+
+<Aside type="note" title="Two quick lab caveats for SMB over QUIC">
+1. **Self-signed lab certs must be trusted in `Cert:\LocalMachine\Root`** on the client — QUIC mandates TLS 1.3 certificate validation and will never silently skip untrusted certificates.
+2. **Loopback testing on the same host** with a custom FQDN (`win2028-en.lab.local`) triggers Windows NTLM loopback check (`Access is denied` / Error 5) unless you add the FQDN to `HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0\BackConnectionHostNames` or test from a separate client VM.
+</Aside>
+
+## Related
+
+- [Hardened Server Core security defaults](/en/server/2028/hardened-server-core/)
+- [PowerShell 7.6.9, Post-Quantum TLS & SMB Policy Controller](/en/server/2028/powershell7-smb-policy/)
+- [LAN shares and SMB on Windows](/en/windows/remote/smb-shares/)
+
+## Lab boundary
+
+E2 on PVE 9.2.2 testing real Linux `smbclient` (`192.168.50.2`) unencrypted `SMB2_10` rejection (Audit Event `3022`) and encrypted `SMB3_11` transfer against Windows Server 2028 Build `29706.1000` (VM 363 `en-US` and VM 362 `zh-CN`), plus `New-SmbServerCertificateMapping`, UDP/443 listener binding, and live `New-SmbMapping -TransportType QUIC` verification (`content/labs/win2028-29706-pve.md`, 2026-12-02). Internet-facing KDC Proxy / Entra Kerberos over QUIC and Client Access Control (CAC) certificate allowlists were not exercised here (E1).
+
+<PageSources />

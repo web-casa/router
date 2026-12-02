@@ -433,6 +433,86 @@
       "expectedUrls": ["/zh/server/2028/deprecations-upgrade/"],
       "category": "server",
       "aliasCase": false
+    },
+    {
+      "id": "zh-server2028-55",
+      "locale": "zh",
+      "query": "windows server 2028 预览版",
+      "expectedUrls": ["/zh/server/2028/whats-new/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-56",
+      "locale": "zh",
+      "query": "smb 策略控制器 windows server 2028",
+      "expectedUrls": ["/zh/server/2028/powershell7-smb-policy/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-57",
+      "locale": "en",
+      "query": "0xc1900208 flightsigning",
+      "expectedUrls": ["/en/server/2028/upgrade-from-2025/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-58",
+      "locale": "zh",
+      "query": "windows server 2025 升级 2028",
+      "expectedUrls": ["/zh/server/2028/upgrade-from-2025/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-59",
+      "locale": "en",
+      "query": "nvmeofutil windows server 2028",
+      "expectedUrls": ["/en/server/2028/nvme-of-tcp/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-60",
+      "locale": "zh",
+      "query": "refs 去重 windows server 2028",
+      "expectedUrls": ["/zh/server/2028/refs-dedup-compression/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-61",
+      "locale": "zh",
+      "query": "smb over quic 教程",
+      "expectedUrls": ["/zh/server/2028/smb-encryption-quic/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-62",
+      "locale": "zh",
+      "query": "内置 sysmon windows server 2028",
+      "expectedUrls": ["/zh/server/2028/remote-ops-openssh-wac/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-63",
+      "locale": "en",
+      "query": "windows2028forest schema 93",
+      "expectedUrls": ["/en/server/2028/ad-ds-kerberos-dmsa/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-64",
+      "locale": "zh",
+      "query": "x25519mlkem768 iis",
+      "expectedUrls": ["/zh/server/2028/iis-pqc-tls-http3/"],
+      "category": "server",
+      "aliasCase": true
     }
   ]
 }

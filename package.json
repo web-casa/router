@@ -41,5 +41,10 @@
     "typescript": "^5.7.3",
     "wrangler": "^4",
     "zod": "^3.23.8"
+  },
+  "pnpm": {
+    "overrides": {
+      "pagefind": "^1.6.0"
+    }
   }
 }

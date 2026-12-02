@@ -1,0 +1,150 @@
+---
+title: "AD DS in Windows Server 2028: Forest Level 2028, Schema 93, 32K Pages & dMSA (E2)"
+description: "Hands-on E2 Active Directory Domain Services lab on Windows Server 2028 Preview (Build 29706.1000): verifying Windows2028Forest/Windows2028Domain functional levels, Schema objectVersion 93, enabling Database 32k Pages Feature, and creating a working dMSA."
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience)
+arch: x64
+evidenceLevel: E2
+riskLevel: R3
+track: stable
+testEnvironment: 'Temporary single-DC lab forest lab2028.internal promoted on VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000 (rolled back to clean snapshot afterward)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['active directory windows server 2028', 'windows2028forest schema 93', 'database 32k pages feature', 'dmsa windows server 2028', 'delegated managed service account server 2028']
+sources:
+  - label: Microsoft Learn — Active Directory Domain Services overview
+    url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview
+  - label: Microsoft Learn — Delegated Managed Service Accounts overview
+    url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/delegated-managed-service-accounts/delegated-managed-service-accounts-overview
+  - label: Microsoft Learn — What's new in Windows Server 2028 (Preview)
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2028
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import addsShot from '../../../../../assets/lab/server-2028/adds-2028-dmsa-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (AD DS + dMSA Lab)" arch="x64" support="Lab (isolated single-DC forest, rolled back)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="Never join a Preview Build 29706 DC to a production AD forest">
+Build **29706.1000** bumps the Active Directory schema to **`objectVersion = 93`** and introduces **`Windows2028Forest` / `Windows2028Domain`** functional levels. Always test AD DS on an **isolated lab VM with a clean rollback snapshot** — never run `adprep` or promote a Preview DC inside a production forest.
+</Aside>
+
+## The short answer
+
+Promoting a fresh single-DC forest (`lab2028.internal`) on Windows Server 2028 Preview (`Build 29706.1000`) confirmed four concrete infrastructure facts:
+
+| AD DS attribute | Windows Server 2025 | Windows Server 2028 Preview (`29706.1000`) |
+|---|---|---|
+| Default new Forest / Domain Mode | `Windows2025Forest` / `Windows2025Domain` | **`Windows2028Forest` / `Windows2028Domain`** |
+| Active Directory Schema `objectVersion` | `91` | **`93`** |
+| `Database 32k Pages Feature` (`52982ac6-1e73-754f-ae24-73ae2775aab8`) | Opt-in forest feature | **Present (`EnabledScopes = {}` until explicitly enabled; irreversible)** |
+| Delegated Managed Service Account (`dMSA`) | Introduced | **Supported (`msDS-DelegatedManagedServiceAccount`, `Test-ADServiceAccount = True`)** |
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={addsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={addsShot} alt="Windows Server 2028 Build 29706.1000 Domain Controller PowerShell showing Windows2028Forest, Windows2028Domain, Schema objectVersion 93, enabled Database 32k Pages Feature, and verified msDS-DelegatedManagedServiceAccount svc-dmsa-lab." />
+    </a>
+    <figcaption>Verified on Build 29706.1000 lab DC (<code>lab2028.internal</code>): native <code>Windows2028Forest</code> / <code>Windows2028Domain</code> functional levels, Schema version <code>93</code>, forest-wide <code>Database 32k Pages Feature</code> enabled, and <code>Test-ADServiceAccount</code> passing on a live dMSA.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Promote an isolated lab forest and inspect Schema `93`
+
+Snapshot your clean lab VM first, then install `AD-Domain-Services` and promote a new forest:
+
+```powershell
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+
+$dsrm = Read-Host 'Enter DSRM password' -AsSecureString
+Install-ADDSForest `
+  -DomainName 'lab2028.internal' `
+  -DomainNetbiosName 'LAB2028' `
+  -InstallDns:$true `
+  -SafeModeAdministratorPassword $dsrm `
+  -Force
+```
+
+After reboot, inspect the new Server 2028 functional levels and schema revision:
+
+```powershell
+Import-Module ActiveDirectory
+
+(Get-ADForest).ForestMode
+# Windows2028Forest
+
+(Get-ADDomain).DomainMode
+# Windows2028Domain
+
+(Get-ADObject (Get-ADRootDSE).schemaNamingContext -Properties objectVersion).objectVersion
+# 93
+```
+
+## Step 2: Enable the `Database 32k Pages Feature`
+
+Even on a brand-new `Windows2028Forest`, `Get-ADOptionalFeature` shows `Database 32k Pages Feature` with `EnabledScopes = {}` until you opt in forest-wide (irreversible once enabled; requires every DC in the forest to support 32k JET pages):
+
+```powershell
+Get-ADOptionalFeature -Filter 'Name -like "*32k*"' |
+  Select-Object Name, FeatureGUID, EnabledScopes
+
+Enable-ADOptionalFeature 'Database 32k Pages Feature' `
+  -Scope ForestOrConfigurationSet `
+  -Target 'lab2028.internal'
+```
+
+Confirmed `EnabledScopes` after activation: `{CN=Partitions,CN=Configuration,DC=lab2028,DC=internal}`.
+
+## Step 3: Create and verify a Delegated Managed Service Account (`dMSA`)
+
+`dMSA` replaces brittle password-based legacy service accounts with KDC-managed, device-bound Kerberos credentials — eliminating static service passwords and blocking credential theft off-host.
+
+```powershell
+# 1. Create a KDS root key (backdated 10h for immediate lab use only; never backdate in production)
+Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
+
+# 2. Authorize the target computer object and create the dMSA
+$hostObj = Get-ADComputer $env:COMPUTERNAME
+New-ADServiceAccount `
+  -Name 'svc-dmsa-lab' `
+  -DNSHostName 'svc-dmsa-lab.lab2028.internal' `
+  -PrincipalsAllowedToRetrieveManagedPassword $hostObj `
+  -CreateDelegatedServiceAccount
+
+# 3. Inspect object class & verify KDC retrieval
+Get-ADServiceAccount -Identity 'svc-dmsa-lab' -Properties ObjectClass, msDS-DelegatedMSAState |
+  Select-Object Name, ObjectClass, Enabled, msDS-DelegatedMSAState
+# ObjectClass            : msDS-DelegatedManagedServiceAccount
+# msDS-DelegatedMSAState : 0
+
+Test-ADServiceAccount -Identity 'svc-dmsa-lab'
+# True
+```
+
+<Aside type="note" title="Do not run Install-ADServiceAccount on a dMSA">
+Unlike legacy sMSA/gMSA accounts, running `Install-ADServiceAccount -Identity svc-dmsa-lab` against a `dMSA` fails with **`{Wrong Type}`** (reproduced in our Build `29706.1000` lab). Authorize the host via `-PrincipalsAllowedToRetrieveManagedPassword`, validate with `Test-ADServiceAccount`, and use `Start-ADServiceAccountMigration` / `Complete-ADServiceAccountMigration` when superseding legacy user service accounts.
+</Aside>
+
+## Step 4: Audit NTLM before restricting it
+
+On our default Desktop Experience DC, `HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0` enforces `NtlmMinClientSec = 536870912` (128-bit NTLMv2 session security) and `NtlmMinServerSec = 536870912`, while `AuditNTLMInDomain` and `RestrictNTLMInDomain` remain unset until you opt in via Group Policy (`Network security: Restrict NTLM: Audit NTLM authentication in this domain`). Always audit first in `Microsoft-Windows-NTLM/Operational` before denying NTLM domain-wide.
+
+## Related
+
+- [First AD DS domain on Server 2025 (baseline)](/en/server/roles/ad-ds/)
+- [Entra ID, Intune & Azure Arc in Server 2028](/en/server/2028/entra-intune/)
+- [Hardened Server Core security defaults](/en/server/2028/hardened-server-core/)
+
+## Lab boundary
+
+E2 on isolated single-DC PVE lab forests (`lab2028.internal` on VM 363 `en-US` and VM 362 `zh-CN`, Windows Server 2028 Preview Build `29706.1000`, rolled back cleanly to `updated-clean` after testing): verified `Windows2028Forest` / `Windows2028Domain`, Schema `objectVersion = 93`, irreversible `Database 32k Pages Feature` activation, `Add-KdsRootKey`, `New-ADServiceAccount -CreateDelegatedServiceAccount`, `Test-ADServiceAccount = True`, and the `{Wrong Type}` error on `Install-ADServiceAccount` (`content/labs/win2028-29706-pve.md`, 2026-12-02). Multi-DC replication, legacy service account migration (`Start-ADServiceAccountMigration`), and domain-wide NTLM blocking were not exercised here (E1).
+
+<PageSources />

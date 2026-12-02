@@ -1,0 +1,111 @@
+---
+title: "Local AI Inference in Windows Server 2028 Preview: Reality Check & E2 Audit"
+description: "Honest E2 audit of Windows Server 2028 Preview (Build 29706.1000) local AI infrastructure: inbox DirectML/ONNX Runtime/Windows ML DLLs, WinGet Foundry Local & llama.cpp preview reality, and E1 GPU boundaries vs Linux."
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience)
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000 (CPU-only VM; GPU passthrough & datacenter accelerators scoped as E1)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 local ai', 'foundry local windows server 2028', 'windows ml server 2028', 'llama.cpp windows server 2028', 'vllm windows server 2028']
+sources:
+  - label: Microsoft Learn — What's new in Windows Server 2028 (Preview)
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2028
+  - label: Microsoft Learn — Windows ML overview
+    url: https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview
+  - label: Microsoft Learn — What is Foundry Local?
+    url: https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-local/what-is-foundry-local
+  - label: Microsoft Learn — Windows Package Manager (WinGet)
+    url: https://learn.microsoft.com/en-us/windows/package-manager/winget/
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import aiShot from '../../../../../assets/lab/server-2028/local-ai-2028-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (AI Runtime Audit)" arch="x64" support="Lab (CPU-only E2 audit; GPU stacks E1)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="Keep expectations realistic — Windows Server 2028 has NOT overtaken Linux for LLM serving">
+Ignite 2026 highlighted Microsoft's roadmap for local AI inference on Windows Server 2028 (`Windows ML`, `Foundry Local`, `llama.cpp`, `vLLM`, `Microsoft eXecution Containers`, and datacenter accelerators such as AMD Instinct MI350P). In Preview Build **`29706.1000`**, only the **low-level ML runtime DLLs and `winget` packaging plumbing** are actually in the box. Production high-concurrency GPU inference (`vLLM`, `TensorRT-LLM`, `ROCm` multi-node serving) still matures first on Linux.
+</Aside>
+
+## The short answer
+
+We audited a clean Windows Server 2028 Preview (`Build 29706.1000`) VM to separate **what ships in the ISO today (E2)** from **what remains external or roadmap-only (E1)**:
+
+| Component | Present in Build `29706.1000`? | Evidence & real-world status (2026-12-02) |
+|---|---|---|
+| **DirectML (`directml.dll`)** | **Yes (inbox)** | `C:\Windows\System32\directml.dll` (`10.2 MB`, `v1.15.6`) — E2 verified |
+| **ONNX Runtime (`onnxruntime.dll`)** | **Yes (inbox)** | `C:\Windows\System32\onnxruntime.dll` (`10.6 MB`, `v1.17.260914`) — E2 verified |
+| **Windows ML (`Windows.AI.MachineLearning.dll`)** | **Yes (inbox)** | `1.20 MB` (`v1.17.260914`) + `Preview.dll` (`10.0.29706.1000`) — E2 verified |
+| **`Containers` & `Hyper-V` roles** | **Available (opt-in)** | Standard Windows Server roles (`InstallState = Available`), supporting GPU-P on compatible physical GPUs |
+| **`winget` (`v1.29.380`)** | **Yes (Desktop)** | Pre-staged `Microsoft.DesktopAppInstaller`; resolves `ggml.llamacpp` (`b12887`) & `Microsoft.FoundryLocal` (`0.14.0.0`) |
+| **Foundry Local CLI** | **No (external)** | Listed in WinGet (`0.14.0.0`, needs `VCLibs.Desktop.14 >= 14.0.33728.0`), but live preview MSIX download returned `0x80190194` (HTTP 404) on 2026-12-02 |
+| **`llama.cpp` (`ggml.llamacpp`)** | **No (external)** | Listed in WinGet (`b12887`), auto-installs `VC_redist.x64` (`14.52.37029.0`), but defaults to a GitHub `win-vulkan-x64.zip` — stage explicit CPU/CUDA/ROCm release archives offline for servers |
+| **`vLLM` / `Microsoft eXecution Containers` / AMD MI350P** | **No (roadmap / E1)** | Not shipped in Build `29706.1000`; requires vendor drivers, physical datacenter GPUs, or future preview flights (E1) |
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={aiShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={aiShot} alt="Windows Server 2028 Build 29706.1000 PowerShell auditing inbox DirectML, ONNX Runtime, Windows ML DLL versions, Containers/Hyper-V feature states, and WinGet AI package catalog." />
+    </a>
+    <figcaption>Build 29706.1000 E2 audit: low-level ML runtime libraries (<code>directml.dll</code>, <code>onnxruntime.dll</code>, <code>Windows.AI.MachineLearning.dll</code>) and <code>winget v1.29.380</code> are inbox, while higher-level inference servers remain external opt-in packages.</figcaption>
+  </figure>
+</div>
+
+## How to audit inbox ML runtimes on your own Server 2028 host
+
+Run this quick inventory on Build `29706.1000` to verify exact binary versions and feature availability:
+
+```powershell
+# 1. Inspect inbox ML runtime DLLs in System32
+@('directml.dll','onnxruntime.dll','Windows.AI.MachineLearning.dll','Windows.AI.MachineLearning.Preview.dll') |
+  ForEach-Object {
+    $f = Get-Item "C:\Windows\System32\$_" -ErrorAction SilentlyContinue
+    if ($f) {
+      [PSCustomObject]@{
+        File    = $f.Name
+        SizeMB  = [math]::Round($f.Length / 1MB, 2)
+        Version = $f.VersionInfo.FileVersion
+      }
+    }
+  } | Format-Table -AutoSize
+
+# 2. Check virtualization / container isolation prerequisites
+Get-WindowsFeature Containers,Hyper-V | Select-Object Name, InstallState | Format-Table -AutoSize
+
+# 3. Query current WinGet AI runtime packages (interactive session)
+winget --version
+winget search --accept-source-agreements ggml.llamacpp
+winget search --accept-source-agreements Microsoft.FoundryLocal
+```
+
+## Two real deployment lessons from our E2 WinGet test
+
+1. **Do not rely on live `winget` GitHub links in production or restricted subnets**: During our 2026-12-02 test on Build `29706.1000`, `winget install Microsoft.FoundryLocal` failed with **`0x80190194` (HTTP 404)** on its upstream preview MSIX release link, and `winget install ggml.llamacpp` attempted to pull `llama-b12887-bin-win-vulkan-x64.zip` from GitHub (defaulting to Vulkan rather than a headless CPU/CUDA build). For real servers, pin and mirror the exact signed release archive (CPU AVX2/AVX-512, CUDA, or ROCm) in your internal artifact repository.
+2. **Choose Windows Server for AI only when your workload is already anchored to Windows**:
+   - **Good fit for Windows Server 2028**: .NET / C++ line-of-business apps embedding **ONNX Runtime / DirectML / Windows ML**, or Hyper-V hosts partitioning physical GPUs (GPU-P) across Windows + Linux VMs.
+   - **Still better on Linux**: Dedicated multi-GPU LLM inference clusters running `vLLM`, `SGLang`, `TensorRT-LLM`, or `llama.cpp` CUDA/ROCm servers at scale.
+
+## Related
+
+- [What changed from Windows Server 2025](/en/server/2028/whats-new/)
+- [Nested Hyper-V & Trusted Launch in Server 2028](/en/server/2028/hyperv-trusted-launch/)
+- [Remote Ops: OpenSSH, Built-in Sysmon & WinGet](/en/server/2028/remote-ops-openssh-wac/)
+- [GPU passthrough on PVE](/en/windows/dev/gpu-passthrough/)
+
+## Lab boundary
+
+E2 for auditing Windows Server 2028 Preview Build `29706.1000` (VM 363 `en-US` and VM 362 `zh-CN`, CPU-only QEMU `host` vCPU without GPU passthrough): verifying inbox `directml.dll`, `onnxruntime.dll`, `Windows.AI.MachineLearning.dll`, `Containers` / `Hyper-V` feature states, `winget v1.29.380` catalog search, `Microsoft.VCRedist.2015+.x64` auto-install, and live preview package failure modes (`0x80190194` / `0x80072efd`) (`content/labs/win2028-29706-pve.md`, 2026-12-02). Physical GPU passthrough, Hyper-V GPU-P benchmarks, `vLLM`, `Foundry Local` model execution, and AMD Instinct MI350P accelerators were not run here and remain E1.
+
+<PageSources />

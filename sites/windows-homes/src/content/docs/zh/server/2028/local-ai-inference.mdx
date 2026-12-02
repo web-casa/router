@@ -1,0 +1,112 @@
+---
+title: "Windows Server 2028 本地 AI 推理实测评估：镜像现状、WinGet 踩坑与 Linux 边界"
+description: "对 Windows Server 2028 预览版（Build 29706.1000）本地 AI 基础设施做客观 E2 审计：内置 DirectML / ONNX Runtime / Windows ML 版本、WinGet 实装 Foundry Local 与 llama.cpp 现状及与 Linux 的真实边界。"
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验）
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000（纯 CPU 虚拟机；GPU 直通与数据中心加速卡属 E1 边界）'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 本地 ai', 'foundry local windows server 2028', 'windows ml server 2028', 'llama.cpp windows server 2028', 'vllm windows server 2028']
+sources:
+  - label: Microsoft Learn — Windows Server 2028（预览版）的新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2028
+  - label: Microsoft Learn — Windows ML 概述
+    url: https://learn.microsoft.com/zh-cn/windows/ai/new-windows-ml/overview
+  - label: Microsoft Learn — 什么是 Foundry Local？
+    url: https://learn.microsoft.com/zh-cn/azure/ai-foundry/foundry-local/what-is-foundry-local
+  - label: Microsoft Learn — Windows 程序包管理器 (WinGet)
+    url: https://learn.microsoft.com/zh-cn/windows/package-manager/winget/
+sourceHash: 'b9fe3e7df4e2be61'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import aiShot from '../../../../../assets/lab/server-2028/local-ai-2028-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（AI 运行时实测审计）" arch="x64" support="实验室（纯 CPU E2 审计；GPU 推理属 E1）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="先降温：Windows Server 2028 现阶段并未在 LLM 推理生态上超越 Linux">
+Ignite 2026 展示了微软面向 Windows Server 2028 的本地 AI 路线图（`Windows ML`、`Foundry Local`、`llama.cpp`、`vLLM`、`Microsoft eXecution Containers` 与 AMD Instinct MI350P 等）。但在预览版 Build **`29706.1000`** 实机核查中，ISO 实际内置的仅是**底层 ML 运行时 DLL 与 `winget` 包管理通道**；高并发多卡 GPU 大模型推理（`vLLM`、`TensorRT-LLM`、`ROCm` 集群）依然以 Linux 为首选平台。
+</Aside>
+
+## 先说结论
+
+我们对干净安装的 Windows Server 2028 预览版（`Build 29706.1000`）做了完整组件盘点，明确区分 **ISO 现已内置（E2）** 与 **外部安装 / 路线图边界（E1）**：
+
+| 组件 | Build `29706.1000` 是否内置？ | 2026-12-02 实测状态与事实依据 |
+|---|---|---|
+| **DirectML（`directml.dll`）** | **已内置** | `C:\Windows\System32\directml.dll`（`10.2 MB`，`v1.15.6`）——E2 核验 |
+| **ONNX Runtime（`onnxruntime.dll`）** | **已内置** | `C:\Windows\System32\onnxruntime.dll`（`10.6 MB`，`v1.17.260914`）——E2 核验 |
+| **Windows ML（`Windows.AI.MachineLearning.dll`）** | **已内置** | `1.20 MB`（`v1.17.260914`）+ `Preview.dll`（`10.0.29706.1000`）——E2 核验 |
+| **`Containers` 与 `Hyper-V` 角色** | **可选安装** | 标准服务器角色（`InstallState = Available`），配合实体 GPU 可做 GPU-P 分区 |
+| **`winget`（`v1.29.380`）** | **已内置（桌面体验）** | 预置 `Microsoft.DesktopAppInstaller`，可直接检索 `ggml.llamacpp`（`b12887`）与 `Microsoft.FoundryLocal`（`0.14.0.0`） |
+| **Foundry Local CLI** | **未内置（需外部安装）** | WinGet 收录 `0.14.0.0`（依赖 `VCLibs.Desktop.14 >= 14.0.33728.0`），但 2026-12-02 实装上游预览 MSIX 链接返回 **`0x80190194`（HTTP 404）** |
+| **`llama.cpp`（`ggml.llamacpp`）** | **未内置（需外部安装）** | WinGet 可自动安装依赖 `VC_redist.x64`（`14.52.37029.0`），但默认拉取 GitHub 的 `win-vulkan-x64.zip`——服务器请离线归档明确的 CPU / CUDA / ROCm 发行包 |
+| **`vLLM` / `Microsoft eXecution Containers` / AMD MI350P** | **未内置（路线图 / E1）** | Build `29706.1000` 镜像中不存在，依赖厂商驱动、物理数据中心加速卡或后续预览版本（E1） |
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={aiShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={aiShot} alt="Windows Server 2028 Build 29706.1000 中文版 PowerShell 审计内置 DirectML、ONNX Runtime、Windows ML DLL 版本、Containers/Hyper-V 角色与 WinGet AI 软件源。" />
+    </a>
+    <figcaption>Build 29706.1000 实机盘点：底层 ML 运行库（<code>directml.dll</code>、<code>onnxruntime.dll</code>、<code>Windows.AI.MachineLearning.dll</code>）与 <code>winget v1.29.380</code> 均已内置，上层大模型推理框架仍需外部单独部署。</figcaption>
+  </figure>
+</div>
+
+## 如何在本机快速核查内置 ML 运行时
+
+在 Build `29706.1000` 上运行以下命令即可复现本页审计：
+
+```powershell
+# 1. 盘点 System32 内置 ML 运行库及版本
+@('directml.dll','onnxruntime.dll','Windows.AI.MachineLearning.dll','Windows.AI.MachineLearning.Preview.dll') |
+  ForEach-Object {
+    $f = Get-Item "C:\Windows\System32\$_" -ErrorAction SilentlyContinue
+    if ($f) {
+      [PSCustomObject]@{
+        File    = $f.Name
+        SizeMB  = [math]::Round($f.Length / 1MB, 2)
+        Version = $f.VersionInfo.FileVersion
+      }
+    }
+  } | Format-Table -AutoSize
+
+# 2. 检查容器与虚拟化角色状态
+Get-WindowsFeature Containers,Hyper-V | Select-Object Name, InstallState | Format-Table -AutoSize
+
+# 3. 检索 WinGet 中的本地 AI 工具包（交互式会话）
+winget --version
+winget search --accept-source-agreements ggml.llamacpp
+winget search --accept-source-agreements Microsoft.FoundryLocal
+```
+
+## 实测总结的 2 条选型建议
+
+1. **生产与受限内网不要依赖 `winget` 在线拉取 GitHub 预览包**：2026-12-02 实测 `winget install Microsoft.FoundryLocal` 命中上游预览链接 **`0x80190194`（HTTP 404）**，而 `ggml.llamacpp` 默认拉取带图形依赖的 `win-vulkan-x64.zip`。服务器部署请直接在内网制品库固定校验过的 CPU（AVX2/AVX-512）、CUDA 或 ROCm 二进制包。
+2. **只有业务栈本身绑定 Windows 时，才考虑在 Windows Server 2028 上跑推理**：
+   - **适合 Windows Server 2028 的场景**：已有 .NET / C++ 业务直接嵌入 **ONNX Runtime / DirectML / Windows ML**，或利用 Hyper-V GPU-P 在同一物理机上给 Windows 与 Linux 虚拟机切分 GPU。
+   - **依然优先选 Linux 的场景**：专职多卡大模型服务集群（`vLLM`、`SGLang`、`TensorRT-LLM`、`llama.cpp` CUDA/ROCm 高并发服务）。
+
+## 相关
+
+- [Windows Server 2028 相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [嵌套 Hyper-V 与 Trusted Launch 实测](/zh/server/2028/hyperv-trusted-launch/)
+- [远程运维：OpenSSH、内置 Sysmon 与 WinGet](/zh/server/2028/remote-ops-openssh-wac/)
+- [PVE GPU 直通指南](/zh/windows/dev/gpu-passthrough/)
+
+## 实验室边界
+
+E2。2026-12-02 在纯 CPU 的 PVE 9.2.2 虚拟机（英文 VM 363 与中文 VM 362，Windows Server 2028 Build `29706.1000`）上实测审计 `directml.dll`、`onnxruntime.dll`、`Windows.AI.MachineLearning.dll`、`Containers`/`Hyper-V` 角色状态、`winget v1.29.380` 检索、`Microsoft.VCRedist.2015+.x64` 自动安装及上游预览包失败状态码（`0x80190194` / `0x80072efd`）（配方见 `content/labs/win2028-29706-pve.md`）。物理 GPU 直通、Hyper-V GPU-P 性能压测、`vLLM`、`Foundry Local` 模型推理与 AMD Instinct MI350P 未在此实测（E1）。
+
+<PageSources />

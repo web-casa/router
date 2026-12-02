@@ -1,0 +1,180 @@
+---
+title: "Native NVMe-oF/TCP initiator in Windows Server 2028 Preview (E2)"
+description: "Hands-on E2 guide connecting Windows Server 2028 Preview (Build 29706.1000) native stornvmeofi.sys and nvmeofutil.exe to a Linux nvmet-tcp target over TCP/4420, including the -qc 1 Preview BugCheck 0xD1 workaround."
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Desktop Experience)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 host Linux kernel 7.0.2-6-pve nvmet-tcp target (192.168.50.2:4420, block-backed /dev/loop4) connected to VM 363 (en-US) & VM 362 (zh-CN) Windows Server 2028 Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 nvme-of tcp', 'nvmeofutil windows server 2028', 'stornvmeofi', 'nvme over tcp windows server', 'nvmet-tcp windows server 2028']
+sources:
+  - label: Microsoft Learn — What's new in Windows Server 2028 (Preview)
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2028
+  - label: Microsoft Learn — Resilient File System (ReFS) overview
+    url: https://learn.microsoft.com/en-us/windows-server/storage/refs/refs-overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import nvmeofShot from '../../../../../assets/lab/server-2028/nvmeof-tcp-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Desktop Experience)" arch="x64" support="Lab (Linux nvmet-tcp ↔ native initiator)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="Preview driver stability boundary (BugCheck 0x000000D1 reproduced)">
+Build **29706.1000** ships Microsoft's first inbox NVMe-oF initiator (`stornvmeofi.sys` + `nvmeofutil.exe`). In our lab against Linux kernel `7.0.2` `nvmet-tcp`, connecting simultaneously with a Discovery controller + default multi-queue I/O count against a file-backed namespace triggered a real **BugCheck `0x000000D1` (`storport.sys`)**. Connecting **directly to the I/O subsystem port** backed by a Linux block device with **`-qc 1 -qs 32`** mounted, formatted, and passed read/write verification cleanly with zero crashes. Do not attach production SAN LUNs to Preview Build 29706.
+</Aside>
+
+## The short answer
+
+Unlike Windows Server 2025 (which has no inbox NVMe-oF initiator), Windows Server 2028 Preview (`Build 29706.1000`) includes a built-in **`Microsoft NVMeoF Initiator Adapter`** (`ROOT\STORNVMEOFI\0000`, driver `stornvmeofi.sys`) and CLI tool **`C:\Windows\System32\nvmeofutil.exe`**.
+
+You can mount a standard Linux **`nvmet-tcp`** target over Ethernet TCP port **`4420`** with no third-party initiator software. On Build `29706.1000`, follow three rules for a stable lab test:
+
+1. Back your Linux `nvmet` namespace with a **block device** (e.g., `/dev/loopX` or an LVM volume), not a raw sparse file path.
+2. Add and connect the **I/O Subsystem Port directly** (`-dy true`), skipping the Discovery controller if your target logs `failed cmd ... opcode 33`.
+3. Pass explicit queue bounds **`-qc 1 -qs 32`** on `nvmeofutil.exe connect` in Build `29706.1000` to avoid the multi-queue `storport.sys` null-dereference (`0xD1`).
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={nvmeofShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={nvmeofShot} alt="Windows Server 2028 Build 29706.1000 Disk Management showing remote 4 GiB Linux NVMe-oF/TCP Disk 2 formatted as N: alongside PowerShell verifying stornvmeofi.sys, TCP port 4420 sessions, and file readback." />
+    </a>
+    <figcaption>End-to-end E2 verification: Disk Management displays remote 4 GiB Linux <code>nvmet-tcp</code> Disk 2 mounted as <code>N: (NVMeoF-TCP)</code> while PowerShell confirms <code>ROOT\STORNVMEOFI\0000</code>, two Established TCP/4420 queues (Admin + I/O), and verified file readback.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Stand up a temporary Linux `nvmet-tcp` lab target
+
+On any Linux host on the same L2 subnet (we used our PVE 9.2.2 lab host on `192.168.50.2`), expose a disposable 4 GiB block-backed namespace over TCP/4420 via `configfs`:
+
+```bash
+modprobe nvmet nvmet-tcp
+truncate -s 4G /tmp/nvmeof-test.img
+LOOP=$(losetup --find --show /tmp/nvmeof-test.img)
+
+SUB=/sys/kernel/config/nvmet/subsystems/nqn.2026-12.fyi.winbook:lab-nvme0
+PORT=/sys/kernel/config/nvmet/ports/1
+
+mkdir -p "$SUB/namespaces/1"
+echo 1 > "$SUB/attr_allow_any_host"
+echo -n "$LOOP" > "$SUB/namespaces/1/device_path"
+echo 1 > "$SUB/namespaces/1/enable"
+
+mkdir -p "$PORT"
+echo 192.168.50.2 > "$PORT/addr_traddr"
+echo tcp          > "$PORT/addr_trtype"
+echo 4420         > "$PORT/addr_trsvcid"
+echo ipv4         > "$PORT/addr_adrfam"
+ln -s "$SUB" "$PORT/subsystems/nqn.2026-12.fyi.winbook:lab-nvme0"
+
+ss -tlnp | grep 4420
+```
+
+## Step 2: Inspect the inbox initiator and Host Gateway on Server 2028
+
+Run `nvmeofutil.exe` from an elevated PowerShell prompt on Windows Server 2028:
+
+```powershell
+# 1. Confirm the inbox NVMe-oF Initiator Adapter number (Adapter 4 in our lab)
+nvmeofutil.exe list -t ia
+
+# 2. View the host's auto-generated NQN (useful if you restrict allowed hosts on the target)
+nvmeofutil.exe host -t gi
+
+# 3. List Host Gateways (one entry per IPv4/IPv6 NIC endpoint)
+nvmeofutil.exe list -t hg -ia 4
+```
+
+Key identifiers observed in Build `29706.1000`:
+
+| Object | Command | Example output in Build `29706.1000` |
+|---|---|---|
+| Initiator Adapter | `nvmeofutil list -t ia` | Adapter `4` — `Microsoft NVMeoF Initiator Adapter` (`ROOT\STORNVMEOFI\0000`) |
+| Host NQN | `nvmeofutil host -t gi` | `nqn.2014-08.org.nvmexpress:uuid:...` |
+| Host Gateway (`-hg`) | `nvmeofutil list -t hg -ia 4` | 16-hex-digit pointer per IPv4/IPv6 interface (changes across reboots) |
+| Kernel Driver | `Get-Service stornvmeofi` | `Microsoft NVMeoF Initiator Driver` (`Running`) |
+
+## Step 3: Add the I/O Subsystem Port and connect
+
+Capture both the Initiator Adapter number (`$ia`, which varies with attached storage controllers — e.g., `3` or `4`) and the IPv4 Host Gateway identifier dynamically, register the dynamic I/O Subsystem Port (`-dy true`), and connect with `-qc 1 -qs 32`:
+
+```powershell
+$ia = ((nvmeofutil.exe list -t ia | Where-Object { $_ -match '^\s*\d+\s+' } | Select-Object -First 1).ToString().Trim() -split '\s+')[0]
+$hg = ([regex]::Match((nvmeofutil.exe list -t hg -ia $ia | Select-String 'IPv4' | Select-Object -First 1).ToString(), '[0-9A-Fa-f]{16}')).Value
+
+nvmeofutil.exe add -t sp -ia $ia -hg $hg -pi 1 `
+  -nq nqn.2026-12.fyi.winbook:lab-nvme0 `
+  -ta 192.168.50.2 -ts 4420 -dy true
+
+$sp = ((nvmeofutil.exe list -t sp -ia $ia | Select-String 'lab-nvme0' | Select-Object -First 1).ToString().Trim() -split '\s+')[1]
+
+nvmeofutil.exe connect -ia $ia -sp $sp -qc 1 -qs 32
+```
+
+Verify active controller, namespace, TCP sockets, and Windows disk exposure:
+
+```powershell
+nvmeofutil.exe list -t nv -ia $ia
+nvmeofutil.exe list -t nm -ia $ia
+Get-NetTCPConnection -RemotePort 4420 | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, State
+Get-Disk | Select-Object Number, FriendlyName, BusType, Size, OperationalStatus, PartitionStyle
+Get-PnpDevice | Where-Object { $_.FriendlyName -like '*Linux*' -or $_.FriendlyName -like '*NVMeoF*' }
+```
+
+In our lab, the remote LUN appeared immediately as:
+
+- **Controller**: `Type = IO`, `State = Connected`, `Max IO Queue Count = 1`, `Max IO Queue Size = 32`
+- **Namespace**: `Namespace Id = 0x1`, `Command Set = NVM`, `Device State = Operational`
+- **PnP Device**: Class `DiskDrive`, `FriendlyName = Linux`, `InstanceId = NVME\DISK&PROD_LINUX\...`
+- **Network**: Two `Established` TCP sockets to `192.168.50.2:4420` (Admin queue + 1 I/O queue)
+- **Preview quirk**: `Get-Disk` currently reports `BusType = Unknown` on Build `29706.1000` for NVMe-oF disks (whereas local PCIe NVMe reports `BusType = NVMe` under `NvmeDisk`).
+
+## Step 4: Initialize, write/readback, and cleanly disconnect
+
+```powershell
+$disk = Get-Disk | Where-Object { $_.FriendlyName -like '*Linux*' } | Select-Object -First 1
+Initialize-Disk -Number $disk.Number -PartitionStyle GPT -PassThru |
+  New-Partition -DriveLetter N -UseMaximumSize |
+  Format-Volume -FileSystem NTFS -NewFileSystemLabel 'NVMeoF-TCP' -Confirm:$false
+
+'NVMe-oF/TCP E2 write verified' | Set-Content -Encoding UTF8 N:\nvmeof-e2.txt
+Get-Content N:\nvmeof-e2.txt
+```
+
+Always offline the disk and disconnect before tearing down the Linux target:
+
+```powershell
+Set-Disk -Number $disk.Number -IsOffline $true
+$cols = ((nvmeofutil.exe list -t nv -ia 4 | Select-String 'Connected' | Select-Object -First 1).ToString().Trim() -split '\s+')
+nvmeofutil.exe disconnect -ia 4 -sp $cols[1] -ct $cols[2]
+```
+
+Then clean up on Linux (`rm` symlink, `rmdir` port, disable/remove namespace and subsystem, `losetup -d`, `rm /tmp/nvmeof-test.img`).
+
+## What about NVMe over RDMA and authentication keys?
+
+- **`nvmeofutil.exe authkey`** is already present in Build `29706.1000` (for DH-HMAC-CHAP host/subsystem authentication keys passed via `-hk` / `-sk` on `connect`).
+- **NVMe over RDMA (RoCEv2 / iWARP)** requires physical RDMA-capable NICs and switch DCB/PFC configuration; our PVE virtual NIC lab cannot exercise RDMA (E1 boundary).
+
+## Related
+
+- [ReFS Boot & Native NVMe in Windows Server 2028](/en/server/2028/refs-boot-nvme/)
+- [ReFS Deduplication, Compression & Integrity Streams (E2)](/en/server/2028/refs-dedup-compression/)
+- [What changed from Windows Server 2025](/en/server/2028/whats-new/)
+
+## Lab boundary
+
+E2 for Linux kernel `7.0.2-6-pve` `nvmet-tcp` (`192.168.50.2:4420`, `/dev/loop4` block-backed 4 GiB namespace) connected to Windows Server 2028 Preview Build `29706.1000` (`en-US` VM 363 and `zh-CN` VM 362) via inbox `stornvmeofi.sys` and `nvmeofutil.exe`, including reproducing `BugCheck 0x000000D1` (`storport.sys`) under default multi-queue + discovery on file-backed target and verifying clean mount/format/I/O under `-qc 1 -qs 32` (`content/labs/win2028-29706-pve.md`, 2026-12-02). NVMe over RDMA, multipath MPIO failover, DH-HMAC-CHAP, and throughput benchmarking require physical fabrics and remain E1.
+
+<PageSources />

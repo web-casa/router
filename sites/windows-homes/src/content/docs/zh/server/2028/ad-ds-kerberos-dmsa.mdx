@@ -1,0 +1,151 @@
+---
+title: "Windows Server 2028 AD DS 实测：2028 功能级别、Schema 93、32K 页与 dMSA（E2）"
+description: "在 Windows Server 2028 预览版（Build 29706.1000）隔离单 DC 实验室实测 AD DS 晋升：验证 Windows2028Forest / Windows2028Domain 功能级别、Schema 版本 93、启用 32K 数据库页与创建可用 dMSA。"
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验）
+arch: x64
+evidenceLevel: E2
+riskLevel: R3
+track: stable
+testEnvironment: '在 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000 上临时晋升隔离单 DC 森林 lab2028.internal（测完即回滚至干净快照）'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['ad ds windows server 2028', 'windows2028forest schema 93', 'database 32k pages feature', 'dmsa windows server 2028', '委派托管服务账户 server 2028']
+sources:
+  - label: Microsoft Learn — Active Directory 域服务概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview
+  - label: Microsoft Learn — 委派的托管服务账户 (dMSA) 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/identity/ad-ds/manage/delegated-managed-service-accounts/delegated-managed-service-accounts-overview
+  - label: Microsoft Learn — Windows Server 2028（预览版）的新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2028
+sourceHash: '9fbefcc86556afe0'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import addsShot from '../../../../../assets/lab/server-2028/adds-2028-dmsa-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（AD DS 与 dMSA 实测）" arch="x64" support="实验室（隔离单 DC 森林，测完回滚）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="严禁将 Build 29706 预览版 DC 加入生产 AD 森林">
+Build **29706.1000** 将 Active Directory 架构版本提升至 **`objectVersion = 93`**，并引入 **`Windows2028Forest` / `Windows2028Domain`** 新功能级别。请务必在**独立隔离且已打快照的实验虚拟机**中测试，绝不要对生产林执行 `adprep` 或晋升预览版域控。
+</Aside>
+
+## 先说结论
+
+在 Windows Server 2028 预览版（`Build 29706.1000`）上全新晋升单 DC 森林（`lab2028.internal`），实测确认 4 项关键指标：
+
+| AD DS 指标 | Windows Server 2025 | Windows Server 2028 预览版（`29706.1000`） |
+|---|---|---|
+| 新建林 / 域默认功能级别 | `Windows2025Forest` / `Windows2025Domain` | **`Windows2028Forest` / `Windows2028Domain`** |
+| AD 架构版本（`objectVersion`） | `91` | **`93`** |
+| `Database 32k Pages Feature`（`52982ac6-1e73-754f-ae24-73ae2775aab8`） | 林级可选启用 | **内置（默认 `EnabledScopes = {}`，手动启用后不可逆）** |
+| 委派托管服务账户（`dMSA`） | 首次引入 | **原生支持（`msDS-DelegatedManagedServiceAccount`，`Test-ADServiceAccount = True`）** |
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={addsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={addsShot} alt="Windows Server 2028 Build 29706.1000 中文版域控 PowerShell 展示 Windows2028Forest、Windows2028Domain、Schema 93、已启用的 32K 数据库页特性与通过验证的 dMSA 对象。" />
+    </a>
+    <figcaption>Build 29706.1000 隔离实验域控（<code>lab2028.internal</code>）实测：原生 <code>Windows2028Forest</code> / <code>Windows2028Domain</code> 功能级别、架构版本 <code>93</code>、已激活林级 <code>Database 32k Pages Feature</code>，且 <code>Test-ADServiceAccount</code> 对真实 dMSA 返回 <code>True</code>。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：晋升隔离实验森林并核验 Schema `93`
+
+先对干净实验机打快照，再安装 `AD-Domain-Services` 并晋升新林：
+
+```powershell
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+
+$dsrm = Read-Host '请输入 DSRM 目录服务还原模式密码' -AsSecureString
+Install-ADDSForest `
+  -DomainName 'lab2028.internal' `
+  -DomainNetbiosName 'LAB2028' `
+  -InstallDns:$true `
+  -SafeModeAdministratorPassword $dsrm `
+  -Force
+```
+
+重启后验证新功能级别与架构版本号：
+
+```powershell
+Import-Module ActiveDirectory
+
+(Get-ADForest).ForestMode
+# Windows2028Forest
+
+(Get-ADDomain).DomainMode
+# Windows2028Domain
+
+(Get-ADObject (Get-ADRootDSE).schemaNamingContext -Properties objectVersion).objectVersion
+# 93
+```
+
+## 第 2 步：启用林级 `Database 32k Pages Feature`
+
+即便在全新创建的 `Windows2028Forest` 上，`Database 32k Pages Feature` 初始 `EnabledScopes` 仍为空 `{}`，需要显式按林激活（激活后不可撤销，且要求林内所有域控均支持 32K JET 页）：
+
+```powershell
+Get-ADOptionalFeature -Filter 'Name -like "*32k*"' |
+  Select-Object Name, FeatureGUID, EnabledScopes
+
+Enable-ADOptionalFeature 'Database 32k Pages Feature' `
+  -Scope ForestOrConfigurationSet `
+  -Target 'lab2028.internal'
+```
+
+激活后实测 `EnabledScopes` 更新为 `{CN=Partitions,CN=Configuration,DC=lab2028,DC=internal}`。
+
+## 第 3 步：创建并验证委派托管服务账户（`dMSA`）
+
+`dMSA` 用 KDC 自动轮换、绑定到具体主机身份的 Kerberos 凭据替代高风险的静态密码服务账户，防止服务凭据被离线盗用。
+
+```powershell
+# 1. 创建 KDS 根密钥（实验室回拨 10 小时便于立即生效；生产环境切勿回拨）
+Add-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))
+
+# 2. 授权目标计算机并创建 dMSA 对象
+$hostObj = Get-ADComputer $env:COMPUTERNAME
+New-ADServiceAccount `
+  -Name 'svc-dmsa-lab' `
+  -DNSHostName 'svc-dmsa-lab.lab2028.internal' `
+  -PrincipalsAllowedToRetrieveManagedPassword $hostObj `
+  -CreateDelegatedServiceAccount
+
+# 3. 核验对象类型与本机 KDC 密钥获取测试
+Get-ADServiceAccount -Identity 'svc-dmsa-lab' -Properties ObjectClass, msDS-DelegatedMSAState |
+  Select-Object Name, ObjectClass, Enabled, msDS-DelegatedMSAState
+# ObjectClass            : msDS-DelegatedManagedServiceAccount
+# msDS-DelegatedMSAState : 0
+
+Test-ADServiceAccount -Identity 'svc-dmsa-lab'
+# True
+```
+
+<Aside type="note" title="不要对 dMSA 运行 Install-ADServiceAccount">
+与传统 sMSA / gMSA 不同，在 Build `29706.1000` 上对 `dMSA` 调用 `Install-ADServiceAccount` 会直接报错 **`{Wrong Type}`**（对象类型不匹配）。正确流程是通过 `-PrincipalsAllowedToRetrieveManagedPassword` 授权主机、用 `Test-ADServiceAccount` 验证，迁移旧服务账户时配合 `Start-ADServiceAccountMigration` / `Complete-ADServiceAccountMigration` 完成接管。
+</Aside>
+
+## 第 4 步：收紧 NTLM 前先开域级审计
+
+在桌面体验默认域控上，`HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0` 默认启用 128 位会话安全（`NtlmMinClientSec = 536870912`、`NtlmMinServerSec = 536870912`），而 `AuditNTLMInDomain` 与 `RestrictNTLMInDomain` 默认未强制锁死。推进 Kerberos 优先前，务必先通过组策略开启域级 NTLM 审计并排查 `Microsoft-Windows-NTLM/Operational` 日志，再逐步拒绝遗留 NTLM 流量。
+
+## 相关
+
+- [Server 2025 首个 AD DS 域基线教程](/zh/server/roles/ad-ds/)
+- [Windows Server 2028 Entra ID、Intune 与 Azure Arc](/zh/server/2028/entra-intune/)
+- [默认加固 Server Core 安全基线详解](/zh/server/2028/hardened-server-core/)
+
+## 实验室边界
+
+E2。2026-12-02 在隔离单 DC 实验室（英文 VM 363 与中文 VM 362，Windows Server 2028 Build `29706.1000`，测完即回滚至 `updated-clean`）完整实测 `Windows2028Forest` / `Windows2028Domain`、Schema `objectVersion = 93`、`Database 32k Pages Feature` 林级不可逆启用、`Add-KdsRootKey`、`New-ADServiceAccount -CreateDelegatedServiceAccount`、`Test-ADServiceAccount = True` 及 `Install-ADServiceAccount` 报错 `{Wrong Type}`（配方见 `content/labs/win2028-29706-pve.md`）。多 DC 复制、旧服务账户迁移（`Start-ADServiceAccountMigration`）及全域拒绝 NTLM 未在此实测（E1）。
+
+<PageSources />

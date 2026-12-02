@@ -1,0 +1,142 @@
+---
+title: "Windows Server 2028 ReFS 去重、压缩与完整性流实测（E2）"
+description: "在 Windows Server 2028 预览版（Build 29706.1000）ReFS 3.14 数据卷上实测原生 Enable-ReFSDedup、Start-ReFSDedupJob（LZ4/ZSTD）、文件完整性流与块克隆，并记录 PowerShell 7.6.9 输出空白坑点。"
+pageType: task
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（桌面体验）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build 29706.1000，挂载临时 16 GiB VirtIO SCSI ReFS 3.14 数据卷 R:'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['refs 去重 windows server 2028', 'enable-refsdedup', 'refs zstd 压缩', 'refs 完整性流', 'refsutil compression']
+sources:
+  - label: Microsoft Learn — 弹性文件系统 (ReFS) 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/refs/refs-overview
+  - label: Microsoft Learn — ReFS 完整性流
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/refs/integrity-streams
+  - label: Microsoft Learn — ReFS 块克隆
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/refs/block-cloning
+  - label: Microsoft Learn — 数据重复数据删除概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/data-deduplication/overview
+sourceHash: 'a87903675bd6e8a8'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import refsShot from '../../../../../assets/lab/server-2028/refs-dedup-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（桌面体验）" arch="x64" support="实验室（ReFS 3.14 数据卷）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+Windows Server 2028 预览版（`Build 29706.1000`）新建 ReFS 数据卷版本为 **ReFS 3.14**（驱动最高支持 **3.15**），并默认内置 **13 个原生 `Microsoft.ReFsDedup.Commands` cmdlet** 与 **`refsutil.exe`**，无需额外安装传统的 NTFS 重复数据删除角色。
+
+16 GiB ReFS 实验卷（`R:`）实测总结出 4 个核心事实：
+
+1. **块克隆（Block Cloning）自动生效**：同卷 `Copy-Item` 复制 3–4 份大文件时，底层自动共享数据区段，物理已分配簇仅约 1 倍容量。
+2. **原生 ReFS 去重能真实回收独立重复文件空间**：对独立写入的重复载荷执行 `Enable-ReFSDedup -Type DedupAndCompress` 与 `Start-ReFSDedupJob -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD`，任务返回 **`Status: Succeeded`** 并稳定回收数百 MiB 重复空间。
+3. **PowerShell 7.6.9 显示空白坑点**：在 `pwsh` 7.6.9 中调用 `Get-ReFSDedupStatus` 会走 WinPSCompat 反序列化，导致 `Status`、`Used`、`Deduped`、`ScannedOnLastRun` 全部输出空白；**请改用 Windows PowerShell 5.1（`powershell.exe`）直接执行 `Get-ReFSDedupStatus -Volume R: | Format-List`**（也不要套 `Select-Object`）。
+4. **元数据默认开启 `CRC64` 校验，用户数据默认不开启校验（`CHECKSUM_TYPE_NONE`）**：需要数据防静默损坏时，请用 `Set-FileIntegrity` 按文件、目录或卷启用完整性流。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={refsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={refsShot} alt="Windows Server 2028 Build 29706.1000 中文版 Windows PowerShell 5.1 输出 fsutil fsinfo refsinfo R:、Get-FileIntegrity 与 Get-ReFSDedupStatus 实测去重结果。" />
+    </a>
+    <figcaption>Windows PowerShell 5.1 实测结果：ReFS 3.14 数据卷 <code>R:</code> 已开启文件完整性流并完成原生 <code>DedupAndCompress</code>（<code>ZSTD</code> 级别 3）去重作业，完整显示 <code>Status: Succeeded</code> 与已去重空间。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：格式化 ReFS 数据卷并核查校验默认值
+
+挂接一块临时数据盘（PVE 实验室为 16 GiB `scsi1`），初始化为 GPT 并格式化为 ReFS：
+
+```powershell
+Set-Disk -Number 1 -IsOffline $false
+Initialize-Disk -Number 1 -PartitionStyle GPT -PassThru |
+  New-Partition -DriveLetter R -UseMaximumSize |
+  Format-Volume -FileSystem ReFS -NewFileSystemLabel 'ReFS-Lab' -Confirm:$false
+
+fsutil fsinfo refsinfo R:
+```
+
+Build `29706.1000` 实测关键字段：
+
+| 字段 | Build `29706.1000` 实测值 |
+|---|---|
+| `REFS Volume Version` | `3.14`（驱动最高支持 `3.15`） |
+| `Bytes Per Cluster` | `4096`（默认 4 KiB 簇） |
+| `Metadata Checksum Type` | `CHECKSUM_TYPE_CRC64`（始终开启） |
+| `Data Checksum Type` | `CHECKSUM_TYPE_NONE`（需通过 `Set-FileIntegrity` 按需开启） |
+
+## 第 2 步：启用完整性流与验证块克隆
+
+对关键目录或虚拟磁盘文件开启数据完整性流（对目录开启后，该目录内新创建的文件会自动继承）：
+
+```powershell
+New-Item -ItemType Directory -Force -Path R:\Data | Out-Null
+Set-FileIntegrity -FileName R:\Data\vm-template-1.bin -Enable $true -Enforce $true
+Get-FileIntegrity -FileName R:\Data\vm-template-1.bin
+# Enabled  : True
+# Enforced : True
+```
+
+- **块克隆（Block Cloning）**：在同一 ReFS 卷上用 `Copy-Item` 复制多份 80 MiB 模板文件，几乎不增加物理已分配簇（320 MiB 逻辑文件仅占约 84 MiB 物理簇），因为 Windows 自动调用了 `FSCTL_DUPLICATE_EXTENTS_TO_FILE`。
+- **何时需要去重**：对于各自独立写入的文件（如备份归档、容器镜像层、不同任务上传的重复数据），写入阶段不会触发块克隆，此时由后台 ReFS 去重作业扫描并合并重复块。
+
+## 第 3 步：启用原生 ReFS 去重与压缩
+
+Build `29706.1000` 原生支持的参数枚举：
+
+- **`-Type` 模式**：`Disabled`、`Dedup`、`DedupAndCompress`、`Compress`
+- **`-CompressionFormat` 算法**：`LZ4`（压缩级别 `1`、`3–12`，默认 `1`）或 `ZSTD`（压缩级别 `1–22`，默认 `3`）
+
+启用 `DedupAndCompress` 并立即跑一次全量扫描（实验新文件务必带 **`-MinimumLastModifiedTimeHours 0`**，且注意 `Start-ReFSDedupJob` 返回后台 Job 需 `Wait-Job`）：
+
+```powershell
+# 请在 Windows PowerShell 5.1 (powershell.exe) 中运行以查看完整格式化字段
+Enable-ReFSDedup -Volume R: -Type DedupAndCompress
+
+$job = Start-ReFSDedupJob -Volume R: -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD
+$job | Wait-Job | Receive-Job
+
+Get-ReFSDedupStatus -Volume R: | Format-List
+```
+
+也可直接通过 `refsutil.exe` 查询或调整卷级压缩块大小：
+
+```powershell
+refsutil compression /q R:
+refsutil compression /c /f ZSTD /cs 131072 R:
+```
+
+<Aside type="note" title="Build 29706.1000 实测踩到的 2 个细节坑">
+1. **`Get-ReFSDedupStatus` 必须在 `powershell.exe`（5.1）查看**：在 `pwsh` 7.6.9 中加载 `Microsoft.ReFsDedup.Commands` 会经过兼容层反序列化，导致 `Status`、`Used`、`Deduped`、`ScannedOnLastRun` 全部空白；改用 5.1 且不要套 `Select-Object` 即可正常显示。
+2. **小容量实验卷压缩返回 `0xc00000a3`**：在本实验 16 GiB（4 KiB 簇）卷上，去重阶段稳定回收了数百 MiB 重复空间，但后台卷压缩在 `refsutil compression /q` 中报告 `Last compression run NTSTATUS: 0xc00000a3` 且 `Compressed: 0 B`。生产容量规划时请务必按目标卷规格与真实数据实测压缩比，不要直接套用理论值。
+</Aside>
+
+## 运维提醒
+
+- **错峰调度**：使用 `Set-ReFSDedupSchedule` 将高 CPU 占用的 ZSTD/去重扫描安排在业务低谷窗口。
+- **校验不是备份**：完整性流只能发现静默位翻转（仅在 Storage Spaces 镜像/奇偶校验池上自动修复），去重更不能替代异地备份。
+
+## 相关
+
+- [ReFS 启动与原生 NVMe 实测](/zh/server/2028/refs-boot-nvme/)
+- [原生 NVMe-oF/TCP 发起程序实测（E2）](/zh/server/2028/nvme-of-tcp/)
+- [Windows Server 2028 相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+
+## 实验室边界
+
+E2。2026-12-02 在 PVE 9.2.2 VM 363（英文）与 VM 362（中文）Windows Server 2028 Build `29706.1000` 临时 16 GiB VirtIO SCSI ReFS 3.14 卷（`R:`）上完整实测 `fsutil fsinfo refsinfo`、`Set-FileIntegrity`、块克隆簇占用、`Enable-ReFSDedup`、`Start-ReFSDedupJob -FullRun -MinimumLastModifiedTimeHours 0 -CompressionFormat ZSTD`、`Get-ReFSDedupStatus` 及 `refsutil compression /q`（配方见 `content/labs/win2028-29706-pve.md`）。多盘 Storage Spaces 镜像自愈及多 TiB 生产卷 ZSTD 压缩率未在此复现（E1）。
+
+<PageSources />

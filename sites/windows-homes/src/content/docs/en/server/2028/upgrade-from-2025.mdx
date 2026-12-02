@@ -1,0 +1,170 @@
+---
+title: "In-place upgrade from Windows Server 2025 to Server 2028 Preview (E2)"
+description: "Step-by-step E2 walkthrough of upgrading Windows Server 2025 (26100) in-place to Windows Server 2028 Preview (Build 29706.1000): Eval conversion, 0xC1900215, Setup_FlightSigningEnabled (0xC1900208), and post-upgrade IIS/file verification."
+pageType: task
+tested: true
+testedBuilds: ['26100.1742', '26100.32230', '29706.1000']
+edition: Datacenter (2025 → 2028 Preview)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 temporary VM 369 (q35/OVMF/vTPM 2.0, 4 vCPU, 6 GiB RAM, VirtIO SCSI); Windows Server 2025 Datacenter en-US (26100.1742) & zh-CN (26100.32230) upgraded to Build 29706.1000'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['upgrade windows server 2025 to 2028', 'windows server 2025 in-place upgrade 2028', '0xc1900208 flightsigning', '0xc1900215 server 2028', 'server 2025 eval upgrade 2028']
+sources:
+  - label: Microsoft Learn — Windows Server upgrade overview
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/upgrade-overview
+  - label: Microsoft Learn — Upgrade and conversion options for Windows Server
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/upgrade-conversion-options
+  - label: Microsoft Learn — KMS client activation and product keys (GVLK)
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/kms-client-activation-keys
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import wizardShot from '../../../../../assets/lab/server-2028/upgrade-2025-wizard-en.webp';
+import readyShot from '../../../../../assets/lab/server-2028/upgrade-2025-ready-en.webp';
+import doneShot from '../../../../../assets/lab/server-2028/upgrade-2025-done-en.webp';
+
+<BuildCard build="26100 → 29706.1000" edition="Datacenter (2025 → 2028 Preview)" arch="x64" support="Lab (in-place upgrade verified)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="Lab clone only — never in-place upgrade a production Server 2025 host into a Preview">
+Windows Server 2028 Build **29706.1000** is a time-limited Insider Preview (`expires 2027-10-31 UTC`). Always test in-place upgrades on a **cloned VM with a snapshot**, never on a production Server 2025 machine or an AD DS domain you intend to keep.
+</Aside>
+
+## The short answer
+
+**Yes — Windows Server 2025 Datacenter (`Build 26100`) can in-place upgrade directly to Windows Server 2028 Datacenter Preview (`Build 29706.1000`) while keeping files, settings, and installed roles (such as IIS).**
+
+In our PVE lab (`en-US` Build `26100.1742` and `zh-CN` Build `26100.32230`), the upgrade finished in **~13 minutes** — **after clearing three real blockers** that stop an unprepared run cold:
+
+1. **Evaluation edition (`ServerDatacenterEval`) must be converted first** via `DISM /Set-Edition:ServerDatacenter`.
+2. **Flight signing must be enabled** (`bcdedit /set flightsigning on` + reboot), otherwise Setup hits hard blocker **`0xC1900208` (`Setup_FlightSigningEnabled`)** because LTSC Server 2025 disables flight signing by default.
+3. **Silent CLI runs must pass `/imageindex`** (for example `/imageindex 4` for Datacenter Desktop Experience), otherwise the Datacenter preview key hits **`0xC1900215`** because it matches both Core (index 3) and Desktop Experience (index 4).
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={wizardShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={wizardShot} alt="Windows Server 2028 Setup running on Windows Server 2025 Datacenter showing Keep files, settings, and apps selected." />
+    </a>
+    <figcaption>After converting from Evaluation and enabling flight signing, Build 29706 Setup unlocks <strong>Keep files, settings, and apps</strong> on Windows Server 2025 Datacenter.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={readyShot.src} target="_blank" rel="noreferrer">
+      <Image src={readyShot} alt="Windows Server 2028 Setup Ready to install summary showing Install Windows Server 2028 Datacenter (Desktop Experience) and Keep files, settings, and apps." />
+    </a>
+    <figcaption>Ready to install confirmation: Windows Server 2028 Datacenter (Desktop Experience) with files, settings, and apps preserved.</figcaption>
+  </figure>
+</div>
+
+## Step 1: Prepare your Server 2025 clone (edition + flight signing)
+
+Take a PVE snapshot before modifying anything. If your lab VM runs **Windows Server 2025 Evaluation** (`ServerDatacenterEval` / `ServerStandardEval`), check target editions and convert to the full edition first using Microsoft's public GVLK (lab use only; production requires a valid volume or retail licence):
+
+```powershell
+# Confirm current edition
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') |
+  Select-Object ProductName, EditionID, CurrentBuild, UBR
+
+# Check conversion targets and convert Evaluation -> ServerDatacenter
+dism /online /Get-TargetEditions
+dism /online /Set-Edition:ServerDatacenter /ProductKey:D764K-2NDRG-47T6Q-P8T8W-YP6DF /AcceptEula /NoRestart
+
+# Enable flight signing (required to upgrade from LTSC 2025 to rs_flight Preview 29706)
+bcdedit /set flightsigning on
+Restart-Computer -Force
+```
+
+Verify after reboot:
+
+```powershell
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').EditionID
+# Expected: ServerDatacenter
+bcdedit /enum '{current}' | Select-String 'flightsigning'
+# Expected: flightsigning           Yes
+```
+
+## Step 2: Run a non-destructive compatibility scan first
+
+Mount the matching-locale Build `29706.1000` ISO (assume drive `E:`) and run a read-only compatibility scan before committing:
+
+```powershell
+$p = Start-Process -FilePath 'E:\setup.exe' `
+  -ArgumentList '/auto','upgrade','/compat','scanonly','/eula','accept',
+                '/pkey','2KNJJ-33Y9H-2GXGX-KMQWH-G6H67','/imageindex','4',
+                '/dynamicupdate','disable','/telemetry','disable','/quiet' `
+  -Wait -PassThru
+'0x{0:X}' -f $p.ExitCode
+```
+
+Read the exit code directly from our E2 lab runs:
+
+| Exit code | Meaning observed in Build 29706.1000 | Fix |
+|---|---|---|
+| **`0xC1900215`** | `CDlpActionProductKeyValidate::SelectImageIndex` — product key matches multiple WIM indices (Core + Desktop Experience) | Pass `/imageindex 4` (Datacenter Desktop), `/imageindex 3` (Datacenter Core), `/imageindex 2` (Standard Desktop), or `/imageindex 1` (Standard Core). |
+| **`0xC1900208`** | Actionable hard blocker in `C:\$WINDOWS.~BT\Sources\Panther\CompatData_*.xml` — on clean Server 2025 LTSC this is `Setup_FlightSigningEnabled` (`BlockingType="Hard"`) | Run `bcdedit /set flightsigning on` and reboot. |
+| **`0xC1900210`** | **0 compatibility blockers** (`UplevelEdition="Windows Server 2028"`) — IIS, AD DS, Hyper-V, Failover Cluster, and VirtIO drivers (`oem*.inf`) all reported `BlockingType="None"` | Safe to proceed with upgrade. |
+
+## Step 3: Run the in-place upgrade and verify survival
+
+Run interactively (`E:\setup.exe /dynamicupdate disable /pkey 2KNJJ-33Y9H-2GXGX-KMQWH-G6H67 /imageindex 4`) or silently (remove `/compat scanonly` from Step 2).
+
+On our 4 vCPU / 6 GiB RAM PVE VM, the upgrade completed end-to-end in **761 seconds (~12.7 minutes)** on `en-US` (`26100.1742` → `29706.1000`) and **636 seconds (~10.6 minutes)** on `zh-CN` (`26100.32230` → `29706.1000`).
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={doneShot.src} target="_blank" rel="noreferrer">
+      <Image src={doneShot} alt="Post-upgrade Windows Server 2028 Build 29706.1000 desktop showing winver alongside PowerShell verifying preserved marker file, Windows.old, running IIS HTTP 200, PowerShell 7.6.9, and X25519_MLKEM768." />
+    </a>
+    <figcaption>Post-upgrade verification: <code>winver</code> shows Build 29706.1000, pre-upgrade marker file and <code>C:\Windows.old</code> survived, IIS (<code>W3SVC</code>) continues serving HTTP 200, and PowerShell 7.6.9 + post-quantum <code>X25519_MLKEM768</code> are active.</figcaption>
+  </figure>
+</div>
+
+Check what carried over versus what changed after reboot:
+
+```powershell
+# 1. OS identity
+(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion') |
+  Select-Object ProductName, EditionID, CurrentBuild, UBR
+
+# 2. Pre-upgrade files, roles, and rollback folder
+Test-Path C:\Windows.old
+Get-Service W3SVC | Select-Object Name, Status, StartType
+(Invoke-WebRequest -UseBasicParsing http://localhost/).StatusCode
+
+# 3. New Server 2028 capabilities added automatically
+(Get-AppxPackage Microsoft.PowerShell).PackageFullName
+(Get-TlsEccCurve) -join ', '
+```
+
+| Verification item | Observed result after 2025 → 2028 upgrade |
+|---|---|
+| OS build | `Windows Server 2028 Datacenter`, `29706.1000` (`rs_flight.261104-1540`) |
+| Pre-upgrade file (`C:\LabMarker\pre-upgrade-2025.txt`) | **Preserved** intact |
+| Pre-upgrade IIS (`Web-Server` / `W3SVC`) | **Installed & Running**, `http://localhost/` returned **HTTP 200** |
+| `C:\Windows.old` | **Created** (allows rollback during the rollback window) |
+| PowerShell 7.6.9 MSIX | **Installed automatically** (`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`) |
+| Post-quantum TLS | **`X25519_MLKEM768`** active first in `Get-TlsEccCurve` |
+
+<Aside type="note" title="In-place upgrade does NOT force Hardened Server Core defaults">
+Microsoft explicitly notes that **Hardened Server Core** defaults apply to **new clean installations only**. Upgrading an existing Server 2025 host preserves your existing firewall, SMB, and security configuration rather than locking it down unexpectedly. Likewise, an existing NTFS boot disk stays NTFS — adopting [ReFS Boot](/en/server/2028/refs-boot-nvme/) requires a clean install.
+</Aside>
+
+## Related
+
+- [Deprecations, upgrade baseline and migration prep](/en/server/2028/deprecations-upgrade/)
+- [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/)
+- [Quick Machine Recovery (QMR) in Windows Server 2028](/en/server/2028/quick-machine-recovery/)
+
+## Lab boundary
+
+E2 for converting Windows Server 2025 Datacenter Evaluation (`en-US` `26100.1742` and `zh-CN` `26100.32230`) to `ServerDatacenter`, diagnosing `0xC1900215` and `0xC1900208` (`Setup_FlightSigningEnabled`), running a full in-place upgrade to Build `29706.1000`, and verifying IIS/file survival on temporary PVE VM 369 (`content/labs/win2028-29706-pve.md`, 2026-12-02). Upgrading domain controllers, Failover Clusters, or Server 2022/2019 hosts was not exercised here; final GA upgrade matrices remain subject to Microsoft release terms (E1).
+
+<PageSources />

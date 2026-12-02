@@ -587,9 +587,29 @@ const meta = {
               slug: 'server/2028/refs-boot-nvme',
             },
             {
+              label: 'Native NVMe-oF/TCP initiator',
+              translations: zh('原生 NVMe-oF/TCP 发起程序'),
+              slug: 'server/2028/nvme-of-tcp',
+            },
+            {
+              label: 'ReFS Dedup & Integrity',
+              translations: zh('ReFS 去重、压缩与完整性流'),
+              slug: 'server/2028/refs-dedup-compression',
+            },
+            {
               label: 'PowerShell 7.6 & SMB Policy',
               translations: zh('PowerShell 7.6 与 SMB 策略'),
               slug: 'server/2028/powershell7-smb-policy',
+            },
+            {
+              label: 'SMB Encryption & QUIC',
+              translations: zh('SMB 强制加密与 QUIC'),
+              slug: 'server/2028/smb-encryption-quic',
+            },
+            {
+              label: 'Remote Ops, OpenSSH & Sysmon',
+              translations: zh('远程运维：OpenSSH 与内置 Sysmon'),
+              slug: 'server/2028/remote-ops-openssh-wac',
             },
             {
               label: 'Deprecations & upgrade prep',
@@ -597,14 +617,39 @@ const meta = {
               slug: 'server/2028/deprecations-upgrade',
             },
             {
+              label: 'Upgrade from Server 2025',
+              translations: zh('从 Server 2025 就地升级'),
+              slug: 'server/2028/upgrade-from-2025',
+            },
+            {
+              label: 'Quick Machine Recovery',
+              translations: zh('快速计算机恢复 (QMR)'),
+              slug: 'server/2028/quick-machine-recovery',
+            },
+            {
+              label: 'AD DS, Schema 93 & dMSA',
+              translations: zh('AD DS、Schema 93 与 dMSA'),
+              slug: 'server/2028/ad-ds-kerberos-dmsa',
+            },
+            {
               label: 'Entra ID, Intune & Arc',
               translations: zh('Entra ID、Intune 与 Arc'),
               slug: 'server/2028/entra-intune',
             },
             {
+              label: 'IIS Post-Quantum TLS & HTTP/3',
+              translations: zh('IIS 后量子 TLS 与 HTTP/3'),
+              slug: 'server/2028/iis-pqc-tls-http3',
+            },
+            {
               label: 'Nested Hyper-V & Trusted Launch',
               translations: zh('嵌套 Hyper-V 与安全启动'),
               slug: 'server/2028/hyperv-trusted-launch',
+            },
+            {
+              label: 'Local AI Inference Audit',
+              translations: zh('本地 AI 推理现状与边界'),
+              slug: 'server/2028/local-ai-inference',
             },
           ],
         },

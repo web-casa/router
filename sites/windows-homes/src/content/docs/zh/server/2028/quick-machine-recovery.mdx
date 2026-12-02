@@ -1,0 +1,146 @@
+---
+title: "Windows Server 2028 快速计算机恢复（QMR）：reagentc 与组策略实测"
+description: "实测 Windows Server 2028 Build 29706.1000 快速计算机恢复（Quick Machine Recovery）：设置界面无开关、reagentc XML 配置与导出报错 57 绕行、测试模式与 QuickMachineRecovery.admx。"
+pageType: admin
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 362 / 363（Windows Server 2028 Datacenter Preview Build 29706.1000，中英双镜像，WinRE 10.0.29706.1000 已启用）'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['快速计算机恢复 windows server 2028', 'quick machine recovery windows server 2028', 'reagentc setrecoverysettings', 'quickmachinerecovery.admx', 'qmr windows server']
+sources:
+  - label: Microsoft Learn — 快速计算机恢复（Quick Machine Recovery）
+    url: https://learn.microsoft.com/zh-cn/windows/configuration/quick-machine-recovery/
+  - label: Microsoft Learn — 使用组策略配置快速计算机恢复
+    url: https://learn.microsoft.com/zh-cn/troubleshoot/windows-server/group-policy/configure-quick-machine-recovery-via-group-policy
+  - label: Microsoft Learn — Windows Server 2028 预览版新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2028
+sourceHash: '7f6e0cd2c9722ad4'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import qmrShot from '../../../../../assets/lab/server-2028/qmr-settings-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（reagentc QMR + ADMX 实测）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+**快速计算机恢复（Quick Machine Recovery，QMR）**最早在 Server 2028 Preview Build 29574 引入（并已随 2026 年 10 月安全更新下放至 Server 2025）：当服务器连续启动失败时，系统会自动进入联网的 WinRE，向 Windows Update 拉取微软发布的定向修复包并自动重启恢复。
+
+在 Build **29706.1000** 上的 3 条实机发现能帮你省掉大量排错时间：
+
+1. **Windows Server 的“设置”里没有图形开关**：与 Windows 11 不同，Server 2028 的 **设置 → 系统 → 恢复** 只提供“无需重置电脑即可解决问题”和“高级启动”。服务器侧必须通过 **`reagentc.exe`** 或 **组策略（`QuickMachineRecovery.admx`）** 配置 QMR。
+2. **Build 29706 中 `/getrecoverysettings` 必须显式带 `/path`**：尽管 `/getrecoverysettings /?` 把 `/path` 标为可选，直接裸跑 `reagentc /getrecoverysettings` 会报错 `REAGENTC.EXE: 操作失败: 57`；带上 `/path C:\Temp\qmr-out.xml` 即可成功导出含 `<Headless state="0"/>` 的完整 XML。
+3. **系统自带安全演练模式**：可通过 `reagentc /setrecoverytestmode` 验证 WinRE 自动修复链路，无需真的破坏系统引导。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={qmrShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={qmrShot} alt="Windows Server 2028 Build 29706 中文版系统恢复设置界面（无 QMR 开关）与 Windows Terminal 并排显示 reagentc /getrecoverysettings /path 导出 XML、活动测试模式及 QuickMachineRecovery.admx 策略范围。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：左侧“设置 → 系统 → 恢复”无 Windows 11 风格 QMR 开关；右侧展示 <code>reagentc /getrecoverysettings /path</code> 实测导出 XML、已激活的恢复测试模式与内置 <code>QuickMachineRecovery.admx</code> 参数上限（最高 4320 分钟 / 72 小时）。</figcaption>
+  </figure>
+</div>
+
+## 前置条件：确认 WinRE 分区健康
+
+QMR 运行在 Windows 恢复环境（WinRE）内，配置前先确认 WinRE 已启用（采用 [ReFS 启动](/zh/server/2028/refs-boot-nvme/) 时，WinRE 必须位于不少于 2 GB 的独立 NTFS 恢复分区）：
+
+```powershell
+reagentc /info
+```
+
+VM 362 与 VM 363 实测确认 `Windows RE 状态: Enabled`（`Windows RE 版本: 10.0.29706.1000`）。
+
+## 用 `reagentc` XML 配置与导出 QMR
+
+编写最小化 QMR XML 文件（有线以太网服务器无需填写 Wi-Fi 凭据；`<AutoRemediation>` 需配合 `<CloudRemediation state="1" />` 生效）：
+
+```powershell
+New-Item -ItemType Directory -Force -Path C:\Temp | Out-Null
+@'
+<WindowsRE>
+  <CloudRemediation state="1" />
+  <AutoRemediation state="1" totalwaittime="2400" waitinterval="30" />
+</WindowsRE>
+'@ | Set-Content -Encoding UTF8 C:\Temp\qmr.xml
+
+reagentc /setrecoverysettings /path C:\Temp\qmr.xml
+```
+
+验证写入结果时**必须带上 `/path`**（避免裸跑触发错误 57）：
+
+```powershell
+reagentc /getrecoverysettings /path C:\Temp\qmr-out.xml
+Get-Content C:\Temp\qmr-out.xml
+```
+
+Build `29706.1000` 实测导出内容：
+
+```xml
+<?xml version='1.0' encoding='utf-8'?>
+<WindowsRE>
+  <WifiCredential>
+  </WifiCredential>
+  <CloudRemediation state="1"/>
+  <AutoRemediation state="1" totalwaittime="2400" waitinterval="30"/>
+  <Headless state="0"/>
+</WindowsRE>
+```
+
+如需清除自定义配置：
+
+```powershell
+reagentc /clearrecoverysettings
+```
+
+## 内置组策略模板（`QuickMachineRecovery.admx`）
+
+Build `29706.1000` 已内置 `C:\Windows\PolicyDefinitions\QuickMachineRecovery.admx`，对应路径为 **计算机配置 → 管理模板 → 系统 → Quick Machine Recovery**，写入注册表 `HKLM\SOFTWARE\Policies\Microsoft\Windows\AutoRemediation`：
+
+| 策略 / 注册表值名 | 类型 / 范围 | 作用 |
+|---|---|---|
+| `CloudRemediation` | `REG_DWORD`（`0` / `1`） | 允许 WinRE 从 Windows Update 下载并应用云端修复内容 |
+| `AutoRemediation` | `REG_DWORD`（`0` / `1`） | 连续启动失败后自动重试云端修复（需同时开启 `CloudRemediation = 1`） |
+| `WaitInterval`（`RetryInterval`） | `REG_DWORD`（`0`–`4320` 分钟） | 两次重试之间的间隔分钟数（`0` 表示只尝试一次不重试） |
+| `TotalWaitTime` | `REG_DWORD`（`1`–`4320` 分钟） | 总计最大等待窗口（最长 72 小时） |
+
+## 演练测试模式（不破坏系统引导）
+
+可在不触发真实崩溃的前提下开启并检查 QMR 测试模式：
+
+```powershell
+reagentc /setrecoverytestmode
+reagentc /getrecoverytestmode
+# 输出：恢复测试模式当前处于活动状态。
+
+# 如暂不重启进 WinRE，可随时清除测试模式：
+reagentc /clearrecoverytestmode
+```
+
+<Aside type="caution" title="QMR 的能力边界">
+QMR 是**尽力而为的云端自动止血机制**，绝不能替代经过还原演练的备份或 PVE/Hyper-V 快照。它要求 WinRE 阶段能够连通 Windows Update，且**只有**当微软针对导致无法启动的补丁或驱动发布了定向修复包时才会恢复成功；纯离线隔离网服务器无法使用云端修复。
+</Aside>
+
+## 相关
+
+- [ReFS 启动与原生 NVMe（WinRE 独立分区要求）](/zh/server/2028/refs-boot-nvme/)
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [废弃组件、升级基线与迁移准备](/zh/server/2028/deprecations-upgrade/)
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE VM 362 / 363（Build `29706.1000`）实测核验设置界面无 QMR 开关、`reagentc /setrecoverysettings /path`、`/getrecoverysettings /path`（及裸跑报错 57 现象）、`/setrecoverytestmode` / `/getrecoverytestmode` 与 `QuickMachineRecovery.admx` 策略定义（配方见 `content/labs/win2028-29706-pve.md`）。真实 WinRE 下载微软云端修复包需等待微软线上发布实际修复事件，归为 E1。
+
+<PageSources />

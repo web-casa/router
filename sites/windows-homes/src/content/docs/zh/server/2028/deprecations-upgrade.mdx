@@ -14,13 +14,15 @@ testRecipe: 'content/labs/win2028-29706-pve.md'
 lastVerifiedAt: '2026-12-02'
 aliases: ['windows server 2028 移除功能', 'windows server 2028 wins 移除', 'windows server 2028 wsus 弃用', 'windows server 2028 vbscript', 'server 2028 升级基线 29531']
 sources:
-  - label: Microsoft Learn — 从 Windows Server 2025 开始删除或不再开发的功能
-    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/removed-deprecated-features-windows-server-2025
+  - label: Microsoft Learn — Windows Server 中已删除或不再开发的功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/removed-deprecated-features-windows-server
+  - label: Microsoft Learn — Windows Server 2028 预览版新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2028
   - label: Microsoft Learn — Windows Server 发布信息
     url: https://learn.microsoft.com/zh-cn/windows-server/get-started/windows-server-release-info
   - label: Microsoft Learn — 安装 Windows Server
     url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
-sourceHash: '177e703f5e5a31c6'
+sourceHash: '768011a13a18f25c'
 ---
 
 import BuildCard from '@components/BuildCard.astro';
@@ -28,28 +30,38 @@ import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
 import { Image } from 'astro:assets';
+import deprecationsFullShot from '../../../../../assets/lab/server-2028/deprecations-full-zh.webp';
 import deprecationsShot from '../../../../../assets/lab/server-2028/desktop-deprecations-zh.webp';
 import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-zh.webp';
 
-<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（角色与 FoD 核查）" verified="2026-12-02" />
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（16 项角色与 FoD 核查）" verified="2026-12-02" />
 
 <EvidenceBadge level="E2" date="2026-12-02" />
 
 ## 先说结论
 
-直接在 Build **29706.1000** 内部核查角色与按需功能（FoD），可以把“**已经彻底删除**”和“**仅标记弃用**”区分清楚：
+对照微软官方 Windows Server 2028 移除与弃用公告，在 Build **29706.1000** 里逐项实测 16 个组件后，可以非常清晰地看出**预览版现状与正式版计划的区别**：
 
-- **已从 `Get-WindowsFeature` 移除**：**`WINS`** 服务器角色与 **`FS-SMB1`** 在 29706 镜像中均已不存在（仅保留 `WINS-Server-Tools` 远程管理工具处于 `Available`，用于过渡期管理老服务器）。
-- **已弃用但仍可安装 / 仍预装**：**WSUS（`UpdateServices*`）** 仍为 `Available`，**`VBSCRIPT~~~~`** 仍以可卸载 FoD 形式处于 `Installed`，方便团队在微软彻底删除前先做卸载验证。
-- **默认预装的管理能力**：`OpenSSH.Client`、`OpenSSH.Server`、`AzureArcSetup` 与 `WacSetup` 均已处于 `Installed`。
+- **Build 29706.1000 中已彻底消失**：**`WINS`** 服务器角色、**`FS-SMB1`**、**`.NET Framework 3.5`（`NET-Framework-Core`）**、**`PowerShell-V2`**、**`WMIC`**（`wmic.exe` 与 FoD）以及 **`at.exe`** 均已从镜像里移除（仅保留 `RSAT-WINS` 用于过渡期远程管理老主机）。
+- **已列入正式版移除名单、但 Build 29706 预览版暂时还在**：**WSUS（`UpdateServices*`）**、**`VBSCRIPT~~~~`**（可卸载 FoD）、**`DirectAccess-VPN`**、**`HostGuardianServiceRole` / `HostGuardian`**（受防护 VM）、**`MultiPoint-Connector*`**，以及 **Legacy BIOS（PCAT）** WinPE 引导器在 29706 里仍存在——请把它们当成已经进入倒计时的组件提前迁移。
+- **从 Server 2028 起正式标记为弃用**：**Windows 部署服务（`WDS`）**、**`BranchCache`**、**Windows PowerShell 5.1**（`PowerShell`）与 **Windows Sockets Direct**。
 - **预览版升级基线**：微软在发布说明中明确早于 **Build 29531** 的 vNext 预览版无法就地升级到 Build `29706`，必须全新安装。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={deprecationsFullShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={deprecationsFullShot} alt="Windows Server 2028 Build 29706.1000 中文版 16 项废弃与移除核查结果，显示 6 项已缺失、8 项预览版仍保留以及内置 Sysmon 可选功能。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：Build 29706.1000 全量 16 项实机核查——6 项角色/命令已彻底缺失（<code>WINS</code>、<code>FS-SMB1</code>、<code>.NET 3.5</code>、<code>PowerShell-V2</code>、<code>WMIC</code>、<code>at.exe</code>），8 项计划移除/弃用角色在预览镜像中仍保留，另可见内置 <code>Sysmon</code>。</figcaption>
+  </figure>
+</div>
 
 <div class="shot-grid">
   <figure>
     <a class="shot-link" href={deprecationsShot.src} target="_blank" rel="noreferrer">
-      <Image loading="eager" src={deprecationsShot} alt="Windows Server 2028 Build 29706 中文版核查结果，显示 UpdateServices 为 Available、WINS 与 FS-SMB1 缺失，以及 AzureArcSetup、OpenSSH、VBSCRIPT、WacSetup 为 Installed。" />
+      <Image src={deprecationsShot} alt="Windows Server 2028 Build 29706 中文版 FoD 清单，显示 AzureArcSetup、OpenSSH、VBSCRIPT、WacSetup 均为 Installed。" />
     </a>
-    <figcaption>VM 362（<code>win2028-zh</code>）：<code>UpdateServices*</code> 仍为 Available，<code>WINS</code> 与 <code>FS-SMB1</code> 已从角色列表消失，5 项管理/旧版 FoD 默认已安装。</figcaption>
+    <figcaption>VM 362 预装按需功能（FoD）：<code>AzureArcSetup</code>、<code>OpenSSH.Client</code>、<code>OpenSSH.Server</code>、<code>VBSCRIPT</code> 与 <code>WacSetup</code> 默认均为 Installed。</figcaption>
   </figure>
   <figure>
     <a class="shot-link" href={wuShot.src} target="_blank" rel="noreferrer">
@@ -59,26 +71,37 @@ import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-zh.webp';
   </figure>
 </div>
 
-## Build 29706.1000 实测角色与 FoD 清单
+## 16 项废弃与移除实机对照表（官方 GA 计划 vs Build 29706.1000）
 
 在实验机上运行以下命令即可复现本页核查结果：
 
 ```powershell
-Get-WindowsFeature *UpdateServices*,*WINS*,*SMB1* | Select-Object Name, InstallState
+Get-WindowsFeature UpdateServices,WINS,FS-SMB1,NET-Framework-Core,PowerShell-V2,PowerShell,WDS,BranchCache,DirectAccess-VPN,HostGuardianServiceRole,MultiPoint-Connector,WoW64-Support -ErrorAction SilentlyContinue |
+  Select-Object Name, InstallState
+Get-Command wmic,at.exe -ErrorAction SilentlyContinue
 Get-WindowsCapability -Online |
-  Where-Object Name -match 'VBSCRIPT|OpenSSH|AzureArc|WacSetup' |
+  Where-Object Name -match 'VBSCRIPT|WMIC|OpenSSH|AzureArc|WacSetup' |
   Select-Object Name, State
 ```
 
-| 角色 / 按需功能 | Build 29706.1000 实测状态 | 迁移应对 |
-|---|---|---|
-| `WINS`（服务器角色） | **已移除（不存在）** | 规划 Server 2028 前必须将 NetBIOS 名称解析彻底迁到 DNS。 |
-| `WINS-Server-Tools`（RSAT） | `Available`（未装） | 仅用于在过渡期远程管理尚未下线的旧 WINS 服务器。 |
-| `FS-SMB1` | **已移除（不存在）** | 仅支持 SMBv1 的老扫描仪、旧 NAS 或工控设备必须隔离或升级固件。 |
-| `UpdateServices*`（WSUS） | `Available`（已弃用） | 29706 仍可安装，但不再演进；规划迁往 Azure Update Manager、Intune 或 Windows Update for Business。 |
-| `VBSCRIPT~~~~` | `Installed`（已弃用 FoD） | 现在就可以在快照机上用 `Remove-WindowsCapability` 卸载，提前暴露隐藏的 `.vbs` 登录脚本或旧安装包。 |
-| `OpenSSH.Server~~~~0.0.1.0` | `Installed` | 无需外网下载即自带；按需启用 `sshd` 服务即可。 |
-| `AzureArcSetup~~~~` / `WacSetup~~~~` | `Installed` | 系统内置 Azure Arc 与 Windows Admin Center 引导组件。 |
+| 角色 / 组件 | Server 2028 官方计划 | Build 29706.1000 实测状态 | 迁移应对 |
+|---|---|---|---|
+| `WINS`（服务器角色） | 移除 | **已彻底缺失**（仅留 `RSAT-WINS`） | 将所有 NetBIOS 名称解析迁至 DNS。 |
+| `FS-SMB1` | 移除 | **已彻底缺失** | 隔离或升级仅支持 SMBv1 的老扫描仪、NAS 与工控机。 |
+| `.NET Framework 3.5`（`NET-Framework-Core`） | 从系统组件移除（改独立安装包） | **`Get-WindowsFeature` 已缺失** | 盘点 `.NET 2.0/3.5` 老程序，验证独立安装包或升级至 `.NET 8+`。 |
+| `PowerShell-V2` | 移除 | **已彻底缺失** | 清理旧脚本中的 `-Version 2` 参数。 |
+| `WMIC`（`wmic.exe` / FoD） | 移除 | **已彻底缺失** | 全部替换为 `Get-CimInstance` 或 PowerShell WMI 查询。 |
+| `at.exe`（AT 定时命令） | 移除 | **已彻底缺失** | 替换为 `schtasks.exe` 或 `Register-ScheduledTask`。 |
+| `UpdateServices*`（WSUS） | Server 2028 移除 | 预览版 `29706` 仍为 `Available` | 离线/内网可把 WSUS 留在 Server 2025（支持到 2034 年），或迁往 Azure Update Manager / Intune。 |
+| `VBSCRIPT~~~~` | Server 2028 移除 | 预览版 `29706` 仍为 `Installed` FoD | 立刻用 `Remove-WindowsCapability` 做卸载演练，暴露暗藏的 `.vbs` 脚本。 |
+| `DirectAccess-VPN` 与 PPTP/L2TP | Server 2028 移除 | `DirectAccess-VPN` 在 `29706` 仍为 `Available` | 将远程访问迁往 Always On VPN（`IKEv2` / `SSTP`）。 |
+| `HostGuardianServiceRole`（受防护 VM） | Server 2028 移除 | 预览版 `29706` 仍为 `Available` | 规划迁往 Gen2 [Trusted Launch](/zh/server/2028/hyperv-trusted-launch/) / 机密虚拟机。 |
+| `MultiPoint-Connector*` | Server 2028 移除 | 预览版 `29706` 仍为 `Available` | 淘汰 MultiPoint Services 依赖。 |
+| Legacy BIOS（PCAT）与 Gen 1 来宾 | Server 2028 移除（强制 UEFI） | **实测注意**：PVE 设 `--cpu host` 时 29706 ISO 仍能进入 SeaBIOS WinPE；默认 `kvm64` 缺 POPCNT 会在 `Loading files...` 循环重启 | 所有新虚拟机一律用 **OVMF（UEFI）+ GPT + Secure Boot + vTPM**（Hyper-V Gen 2）。 |
+| `WDS`（Windows 部署服务） | 自 2028 起弃用 | `Available` | 规划迁往无 WDS 的 Configuration Manager PXE 或现代镜像部署。 |
+| `BranchCache`（`FS-BranchCache`） | 自 2028 起弃用 | `Available` | 盘点文件/Web/BITS 缓存依赖并制定替代方案。 |
+| Windows PowerShell 5.1（`PowerShell`） | 自 2028 起弃用（仍并存保留） | `Installed`（`5.1.29706.1000`） | 尽快在内置 [PowerShell 7.6.9](/zh/server/2028/powershell7-smb-policy/) 中回归现有模块与脚本。 |
+| Windows Sockets Direct | 自 2028 起弃用（默认关闭 SAN 端点） | 仅保留传统 Winsock 协议栈 | **不影响** SMB Direct / NetworkDirect RDMA。 |
 
 ## 在微软彻底删掉 VBScript 前，先做一次卸载演练
 
