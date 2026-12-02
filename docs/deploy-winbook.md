@@ -1,6 +1,6 @@
 # 部署 WinBook 到 Cloudflare Pages
 
-线上地址：<https://winbook.pages.dev>　绑定域名（待 DNS）：`winbook.fyi`、`www.winbook.fyi`
+线上地址：<https://winbook.fyi>（Pages 项目：`winbook.pages.dev`，已通过 `dist/_worker.js` 归一化至主域）
 
 | 项 | 值 |
 |---|---|
@@ -42,6 +42,6 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/d21ea03ded5500cc6d6bb84f8
 
 ## 注意
 
-- 站点是纯静态，没有 Functions / KV / D1，一个 Pages 项目即可。
-- `dist/` 里的 canonical 与 sitemap 指向 `https://winbook.fyi`，域名没生效前用 `pages.dev` 访问时二者不一致，属预期；域名生效后自洽。
+- 站点由静态资源与构建期生成的 `dist/_worker.js`（由 `src/worker.template.txt` + `fleet.config.json` + `src/data/redirects.ts` 编译）共同构成，不需要 KV / D1。
+- 当 `fleet.config.json` 中 `windows-homes.deploy.domainStatus` 为 `redirected-hosts` 时，构建产物自动放开搜索引擎索引（移除 `noindex`）并由 `_worker.js` 将 `www.winbook.fyi`、`winbook.pages.dev`、`windows-homes.pages.dev` 及非 `preview.` 哈希预览子域 301 归一化至 `https://winbook.fyi`。
 - 旧项目 `windows-homes`（`windows-homes.pages.dev`）仍保留，可作为回滚点，确认新站稳定后可在面板删除。

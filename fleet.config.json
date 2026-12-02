@@ -29,7 +29,7 @@
       "minPages": 4,
       "approvalMode": "solo",
       "theme": "windows",
-      "deploy": { "enabled": false, "project": "windows-homes", "domainStatus": "unbound" }
+      "deploy": { "enabled": true, "project": "winbook", "domainStatus": "redirected-hosts" }
     },
     {
       "id": "mcpdev-org",
