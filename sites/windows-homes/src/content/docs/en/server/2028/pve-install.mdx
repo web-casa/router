@@ -1,0 +1,208 @@
+---
+title: "Install Windows Server 2028 Preview (Build 29706) on PVE"
+description: "Step-by-step Proxmox VE installation guide for Windows Server 2028 Insider Preview Build 29706.1000 with q35, OVMF UEFI, vTPM 2.0, VirtIO SCSI drivers, Windows Update check, and clean snapshots."
+pageType: setup
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VMs 362 & 363; Windows Server 2028 Datacenter Preview Build 29706.1000 (en-US & zh-CN); q35 + OVMF Secure Boot + vTPM 2.0 + VirtIO SCSI + virtio-win-0.1.302.iso'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+riskLevel: R1
+track: stable
+aliases: ['install windows server 2028', 'windows server 2028 pve', 'server 2028 proxmox', 'server 2028 preview key', 'build 29706 install']
+sources:
+  - label: Microsoft Learn — Install Windows Server
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/install-windows-server
+  - label: Microsoft Learn — Windows Server editions comparison
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/editions-comparison
+  - label: Proxmox VE — Windows VirtIO drivers
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import licenseShot from '../../../../../assets/lab/server-2028/setup-license-en.webp';
+import editionsShot from '../../../../../assets/lab/server-2028/setup-editions-en.webp';
+import emptyDiskShot from '../../../../../assets/lab/server-2028/setup-virtio-empty-en.webp';
+import virtioDiskShot from '../../../../../assets/lab/server-2028/setup-virtio-disk-en.webp';
+import winverShot from '../../../../../assets/lab/server-2028/desktop-winver-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter / Standard (Preview)" arch="x64" support="Lab (PVE clean install)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+Install Windows Server 2028 Preview Build 29706 on Proxmox VE with **q35 + OVMF (UEFI + Secure Boot) + vTPM 2.0 + `--cpu host` + VirtIO SCSI**, load the **`2k25\amd64`** VirtIO drivers during Setup, run Windows Update, and snapshot **two clean checkpoints** (`base-29706` and `updated-clean`) before adding any roles.
+
+## Before you start
+
+| Parameter | Lab-verified value | Why |
+|---|---|---|
+| **ISO** | `Windows_InsiderPreview_Server_vNext_en-us_29706_1000.iso` (6.1 GiB) | Official Windows Server Insider Preview download |
+| **Driver ISO** | `virtio-win-0.1.302.iso` | Use `2k25\amd64` INFs (`vioscsi`, `netkvm`, `vioser`, `balloon`) |
+| **Machine / BIOS** | `q35` + `ovmf` (`efitype=4m,ms-cert=2023k,pre-enrolled-keys=1`) | UEFI + Secure Boot (legacy BIOS is on the deprecation path) |
+| **TPM** | `tpmstate0` (`v2.0`) | Required for BitLocker/vTPM and Hyper-V Trusted Launch labs |
+| **CPU / RAM** | `4 vCPU` (`cpu: host`) / `6 GiB` | `--cpu host` enables nested Hyper-V; 4 GiB works for Server Core |
+| **Disk / NIC** | `80 GiB` `virtio-scsi-single` (`discard=on,ssd=1,iothread=1`) + `virtio` NIC | Clean trim support and fast snapshot cloning |
+| **Display / Agent** | `vga: std` + `agent: enabled=1` | Crisp `1280×800` framebuffer and `qm guest exec` automation |
+
+Verify the ISO SHA-256 on PVE before creating the VM:
+
+```bash
+sha256sum /var/lib/vz/template/iso/Windows_InsiderPreview_Server_vNext_en-us_29706_1000.iso
+# Verified in this lab (en-US):
+# e7c53ac46c2fa681205f51573718f97f3cb39effeddb8a347ae20b959bd8c23b
+```
+
+## Step 1 — Create the VM on PVE
+
+```bash
+qm create 363 \
+  --name win2028-en \
+  --ostype win11 \
+  --machine q35 \
+  --bios ovmf \
+  --efidisk0 local-lvm:1,efitype=4m,ms-cert=2023k,pre-enrolled-keys=1 \
+  --tpmstate0 local-lvm:1,version=v2.0 \
+  --cpu host --sockets 1 --cores 4 --memory 6144 \
+  --scsihw virtio-scsi-single \
+  --scsi0 local-lvm:80,iothread=1,discard=on,ssd=1 \
+  --net0 virtio,bridge=vmbr0 \
+  --vga std --agent enabled=1 \
+  --ide0 local:iso/Windows_InsiderPreview_Server_vNext_en-us_29706_1000.iso,media=cdrom \
+  --ide2 local:iso/virtio-win-0.1.302.iso,media=cdrom \
+  --boot order=ide0\;scsi0
+```
+
+## Step 2 — Licensing method and edition choice
+
+Boot the VM, press any key at the CD prompt, confirm language and keyboard, and accept the clean-install warning. Setup then presents the licensing screen and the four Build 29706 WIM images:
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={licenseShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={licenseShot} alt="Windows Server Setup Choose a licensing method screen showing Use a product key, Pay-as-you-go, and I don't have a product key." />
+    </a>
+    <figcaption>Licensing method: enter a Microsoft Insider preview key, choose Azure pay-as-you-go, or click <em>I don't have a product key</em> to inspect all four images.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={editionsShot.src} target="_blank" rel="noreferrer">
+      <Image src={editionsShot} alt="Windows Server Setup Select Image screen listing Windows Server 2028 Standard, Standard (Desktop Experience), Datacenter, and Datacenter (Desktop Experience)." />
+    </a>
+    <figcaption>All four WIM indices in Build 29706.1000: Standard and Datacenter, each in Server Core (recommended) or Desktop Experience.</figcaption>
+  </figure>
+</div>
+
+Official Microsoft Insider Preview generic keys (valid for pre-release testing only):
+
+| Edition | WIM indices | Generic Insider Preview key |
+|---|---|---|
+| **Standard** (Core / Desktop) | 1 / 2 | `MFY9F-XBN2F-TYFMP-CCV49-RMYVH` |
+| **Datacenter** (Core / Desktop) | 3 / 4 | `2KNJJ-33Y9H-2GXGX-KMQWH-G6H67` |
+
+Pick **Server Core** if you are testing [Hardened Server Core](/en/server/2028/hardened-server-core/), or **Desktop Experience** if you want Settings, Server Manager, and Hyper-V Manager GUI.
+
+## Step 3 — Load the VirtIO SCSI driver
+
+Because Windows does not ship Red Hat's VirtIO SCSI driver in-box, the disk list starts empty. Click **Load Driver** (or open `Shift+F10` in WinPE) and load **`vioscsi\2k25\amd64\vioscsi.inf`** from the `virtio-win` ISO:
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={emptyDiskShot.src} target="_blank" rel="noreferrer">
+      <Image src={emptyDiskShot} alt="Windows Server Setup disk selection screen showing an empty disk list before loading VirtIO SCSI driver." />
+    </a>
+    <figcaption>Before loading <code>vioscsi\2k25\amd64</code>: Setup cannot see the VirtIO SCSI virtual disk.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={virtioDiskShot.src} target="_blank" rel="noreferrer">
+      <Image src={virtioDiskShot} alt="Windows Server Setup disk selection screen showing Disk 0 Unallocated Space 80.0 GB after loading VirtIO SCSI driver." />
+    </a>
+    <figcaption>After loading <code>vioscsi\2k25\amd64\vioscsi.inf</code> and refreshing: Disk 0 (80.0 GB) appears cleanly.</figcaption>
+  </figure>
+</div>
+
+In WinPE (`Shift+F10`), the same driver load takes one line:
+
+```cmd
+for %d in (C D E F) do @if exist %d:\vioscsi\2k25\amd64\vioscsi.inf drvload %d:\vioscsi\2k25\amd64\vioscsi.inf
+```
+
+If you want to boot directly from **ReFS** instead of NTFS, follow the GPT + separate NTFS WinRE layout in [ReFS Boot and Native NVMe](/en/server/2028/refs-boot-nvme/).
+
+## Step 4 — Install VirtIO NIC, serial, balloon and QEMU Guest Agent
+
+After first sign-in, install the remaining `2k25\amd64` drivers and `qemu-ga-x86_64.msi` from the `virtio-win` CD (replace `E:` with your VirtIO CD letter):
+
+```powershell
+pnputil /add-driver E:\NetKVM\2k25\amd64\netkvm.inf /install
+pnputil /add-driver E:\vioserial\2k25\amd64\vioser.inf /install
+pnputil /add-driver E:\Balloon\2k25\amd64\balloon.inf /install
+Start-Process msiexec.exe -ArgumentList '/i "E:\guest-agent\qemu-ga-x86_64.msi" /qn /norestart' -Wait
+Start-Service QEMU-GA
+```
+
+Verify the build, Secure Boot, TPM, and QEMU Guest Agent:
+
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' |
+  Select-Object ProductName, DisplayVersion, CurrentBuild, UBR, BuildLabEx
+Confirm-SecureBootUEFI
+Get-Tpm | Select-Object TpmPresent, TpmReady
+Get-Service QEMU-GA
+```
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={winverShot.src} target="_blank" rel="noreferrer">
+      <Image src={winverShot} alt="msinfo32 and winver on Windows Server 2028 Datacenter Build 29706.1000 confirming UEFI, Secure Boot On, and build expiry." />
+    </a>
+    <figcaption>First-boot verification on VM 363: <code>Microsoft Windows Server 2028 Datacenter</code>, <code>10.0.29706.1000</code>, UEFI + Secure Boot On, expiring <code>10/31/2027 11:43 PM</code> UTC.</figcaption>
+  </figure>
+</div>
+
+<Aside type="note" title="QEMU Guest Agent version string quirk">
+On `virtio-win-0.1.302.iso`, `qm agent 363 get-osinfo` correctly reports `pretty-name: Windows Server 2028 Datacenter` and `kernel-release: 29706`, while its older internal version table still emits `version-id: 2025`. That is cosmetic in `qemu-ga` and does not affect guest execution or filesystem freeze.
+</Aside>
+
+## Step 5 — Update, eject ISOs and take reusable snapshots
+
+Detach both ISOs and snapshot the untouched post-install state first, then run Windows Update (on 2026-12-02 Build 29706 pulled MSRT `KB890830`, Defender definitions `KB2267602`, and Defender platform `KB4052623` with no newer OS build above `29706.1000`), and capture a second snapshot:
+
+```bash
+# On PVE host
+qm set 363 --ide0 none --ide2 none --boot order=scsi0
+qm snapshot 363 base-29706 --description "Clean Server 2028 Build 29706 + VirtIO + QGA"
+
+# After running Windows Update inside the guest (0 pending updates)
+qm snapshot 363 updated-clean --description "Server 2028 Build 29706 + latest WU"
+```
+
+Keeping `updated-clean` as a stopped snapshot lets you either boot `363` directly or `qm clone 363 <newid> --snapname updated-clean` for every role experiment without re-installing.
+
+## Rollback & cleanup
+
+If an experiment breaks networking, Hyper-V, or policies, roll back cleanly on PVE:
+
+```bash
+qm rollback 363 updated-clean
+```
+
+## Related
+
+- [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/)
+- [Hardened Server Core: what is locked down by default](/en/server/2028/hardened-server-core/)
+- [ReFS Boot and Native NVMe](/en/server/2028/refs-boot-nvme/)
+- [Windows Server 2025 Evaluation on PVE](/en/server/start/eval-install/) — use 2025 instead for stable labs
+
+## Lab boundary
+
+E2. Installed and verified cleanly on PVE 9.2.2 in both `en-US` (VM 363) and `zh-CN` (VM 362) using `virtio-win-0.1.302.iso` on 2026-12-02 (`content/labs/win2028-29706-pve.md`). Unattended installs completed in ~240–250 seconds; physical-hardware installation and Azure Edition VHDX were not tested.
+
+<PageSources />

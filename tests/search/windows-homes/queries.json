@@ -353,6 +353,86 @@
       "expectedUrls": ["/zh/downloads/lab/"],
       "category": "downloads",
       "aliasCase": true
+    },
+    {
+      "id": "en-server2028-45",
+      "locale": "en",
+      "query": "windows server 2028",
+      "expectedUrls": ["/en/server/2028/whats-new/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-46",
+      "locale": "en",
+      "query": "hardened server core",
+      "expectedUrls": ["/en/server/2028/hardened-server-core/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-47",
+      "locale": "en",
+      "query": "refs boot windows server 2028",
+      "expectedUrls": ["/en/server/2028/refs-boot-nvme/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "en-server2028-48",
+      "locale": "en",
+      "query": "nvmedisk.sys",
+      "expectedUrls": ["/en/server/2028/refs-boot-nvme/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-49",
+      "locale": "zh",
+      "query": "windows server 2028",
+      "expectedUrls": ["/zh/server/2028/whats-new/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-50",
+      "locale": "zh",
+      "query": "默认加固 server core",
+      "expectedUrls": ["/zh/server/2028/hardened-server-core/"],
+      "category": "server",
+      "aliasCase": false
+    },
+    {
+      "id": "zh-server2028-51",
+      "locale": "zh",
+      "query": "refs 启动 windows server 2028",
+      "expectedUrls": ["/zh/server/2028/refs-boot-nvme/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-52",
+      "locale": "zh",
+      "query": "windows server 2028 powershell 7",
+      "expectedUrls": ["/zh/server/2028/powershell7-smb-policy/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-53",
+      "locale": "zh",
+      "query": "windows server 2028 hyper-v",
+      "expectedUrls": ["/zh/server/2028/hyperv-trusted-launch/"],
+      "category": "server",
+      "aliasCase": true
+    },
+    {
+      "id": "zh-server2028-54",
+      "locale": "zh",
+      "query": "windows server 2028 wins",
+      "expectedUrls": ["/zh/server/2028/deprecations-upgrade/"],
+      "category": "server",
+      "aliasCase": false
     }
   ]
 }

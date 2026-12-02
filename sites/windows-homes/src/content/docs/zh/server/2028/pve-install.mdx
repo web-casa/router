@@ -1,0 +1,209 @@
+---
+title: "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）"
+description: "在 Proxmox VE 上全新安装 Windows Server 2028 Insider Preview Build 29706.1000 的完整实操：q35、OVMF UEFI、vTPM 2.0、VirtIO SCSI 驱动、Windows Update 与干净快照。"
+pageType: setup
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 362 & 363；Windows Server 2028 Datacenter Preview Build 29706.1000（中英原生双镜像）；q35 + OVMF 安全启动 + vTPM 2.0 + VirtIO SCSI + virtio-win-0.1.302.iso'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+riskLevel: R1
+track: stable
+aliases: ['安装 windows server 2028', 'windows server 2028 pve 安装', 'server 2028 proxmox', 'server 2028 预览版密钥', '29706 安装教程']
+sources:
+  - label: Microsoft Learn — 安装 Windows Server
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+  - label: Microsoft Learn — Windows Server 版本比较
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/editions-comparison
+  - label: Proxmox VE — Windows VirtIO 驱动
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+sourceHash: 'b7e3868f25fbf5e9'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import licenseShot from '../../../../../assets/lab/server-2028/setup-license-zh.webp';
+import editionsShot from '../../../../../assets/lab/server-2028/setup-editions-zh.webp';
+import emptyDiskShot from '../../../../../assets/lab/server-2028/setup-virtio-empty-zh.webp';
+import virtioDiskShot from '../../../../../assets/lab/server-2028/setup-virtio-disk-zh.webp';
+import winverShot from '../../../../../assets/lab/server-2028/desktop-winver-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter / Standard（预览版）" arch="x64" support="实验室（PVE 全新安装）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+在 Proxmox VE 上安装 Windows Server 2028 预览版（Build 29706），推荐直接按 **q35 + OVMF（UEFI + 安全启动）+ vTPM 2.0 + `--cpu host` + VirtIO SCSI** 建机，安装期加载 `virtio-win` 的 **`2k25\amd64`** 驱动，首次进系统后补齐 Windows Update，并保留 **`base-29706`** 与 **`updated-clean`** 两层干净快照，后续所有角色实验都基于快照复现或克隆。
+
+## 开始前准备
+
+| 参数 | 实验室验证值 | 原因 |
+|---|---|---|
+| **系统 ISO** | `Windows_InsiderPreview_Server_vNext_zh-cn_29706_1000.iso`（6.3 GiB） | 微软 Windows Server 预览体验官方镜像 |
+| **驱动 ISO** | `virtio-win-0.1.302.iso` | 使用 `2k25\amd64` 目录下的 `vioscsi`、`netkvm`、`vioser`、`balloon` |
+| **机型 / 固件** | `q35` + `ovmf`（`efitype=4m,ms-cert=2023k,pre-enrolled-keys=1`） | 启用 UEFI + 安全启动（Legacy BIOS 已进入淘汰周期） |
+| **TPM** | `tpmstate0`（`v2.0`） | BitLocker / vTPM 与嵌套 Hyper-V Trusted Launch 所需 |
+| **CPU / 内存** | `4 vCPU`（`cpu: host`）/ `6 GiB` | `--cpu host` 开启嵌套虚拟化；纯 Server Core 4 GiB 也可跑 |
+| **磁盘 / 网卡** | `80 GiB` `virtio-scsi-single`（`discard=on,ssd=1,iothread=1`）+ `virtio` 网卡 | 支持空间回收且快照克隆轻快 |
+| **显卡 / Agent** | `vga: std` + `agent: enabled=1` | 稳定 `1280×800` 输出，支持 `qm guest exec` 与冻结快照 |
+
+建机前先在 PVE 上核对 ISO 的 SHA-256：
+
+```bash
+sha256sum /var/lib/vz/template/iso/Windows_InsiderPreview_Server_vNext_zh-cn_29706_1000.iso
+# 本实验室实测值（zh-CN）：
+# 22f14c572c2ce295bad8a0f86a0c942196a7a360c4798f6ad555d6c7e280e6fa
+```
+
+## 第 1 步：在 PVE 创建虚拟机
+
+```bash
+qm create 362 \
+  --name win2028-zh \
+  --ostype win11 \
+  --machine q35 \
+  --bios ovmf \
+  --efidisk0 local-lvm:1,efitype=4m,ms-cert=2023k,pre-enrolled-keys=1 \
+  --tpmstate0 local-lvm:1,version=v2.0 \
+  --cpu host --sockets 1 --cores 4 --memory 6144 \
+  --scsihw virtio-scsi-single \
+  --scsi0 local-lvm:80,iothread=1,discard=on,ssd=1 \
+  --net0 virtio,bridge=vmbr0 \
+  --vga std --agent enabled=1 \
+  --ide0 local:iso/Windows_InsiderPreview_Server_vNext_zh-cn_29706_1000.iso,media=cdrom \
+  --ide2 local:iso/virtio-win-0.1.302.iso,media=cdrom \
+  --boot order=ide0\;scsi0
+```
+
+## 第 2 步：选择许可方式与映像版本
+
+开机后在光盘提示处按任意键进入安装程序，确认语言与键盘并勾选清空确认后，会依次进入许可方式与 4 个 Build 29706 映像列表：
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={licenseShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={licenseShot} alt="Windows Server 安装程序的选择许可方法界面，包含使用产品密钥、即用即付与我没有产品密钥。" />
+    </a>
+    <figcaption>选择许可方法：可输入微软官方预览版通用密钥、选择 Azure 即用即付，或点“我没有产品密钥”浏览全部 4 个映像。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={editionsShot.src} target="_blank" rel="noreferrer">
+      <Image src={editionsShot} alt="Windows Server 2028 选择映像界面，列出 Standard、Standard 桌面体验、Datacenter、Datacenter 桌面体验四个版本。" />
+    </a>
+    <figcaption>Build 29706.1000 包含的 4 个 WIM 映像：Standard 与 Datacenter 各含 Server Core（推荐）和桌面体验。</figcaption>
+  </figure>
+</div>
+
+微软官方公布的 Insider 预览版通用密钥（仅限预览测试）：
+
+| 版本 | WIM 索引 | 微软预览版通用密钥 |
+|---|---|---|
+| **Standard**（Core / 桌面体验） | 1 / 2 | `MFY9F-XBN2F-TYFMP-CCV49-RMYVH` |
+| **Datacenter**（Core / 桌面体验） | 3 / 4 | `2KNJJ-33Y9H-2GXGX-KMQWH-G6H67` |
+
+要测试默认安全加固请选 **Server Core**（见[默认加固 Server Core](/zh/server/2028/hardened-server-core/)）；需要设置面板、服务器管理器与 Hyper-V 图形管理请选 **Desktop Experience**。
+
+## 第 3 步：加载 VirtIO SCSI 驱动
+
+Windows 安装程序未内置 Red Hat VirtIO SCSI 驱动，磁盘列表最初为空。点击**加载驱动程序(L)**（或在 WinPE 中按 `Shift+F10`），从 `virtio-win` 光盘加载 **`vioscsi\2k25\amd64\vioscsi.inf`**：
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={emptyDiskShot.src} target="_blank" rel="noreferrer">
+      <Image src={emptyDiskShot} alt="Windows Server 2028 安装位置界面在加载 VirtIO 驱动前磁盘列表为空。" />
+    </a>
+    <figcaption>加载 <code>vioscsi\2k25\amd64</code> 前：安装程序看不到 VirtIO SCSI 虚拟硬盘。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={virtioDiskShot.src} target="_blank" rel="noreferrer">
+      <Image src={virtioDiskShot} alt="加载 VirtIO SCSI 驱动并刷新后，界面识别出 80.0 GB 未分配空间。" />
+    </a>
+    <figcaption>加载 <code>vioscsi\2k25\amd64\vioscsi.inf</code> 并刷新后，立即识别出 80.0 GB 磁盘 0。</figcaption>
+  </figure>
+</div>
+
+在 WinPE 命令行（`Shift+F10`）中一行即可完成加载：
+
+```cmd
+for %d in (C D E F) do @if exist %d:\vioscsi\2k25\amd64\vioscsi.inf drvload %d:\vioscsi\2k25\amd64\vioscsi.inf
+```
+
+如果要直接把系统装到 **ReFS 启动卷**，请按 [ReFS 启动与原生 NVMe](/zh/server/2028/refs-boot-nvme/) 预留独立 NTFS WinRE 分区。
+
+## 第 4 步：安装 VirtIO 网卡、串口、内存气球与 QEMU Guest Agent
+
+首次登录系统后，从 `virtio-win` 光盘装齐其余 `2k25\amd64` 驱动与 `qemu-ga-x86_64.msi`（把盘符 `E:` 换成你实际的驱动光盘盘符）：
+
+```powershell
+pnputil /add-driver E:\NetKVM\2k25\amd64\netkvm.inf /install
+pnputil /add-driver E:\vioserial\2k25\amd64\vioser.inf /install
+pnputil /add-driver E:\Balloon\2k25\amd64\balloon.inf /install
+Start-Process msiexec.exe -ArgumentList '/i "E:\guest-agent\qemu-ga-x86_64.msi" /qn /norestart' -Wait
+Start-Service QEMU-GA
+```
+
+核对版本、安全启动、TPM 与 QEMU Guest Agent 状态：
+
+```powershell
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' |
+  Select-Object ProductName, DisplayVersion, CurrentBuild, UBR, BuildLabEx
+Confirm-SecureBootUEFI
+Get-Tpm | Select-Object TpmPresent, TpmReady
+Get-Service QEMU-GA
+```
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={winverShot.src} target="_blank" rel="noreferrer">
+      <Image src={winverShot} alt="VM 362 中文版 msinfo32 与 winver 窗口，显示 Windows Server 2028 Datacenter、10.0.29706.1000、UEFI 与安全启动已启用。" />
+    </a>
+    <figcaption>VM 362 首启核验：<code>Microsoft Windows Server 2028 Datacenter</code>、<code>10.0.29706.1000</code>、UEFI + 安全启动启用，评估过期时间 <code>2027/11/1 7:43</code>。</figcaption>
+  </figure>
+</div>
+
+<Aside type="note" title="QEMU Guest Agent 版本号显示小差异">
+使用 `virtio-win-0.1.302.iso` 时，`qm agent 362 get-osinfo` 能正确返回 `pretty-name: Windows Server 2028 Datacenter` 与 `kernel-release: 29706`，但其旧版映射表里的 `version-id` 仍显示 `2025`。这只是 guest-agent 字符映射滞后，不影响冻结快照或命令执行。
+</Aside>
+
+## 第 5 步：更新至最新状态、弹出光盘并留快照
+
+先弹出光盘、切回硬盘优先启动并打初始快照 `base-29706`，再跑完 Windows Update（2026-12-02 实测拉取了 MSRT `KB890830`、Defender 特征库 `KB2267602` 与平台更新 `KB4052623`，暂无高于 `29706.1000` 的新 OS build），随后打第二层快照 `updated-clean`：
+
+```bash
+# 在 PVE 宿主机执行
+qm set 362 --ide0 none --ide2 none --boot order=scsi0
+qm snapshot 362 base-29706 --description "Clean Server 2028 Build 29706 + VirtIO + QGA"
+
+# 在虚拟机内完成 Windows Update（0 待装更新）后
+qm snapshot 362 updated-clean --description "Server 2028 Build 29706 + latest WU"
+```
+
+把 `362` 停在 `updated-clean` 快照态后，既可以直接开机测试，也可以通过 `qm clone 362 <新VMID> --snapname updated-clean` 按角色派生独立实验机，无需重复装系统。
+
+## 回滚与清理
+
+如果某次角色或策略测试把系统改乱，在 PVE 上一行回滚：
+
+```bash
+qm rollback 362 updated-clean
+```
+
+## 相关
+
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [默认加固 Server Core：首启到底锁死了什么](/zh/server/2028/hardened-server-core/)
+- [ReFS 启动与原生 NVMe](/zh/server/2028/refs-boot-nvme/)
+- [在 PVE 上安装 Windows Server 2025 评估版](/zh/server/start/eval-install/)——稳定长期实验请选 2025
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE 9.2.2 使用 `virtio-win-0.1.302.iso` 分别完成中文（VM 362）与英文（VM 363）全新无人值守安装（耗时 240–250 秒，配方见 `content/labs/win2028-29706-pve.md`）。物理服务器裸机安装与 Azure Edition VHDX 未在此实测。
+
+<PageSources />

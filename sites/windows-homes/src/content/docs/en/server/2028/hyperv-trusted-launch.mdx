@@ -1,0 +1,144 @@
+---
+title: "Nested Hyper-V and Gen2 Trusted Launch on Windows Server 2028"
+description: "Verified nested Hyper-V role installation on PVE, VM configuration versions 12.2 through 12.5 (default 12.3), and Gen2 Secure Boot + vTPM + encrypted state/migration setup."
+pageType: role
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VMs 362 & 363 (Build 29706.1000, cpu: host on AMD Ryzen 7 5800); Hyper-V role + Gen2 VM srv2028-trusted (Version 12.3)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 hyper-v', 'hyper-v vm version 12.3 12.5', 'nested hyper-v pve server 2028', 'hyper-v gen2 vtpm secure boot', 'trusted launch hyper-v server 2028']
+sources:
+  - label: Microsoft Learn — Hyper-V on Windows Server
+    url: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/hyper-v-on-windows-server
+  - label: Microsoft Learn — Upgrade virtual machine version in Hyper-V
+    url: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/deploy/upgrade-virtual-machine-version-in-hyper-v-on-windows-or-windows-server
+  - label: Microsoft Learn — Generation 2 VM security settings for Hyper-V
+    url: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/learn-more/generation-2-virtual-machine-security-settings-for-hyper-v
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import hypervShot from '../../../../../assets/lab/server-2028/desktop-hyperv-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="Lab (Nested Hyper-V + Gen2 vTPM)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+With `cpu: host` enabled on Proxmox VE, the **Hyper-V** role installs and runs cleanly inside Windows Server 2028 Preview Build **29706.1000**:
+
+- **VM configuration versions advance past 12.0:** `Get-VMHostSupportedVersion` exposes **default version `12.3`** (`Windows 11 26H1`) and supports up to **`12.5`** (`Rubidium`), plus pre-release `254.0` and experimental `255.0`.
+- **Gen2 security baseline works in PowerShell and Hyper-V Manager:** we created Gen2 VM `srv2028-trusted` (`Version 12.3`) with UEFI Secure Boot (`MicrosoftWindows`), local Key Protector + vTPM (`TpmEnabled = True`), VBS opt-in (`VirtualizationBasedSecurityOptOut = False`), and encrypted VM state / live-migration traffic (`EncryptStateAndVmMigrationTraffic = True`).
+- **Hardware-attested Confidential VMs stay E1:** AMD SEV-SNP / Intel TDX attestation requires bare-metal server silicon and cannot be simulated inside a nested PVE VM.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={hypervShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={hypervShot} alt="Windows Server 2028 Build 29706 Hyper-V Manager and PowerShell showing supported VM versions up to 12.5 with default 12.3 and Gen2 VM srv2028-trusted with Secure Boot, vTPM, and encrypted state enabled." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>): nested Hyper-V Manager alongside PowerShell verification of VM config versions through <code>12.5</code> (default <code>12.3</code>) and Gen2 security flags on <code>srv2028-trusted</code>.</figcaption>
+  </figure>
+</div>
+
+## Step 1: PVE prerequisite and Hyper-V role install
+
+Before enabling Hyper-V inside a Proxmox VE guest, confirm the host exposes hardware virtualisation (`svm` on AMD / `vmx` on Intel) and the VM uses `cpu: host` (verified on our PVE 9.2.2 AMD Ryzen 7 5800 host):
+
+```bash
+# On Proxmox VE host (while VM is stopped if changing CPU type)
+qm set 363 --cpu host
+```
+
+Take a snapshot (`qm snapshot 363 updated-clean`), boot the VM, and install Hyper-V plus management tools:
+
+```powershell
+Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart
+```
+
+After the automatic reboot, verify the management service is running:
+
+```powershell
+Get-Service vmms | Select-Object Name, Status, StartType
+```
+
+## Step 2: Supported VM configuration versions in Build 29706.1000
+
+Run `Get-VMHostSupportedVersion` to inspect the full version table exposed by Build `29706.1000`:
+
+```powershell
+Get-VMHostSupportedVersion |
+  Where-Object { $_.Version.Major -ge 12 } |
+  Select-Object Name, Version, IsDefault | Format-Table -AutoSize
+```
+
+Observed output on VM 362 and VM 363:
+
+| Config version | Name reported by Hyper-V | Default? | Migration note |
+|---|---|---|---|
+| `12.0` | Windows Server 2025 / Windows 11 24H2 | `False` | Use explicitly if you need live migration or import compatibility back to Server 2025 hosts |
+| `12.2` | Selenium | `False` | Intermediate vNext schema |
+| **`12.3`** | **Windows 11 26H1** | **`True`** | Default for `New-VM` in Build `29706.1000` |
+| `12.4` | Krypton | `False` | Preview schema |
+| **`12.5`** | **Rubidium** | `False` | Highest standard schema in Build `29706.1000` |
+| `254.0` / `255.0` | Pre-release / Experimental | `False` | Non-production experimental schemas; cannot downgrade |
+
+<Aside type="caution" title="VM configuration version upgrades are one-way">
+A VM created at default version `12.3` (or upgraded to `12.5`) cannot be moved back to a Windows Server 2025 host (`12.0` max). In mixed labs, pass `-Version 12.0` to `New-VM` if you intend to export the VM to Server 2025.
+</Aside>
+
+## Step 3: Create a Gen2 VM with Secure Boot, vTPM and encrypted state
+
+The exact PowerShell sequence verified on VM 362 and VM 363:
+
+```powershell
+$vmName = 'srv2028-trusted'
+
+New-VM -Name $vmName -Generation 2 -MemoryStartupBytes 2GB -NoVHD
+Set-VMProcessor -VMName $vmName -Count 2
+Set-VMFirmware -VMName $vmName -EnableSecureBoot On -SecureBootTemplate MicrosoftWindows
+Set-VMKeyProtector -VMName $vmName -NewLocalKeyProtector
+Enable-VMTPM -VMName $vmName
+Set-VMSecurity -VMName $vmName `
+  -EncryptStateAndVmMigrationTraffic $true `
+  -VirtualizationBasedSecurityOptOut $false
+```
+
+Confirm all security settings took effect:
+
+```powershell
+Get-VM $vmName | Select-Object Name, Generation, Version, State
+Get-VMFirmware $vmName | Select-Object SecureBoot, SecureBootTemplate
+Get-VMSecurity $vmName | Select-Object TpmEnabled, EncryptStateAndVmMigrationTraffic, VirtualizationBasedSecurityOptOut
+```
+
+Verified output on Build `29706.1000`:
+- `Generation`: `2`, `Version`: `12.3`
+- `SecureBoot`: `On`, `SecureBootTemplate`: `MicrosoftWindows`
+- `TpmEnabled`: `True`, `EncryptStateAndVmMigrationTraffic`: `True`, `VirtualizationBasedSecurityOptOut`: `False`
+
+## Licensing and Confidential VM boundaries (E1)
+
+- **Host edition licensing still governs guest OSEs:** enabling the Hyper-V role does not add Windows guest licences. On licensed production hosts, **Standard** covers up to 2 OSEs and **Datacenter** covers unlimited OSEs — see [Editions and licensing](/en/server/start/editions-licensing/). Preview builds carry no production rights.
+- **Trusted Launch vs hardware Confidential VMs:** Gen2 Secure Boot + vTPM + encrypted state protects virtual firmware and saved state in software (`LocalKeyProtector` or Host Guardian Service). Full hardware-encrypted memory isolation (AMD SEV-SNP / Intel TDX Confidential VMs) requires supported physical CPUs and bare-metal deployment.
+
+## Related
+
+- [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/)
+- [Hyper-V role on Windows Server 2025](/en/server/roles/hyper-v/)
+- [Editions and licensing boundary](/en/server/start/editions-licensing/)
+
+## Lab boundary
+
+E2 for nested Hyper-V role installation under PVE `--cpu host`, `Get-VMHostSupportedVersion` (`12.2`–`12.5`, default `12.3`), and Gen2 VM `srv2028-trusted` Secure Boot / vTPM / encrypted state configuration on Build `29706.1000` (PVE VMs 362 & 363, `content/labs/win2028-29706-pve.md`, 2026-12-02). E1 for booting a third-level nested guest OS, hardware-attested Confidential VMs (SEV-SNP / TDX), and GA Hyper-V licensing terms.
+
+<PageSources />

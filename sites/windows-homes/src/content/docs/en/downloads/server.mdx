@@ -3,12 +3,12 @@ title: "Windows Server 2025, 2022, 2019 and 2016 evaluation downloads"
 description: "Official Windows Server evaluation ISOs and VHDs, the 180-day rules, Hyper-V Server, Server Insider builds, ADK and MDT — plus which version to pick in 2026."
 pageType: vendor
 tested: false
-testedBuilds: ['26100.33650']
+testedBuilds: ['26100.33650', '29706.1000']
 edition: Standard / Datacenter
 arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-30'
-aliases: ['windows server 2025 download', 'windows server 2022 iso', 'windows server evaluation', 'hyper-v server 2019']
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2025 download', 'windows server 2028 preview iso', 'windows server 2022 iso', 'windows server evaluation', 'hyper-v server 2019']
 sources:
   - label: Microsoft Evaluation Center — Windows Server 2025
     url: https://www.microsoft.com/evalcenter/download-windows-server-2025
@@ -67,9 +67,14 @@ It is a standalone, command-line-only hypervisor, and 2019 was the last release 
 
 **MDT** still exists for on-prem LiteTouch imaging. Microsoft's current guidance points new work at Windows Autopilot or Configuration Manager task sequences. Use MDT when you inherit it, not when you are choosing.
 
-## Server Insider builds
+## Server Insider builds (Windows Server 2028 Preview)
 
-The Server Insider Preview page is separate from the client Insider page, and it requires Windows Insider membership and sign-in. These are vNext pre-release builds: hypervisor behaviour, drivers and role features change between builds, and a build can be withdrawn. Treat them as disposable VMs with snapshots, never as the base of a lab you intend to keep.
+The Server Insider Preview page is separate from the client Insider page, and it requires Windows Insider membership and sign-in. The current flight is **Windows Server 2028 Preview (Build 29706.1000)**, expiring **2027-10-31 23:43 UTC**, with Microsoft generic preview keys:
+
+- **Standard:** `MFY9F-XBN2F-TYFMP-CCV49-RMYVH`
+- **Datacenter:** `2KNJJ-33Y9H-2GXGX-KMQWH-G6H67`
+
+These are vNext pre-release builds: hypervisor behaviour, drivers and role features change between builds, and a build can be withdrawn. Treat them as disposable VMs with snapshots, never as the base of a lab you intend to keep. See [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/) and [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/) for our E2 lab walkthrough.
 
 ## After the download
 
@@ -83,6 +88,7 @@ Then: create the VM with a VirtIO SCSI disk (load the driver during setup), inst
 
 - [Windows 11 and Windows 10 ISOs](/en/downloads/windows/)
 - [Install Server 2025 evaluation on Proxmox](/en/server/start/eval-install/)
+- [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/)
 - [Editions and licensing boundary](/en/server/start/editions-licensing/)
 
 <PageSources />

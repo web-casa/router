@@ -1,0 +1,127 @@
+---
+title: "Hardened Server Core in Server 2028: what is locked down by default"
+description: "First-boot E2 audit of Hardened Server Core in Windows Server 2028 Build 29706.1000 versus Desktop Experience: SMB signing and encryption, firewall Block, ML-KEM-1024 TLS, and script auditing."
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter Core (Preview)
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 364 (win2028-core-refs, Datacenter Server Core en-US & zh-CN, Build 29706.1000, untouched security defaults) compared against VMs 362/363 Desktop Experience'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+riskLevel: R2
+track: stable
+aliases: ['hardened server core', 'server 2028 secure by default', 'windows server 2028 server core', 'server 2028 smb encryption default', 'ml-kem-1024 windows server']
+sources:
+  - label: Microsoft Learn — Server Core overview
+    url: https://learn.microsoft.com/en-us/windows-server/administration/server-core/what-is-server-core
+  - label: Microsoft Learn — Configure Server Core with SConfig
+    url: https://learn.microsoft.com/en-us/windows-server/administration/server-core/server-core-sconfig
+  - label: Microsoft Learn — SMB security enhancements
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security
+  - label: Microsoft Learn — TLS registry settings
+    url: https://learn.microsoft.com/en-us/windows-server/security/tls/tls-registry-settings
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import sconfigShot from '../../../../../assets/lab/server-2028/core-sconfig-en.webp';
+import hardenedShot from '../../../../../assets/lab/server-2028/core-hardened-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter Server Core (Preview)" arch="x64" support="Lab (unmodified first-boot audit)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+In Build **29706.1000**, **Server Core** is no longer "Windows Server without Explorer". It boots with an out-of-the-box **Hardened Server Core** security posture aligned with CIS / DISA STIG baselines — while **Desktop Experience** in the very same ISO keeps traditional compatibility defaults.
+
+If you deploy Server Core 2028 and your legacy monitoring agent, unencrypted SMB client, or unsigned PowerShell script suddenly fails, that is the new default working as designed.
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={sconfigShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={sconfigShot} alt="Windows Server 2028 Datacenter Server Core first-boot SConfig menu showing Remote management Enabled and Remote desktop Disabled." />
+    </a>
+    <figcaption>VM 364 first boot into <code>SConfig</code>: Remote management enabled, Remote desktop disabled, clean workgroup baseline.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={hardenedShot.src} target="_blank" rel="noreferrer">
+      <Image src={hardenedShot} alt="Hardened Server Core PowerShell audit output showing SMB signing and encryption true, all firewall profiles Block inbound, secp384r1_mlkem1024 first, and auditing enabled." />
+    </a>
+    <figcaption>VM 364 unmodified first-boot audit: SMB signing + encryption required, explicit firewall Block, <code>secp384r1_mlkem1024</code> first, script-block and command-line auditing active.</figcaption>
+  </figure>
+</div>
+
+## Measured diff: Desktop Experience vs Hardened Server Core
+
+Every row below was queried directly on freshly installed Build `29706.1000` VMs (VMs 362/363 Desktop Experience vs VM 364 Server Core, before modifying any policy):
+
+| Setting | Desktop Experience (29706.1000) | Hardened Server Core (29706.1000) | Operational impact |
+|---|---|---|---|
+| `SmbServer.RequireSecuritySignature` | `False` | **`True`** | Clients that cannot sign SMB 2/3 fail to connect |
+| `SmbServer.EncryptData` | `False` | **`True`** | Unencrypted SMB shares are refused unless relaxed |
+| `SmbServer.RejectUnencryptedAccess` | `True` | **`True`** | Pairs with `EncryptData=True` to block fallback |
+| `SmbServer.EnableSMB1Protocol` | `False` | **`False`** | SMBv1 is also removed from `Get-WindowsFeature` |
+| `SmbClient.RequireSecuritySignature` | `True` | **`True`** | Outbound mounts to unsigned NAS shares fail |
+| `Firewall DefaultInboundAction` | `NotConfigured` | **`Block` (Domain, Private, Public)** | Every inbound port needs an explicit rule |
+| `PowerShell ScriptBlockLogging` | Not configured | **`EnableScriptBlockLogging = 1`** | Script blocks are logged to Event ID 4104 from boot |
+| `ProcessCreationIncludeCmdLine` | Not configured | **`1`** | Command-line arguments recorded in process audit logs |
+| `LocalMachine ExecutionPolicy` | Default | **`RemoteSigned`** | Remote/downloaded `.ps1` scripts must be signed |
+| `Lsa.restrictanonymous` / `NoLmHash` | Default | **`1` / `1`** | Blocks anonymous enumeration and LM hash storage |
+| `fDenyTSConnections` (RDP) | Disabled initially | **`1` (Disabled)** | Manage via WinRM / OpenSSH / WAC instead of RDP |
+| `Get-TlsEccCurve` (priority order) | `X25519_MLKEM768`, `curve25519`, `NistP256`, `NistP384` | **`secp384r1_mlkem1024`, `x25519_mlkem768`, `curve25519`, `mlkem1024`, `nistP384`, `nistP256`, `nistP521`** | Post-quantum **ML-KEM-1024** preferred on Core |
+
+## How to inspect the posture yourself
+
+Run this read-only audit immediately after first boot (option `15` in `SConfig` exits to PowerShell):
+
+```powershell
+Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EncryptData, RejectUnencryptedAccess, EnableSMB1Protocol
+Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableInsecureGuestLogons, BlockNTLM
+Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction
+Get-TlsEccCurve
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit'
+Get-ExecutionPolicy -List
+```
+
+## What breaks first — and how to relax narrowly (with rollback)
+
+Do **not** disable Windows Firewall globally or switch back to Desktop Experience just to silence one legacy client. Isolate which control blocked the traffic and relax only that scope:
+
+1. **Legacy SMB client without encryption support (for example, an older scanner or appliance):**
+   - Check first whether the client supports SMB 3.1.1 encryption; if not, keep signing on and relax encryption only on a dedicated isolated share rather than server-wide:
+   ```powershell
+   # Inspect current share encryption flag
+   Get-SmbShare -Name 'LegacyDrop' | Select-Object Name, EncryptData
+   # Server-wide fallback ONLY in an isolated lab if unavoidable:
+   Set-SmbServerConfiguration -EncryptData $false -Confirm:$false
+   # Rollback:
+   Set-SmbServerConfiguration -EncryptData $true -Confirm:$false
+   ```
+2. **Legacy TLS client failing hybrid post-quantum handshake:**
+   - Build 29706 also has a Microsoft-documented known issue where TLS hybrid post-quantum key exchange can trigger an LSASS crash race on a TLS server. Check `Get-TlsEccCurve` and test compatibility before putting any TLS listener on a preview host.
+3. **Unsigned automation scripts:**
+   - Sign internal scripts or run one-off admin sessions with `-ExecutionPolicy Bypass` instead of setting `LocalMachine` to `Unrestricted`.
+
+<Aside type="caution" title="Do not confuse Server Core hardening with an unmanageable box">
+Remote management (WinRM) and `OpenSSH.Server` are available on Server 2028; use PowerShell remoting, SSH, RSAT, or Windows Admin Center from a management host rather than opening RDP or turning off the firewall.
+</Aside>
+
+## Related
+
+- [Server Core vs Desktop Experience (Server 2025 baseline)](/en/server/start/core-vs-desktop/)
+- [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/)
+- [PowerShell 7.6.9 and SMB Policy Controller](/en/server/2028/powershell7-smb-policy/)
+- [TLS hardening (Schannel)](/en/server/tls/schannel/)
+
+## Lab boundary
+
+E2. Audited on VM 364 (`win2028-core-refs`) installed from both `zh-CN` and `en-US` Build `29706.1000` ISOs with `--preserve-hardened` (only VirtIO drivers and `qemu-ga` installed; zero security settings modified). Domain-joined GPO precedence and Kerberos/NTLM interoperability with legacy AD forests were not exercised here.
+
+<PageSources />

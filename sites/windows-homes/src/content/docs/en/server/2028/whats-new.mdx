@@ -1,0 +1,116 @@
+---
+title: "Windows Server 2028 Preview (Build 29706): what actually changed from 2025"
+description: "Hands-on lab tour of Windows Server 2028 Insider Preview Build 29706.1000: Hardened Server Core, ReFS Boot, Native NVMe, PowerShell 7.6.9, post-quantum TLS, and what stays on Server 2025."
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VMs 362/363/364; Windows Server 2028 Datacenter Preview Build 29706.1000 (en-US & zh-CN, Desktop Experience & Hardened Server Core); UEFI + Secure Boot + vTPM 2.0'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028', 'windows server 2028 preview', 'server 2028 whats new', 'server vnext 29706', 'windows server 2028 vs 2025']
+sources:
+  - label: Microsoft Learn — Windows Server release information
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/windows-server-release-info
+  - label: Microsoft Learn — What's new in Windows Server 2025
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/whats-new-windows-server-2025
+  - label: Microsoft Learn — Server Core overview
+    url: https://learn.microsoft.com/en-us/windows-server/administration/server-core/what-is-server-core
+  - label: Microsoft Learn — What's new in PowerShell 7.6
+    url: https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-76
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import winverShot from '../../../../../assets/lab/server-2028/desktop-winver-en.webp';
+import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-en.webp';
+import coreHardenedShot from '../../../../../assets/lab/server-2028/core-hardened-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="Insider Preview (expires 2027-10-31 UTC)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="Pre-release preview — keep production on Windows Server 2025">
+Build **29706.1000** (`rs_flight.261104-1540`) is the first Insider Preview branded **Windows Server 2028**. It is a time-limited evaluation copy expiring **2027-10-31 23:43 UTC**. Treat it as a disposable lab for testing upcoming defaults and deprecations, not as a production or long-lived homelab base.
+</Aside>
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={winverShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={winverShot} alt="System Information and winver on Windows Server 2028 Datacenter Build 29706.1000 showing UEFI, Secure Boot On, and evaluation expiry 10/31/2027 11:43 PM UTC." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>): <code>msinfo32</code> and <code>winver</code> showing Windows Server 2028 Datacenter, Version Dev (Build 29706.1000), UEFI + Secure Boot On, and expiry 10/31/2027 11:43 PM UTC.</figcaption>
+  </figure>
+</div>
+
+## The short answer
+
+Windows Server 2028 Preview Build 29706 is not a UI refresh — it is a **default-posture shift**. Four changes stood out immediately in our PVE lab:
+
+1. **Hardened Server Core is locked down on first boot:** unlike Desktop Experience, Server Core ships with SMB signing **and** encryption required, explicit inbound `Block` on all three firewall profiles, PowerShell Script Block Logging + command-line auditing enabled, and post-quantum `secp384r1_mlkem1024` first in `Get-TlsEccCurve`.
+2. **ReFS Boot and Native NVMe work out of the box:** Setup installs `C:` directly onto ReFS (with a separate NTFS WinRE partition), and a virtual QEMU NVMe controller binds to class `NvmeDisk` (`nvmedisk.sys`) instead of legacy SCSI `DiskDrive`.
+3. **PowerShell 7.6.9 is pre-installed as MSIX:** Desktop Experience exposes `pwsh.exe` via user `WindowsApps` alongside PowerShell `5.1.29706.1000`, while `SYSTEM`/Session 0 tasks still do not see `pwsh` on `PATH` by default.
+4. **Legacy removal is visible in the image:** `WINS` and `FS-SMB1` are gone from `Get-WindowsFeature`, while WSUS (`UpdateServices`) remains available as deprecated and `VBSCRIPT` remains removable via Feature-on-Demand.
+
+## Build 29706 vs Windows Server 2025 at a glance
+
+| Area | Windows Server 2025 (26100) | Server 2028 Preview (29706.1000, verified) |
+|---|---|---|
+| **Support status** | LTSC GA (mainstream to 2029-11-13) | Insider Preview (`rs_flight`), expires `2027-10-31 23:43 UTC` |
+| **Server Core security baseline** | Compatible by default; harden post-install | **Hardened by default** (SMB sign+encrypt, Firewall Block, auditing, ML-KEM-1024) |
+| **TLS post-quantum curves** | Classical curves by default | Desktop: `X25519_MLKEM768` first · Server Core: `secp384r1_mlkem1024` first |
+| **OS boot filesystem** | NTFS | **ReFS Boot** supported (requires separate NTFS WinRE partition) |
+| **NVMe driver stack** | Legacy `stornvme` + SCSI `DiskDrive` | **Native NVMe** (`NvmeDisk` / `nvmedisk.sys` `Running`, plus `stornvmeofi.sys`) |
+| **Built-in PowerShell** | Windows PowerShell 5.1 | **PowerShell 7.6.9** (MSIX `Microsoft.PowerShell`) + Windows PowerShell 5.1 |
+| **SMB Policy Controller** | Not present | Requires **Build 29707+** FoD (0 cmdlets in `29706.1000`) |
+| **Hyper-V VM config version** | Up to 12.0 | Default **12.3** (`26H1`), supported up to **12.5** (`Rubidium`) |
+| **Cloud & local management** | Azure Arc + WAC | Native Settings **Access work or school** (Entra ID) + `AzureArcSetup` + `WacSetup` + `OpenSSH.Server` installed |
+| **Removed / deprecated roles** | SMB1 / WINS deprecated | **`WINS` & `FS-SMB1` removed** from `Get-WindowsFeature`; WSUS deprecated (`Available`); `VBSCRIPT` FoD |
+
+## What we actually saw in the lab
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={coreHardenedShot.src} target="_blank" rel="noreferrer">
+      <Image src={coreHardenedShot} alt="Windows Server 2028 Hardened Server Core security baseline output showing SMB signing and encryption true, firewall block, ML-KEM-1024 TLS curve, and script block logging." />
+    </a>
+    <figcaption>VM 364 (Hardened Server Core): SMB signing and encryption enforced, all firewall profiles explicitly Block inbound, <code>secp384r1_mlkem1024</code> first, and script-block + command-line auditing active from first boot.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wuShot.src} target="_blank" rel="noreferrer">
+      <Image src={wuShot} alt="Windows Update settings on Windows Server 2028 Build 29706 showing You're up to date and Windows Insider Program." />
+    </a>
+    <figcaption>VM 363 after installing pending Defender/MSRT updates: Build 29706.1000 reports up to date without separate Insider flight enrollment.</figcaption>
+  </figure>
+</div>
+
+## Who should test 29706 now — and who should wait
+
+- **Test 29706 in a snapshot VM now if you:**
+  - run automated Server Core deployments or Ansible/WinRM/SMB scripts and need to see what breaks under **Hardened Server Core**;
+  - maintain legacy LOB apps that still assume NTLM, unsigned SMB, WINS, VBScript, or WSUS;
+  - want to validate **ReFS Boot** partitioning (`Autounattend.xml` + NTFS WinRE) or **PowerShell 7.6.9** MSIX behaviour early.
+- **Stay on Windows Server 2025 if you:**
+  - need a stable homelab base, AD DS domain you intend to keep, or third-party backup/monitoring agents;
+  - cannot accept pre-release bugs — Build 29706 carries a Microsoft-documented known issue where TLS hybrid post-quantum key exchange can trigger an LSASS crash race under certain TLS server negotiations.
+
+## Where to go next in the Server 2028 series
+
+1. [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/) — step-by-step q35/OVMF/VirtIO install, Windows Update check, and clean snapshots.
+2. [Hardened Server Core: what is locked down by default](/en/server/2028/hardened-server-core/) — exact side-by-side diff vs Desktop Experience and controlled relaxation.
+3. [ReFS Boot and Native NVMe](/en/server/2028/refs-boot-nvme/) — GPT partition layout with NTFS WinRE and `NvmeDisk` / `nvmedisk.sys` verification.
+4. [PowerShell 7.6.9 and SMB Policy Controller](/en/server/2028/powershell7-smb-policy/) — MSIX `WindowsApps` PATH gotcha and Build 29706 vs 29707+ boundaries.
+5. [Deprecations, upgrade baseline and migration prep](/en/server/2028/deprecations-upgrade/) — removed roles, Build 29531 baseline rule, and WSUS/VBScript checklist.
+6. [Microsoft Entra ID, Intune and Azure Arc boundaries](/en/server/2028/entra-intune/) — native Settings join flow vs on-prem AD DS.
+7. [Nested Hyper-V and Gen2 Trusted Launch](/en/server/2028/hyperv-trusted-launch/) — VM config versions `12.3`–`12.5`, vTPM, Secure Boot, and encrypted state/migration.
+
+## Lab boundary
+
+E2 for all Build `29706.1000` observations verified across PVE VMs 362 (`win2028-zh`), 363 (`win2028-en`), and 364 (`win2028-core-refs`) on 2026-12-02; see `content/labs/win2028-29706-pve.md`. E1 for cloud-side Entra ID/Intune enrollment, NVMe-oF fabrics, and GA licensing terms, which are not finalised in Insider Preview.
+
+<PageSources />

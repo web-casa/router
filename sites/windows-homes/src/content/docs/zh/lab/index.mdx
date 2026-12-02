@@ -3,11 +3,11 @@ title: "实验室：一个页面凭什么拿到证据徽章"
 description: "本站每个页面都标注证据等级。这里是 E1、E2、E3 的含义、由哪些机器产出，以及徽章不承诺什么。"
 pageType: lab
 tested: false
-testedBuilds: ['26300.9457', '26100.33650']
+testedBuilds: ['26300.9457', '26100.33650', '29706.1000']
 edition: Pro (26H2) / Server
 arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-12-02'
 aliases: ['实验室', '证据等级', '页面如何测试', 'lab']
 sources:
   - label: Proxmox Wiki — Windows 11 虚拟机最佳实践
@@ -16,7 +16,7 @@ sources:
     url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
   - label: Microsoft Learn — Windows 生命周期常见问题
     url: https://learn.microsoft.com/zh-cn/lifecycle/faq/windows
-sourceHash: '488a1c255eab370b'
+sourceHash: '4de0759b8e1a0759'
 ---
 
 import BuildCard from '@components/BuildCard.astro';
@@ -24,9 +24,9 @@ import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
 
-<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="实验室说明（E1）" verified="2026-10-29" />
+<BuildCard build="26300.9457 / 26100.33650 / 29706.1000" edition="Pro (26H2) / Server 2025 与 2028 预览版" arch="x64" support="实验室说明（E1）" verified="2026-12-02" />
 
-<EvidenceBadge level="E1" date="2026-10-29" />
+<EvidenceBadge level="E1" date="2026-12-02" />
 
 ## 一句话结论
 
@@ -46,11 +46,12 @@ import PageSources from '@components/PageSources.astro';
 |---|---|
 | 宿主机 | Proxmox VE，16 核，31 GB |
 | 客户端虚拟机 | Windows 11 Pro 26H2，`26300.9457` |
-| 服务端虚拟机 | Windows Server（LTSC），`26100.33650` |
+| 服务端虚拟机（LTSC） | Windows Server 2025，`26100.33650` |
+| 服务端虚拟机（预览版） | Windows Server 2028 预览版，`29706.1000`（VM 362/363 桌面体验中/英；VM 364 默认加固 Core + ReFS 启动） |
 | 介质 | 官方 ISO，安装前记录 SHA-256 |
 | 快照 | 每个破坏性步骤前打一次 |
 
-虚拟机不用时就关掉。页面写「核验于 2026-10-29」记录的是**当时跑的那次**，不是页面编辑时间。
+虚拟机不用时就关掉。页面写「核验于 2026-12-02」记录的是**当时跑的那次**，不是页面编辑时间。
 
 ## 徽章不承诺什么
 
@@ -70,6 +71,7 @@ import PageSources from '@components/PageSources.astro';
 
 - [Windows 下载：官方来源](/zh/downloads/)
 - [该用哪个 Windows 11：26H2、25H2、LTSC 与 ARM64](/zh/windows/start/versions/)
+- [Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
 
 ## 实验室边界
 

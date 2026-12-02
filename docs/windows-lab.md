@@ -144,3 +144,20 @@
 - 计划任务：`WinHomesNet`（SYSTEM / Highest / AtStartup）运行 `C:\ProgramData\WinHomes\winhomes-net.cmd`，`LastTaskResult=0`；任务在 `win26h2-net-20261028` 快照之后创建，回滚后按配方重建。
 - WSL2 实验：`qm set 361 --cpu host` 暴露嵌套虚拟化；加 128GB `sata3`；D: 为 127.9GB ReFS DevDrive；WSL 3.0.3 + Ubuntu 24.04；`ext4.vhdx` 在 `D:\WSL\Ubuntu`。配方见 `content/labs/win11-26h2-wsl2-devdrive.md`。
 - 限制：VM 名已改为 `win11-26h2-en`；未评估激活；25H2/ARM 未测。PVE 宿主直连 guest 3389 被网络策略挡，不是 guest 防火墙问题。
+
+### Windows Server 2028 Preview（Build 29706.1000，VM 362 / 363 / 364，2026-12-02）
+
+- ISO（中英原生双镜像）：
+  - 中文：`Windows_InsiderPreview_Server_vNext_zh-cn_29706_1000.iso`（6.3 GiB，SHA-256 `22f14c572c2ce295bad8a0f86a0c942196a7a360c4798f6ad555d6c7e280e6fa`）
+  - 英文：`Windows_InsiderPreview_Server_vNext_en-us_29706_1000.iso`（6.1 GiB，SHA-256 `e7c53ac46c2fa681205f51573718f97f3cb39effeddb8a347ae20b959bd8c23b`）
+- VM 清单（均为 q35 / OVMF / Secure Boot / vTPM 2.0 / `--cpu host` / 4 vCPU / 6 GB RAM / 80 GB VirtIO SCSI，串行开机，测完均已关机留干净快照）：
+  - **VM 362 (`win2028-zh`)**：Datacenter Desktop Experience（zh-CN），快照 `base-29706`、`updated-clean`（已完成 MSRT + Defender + KB4052623，0 待装更新）。
+  - **VM 363 (`win2028-en`)**：Datacenter Desktop Experience（en-US），快照 `base-29706`、`updated-clean`（0 待装更新）。
+  - **VM 364 (`win2028-core-refs`)**：Datacenter Hardened Server Core（先后实测 zh-CN 与 en-US）+ **ReFS Boot**（`C:` ReFS 76.12 GB + 独立 NTFS WinRE 3.56 GB）+ QEMU NVMe 原生 `NvmeDisk`/`nvmedisk.sys` 驱动栈验证，快照 `core-refs-en`。
+- 关键实测结论：
+  - `winver` 实测过期时间：`2027-10-31 23:43 UTC`（北京时间 `2027/11/1 7:43`）。
+  - Hardened Server Core 对比 Desktop Experience：默认强制 SMB 签名与加密（`RequireSecuritySignature=True`、`EncryptData=True`）、全三配置文件防火墙 `Block`、PowerShell 脚本块日志与进程命令行审计默认开启，且 TLS ECC 曲线首位升级为 `secp384r1_mlkem1024`（Desktop Experience 为 `X25519_MLKEM768`）。
+  - PowerShell 7.6.9 以 MSIX（`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`）预装在用户 `WindowsApps\pwsh.exe`（非交互 SYSTEM 会话默认不在 PATH）；SMB Policy Controller 在 29706.1000 中尚未包含（需 29707+ FoD）。
+  - 嵌套 Hyper-V 最高支持 VM 版本 `12.5`（默认 `12.3`），成功创建 Gen2 + Secure Boot + vTPM + 状态/迁移加密 VM。
+- 截图资产：`sites/windows-homes/src/assets/lab/server-2028/` 下 13 对（共 26 张）原生中英文 WebP 截图。
+- 完整配方见 `content/labs/win2028-29706-pve.md`。

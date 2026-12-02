@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-02T03:49:43.877Z",
-  "base": "http://127.0.0.1:33319",
+  "generatedAt": "2026-12-02T06:08:30.304Z",
+  "base": "http://127.0.0.1:39605",
   "topK": 8,
   "positive": {
-    "total": 44,
-    "passed": 44,
+    "total": 54,
+    "passed": 54,
     "failed": 0,
     "aliasCases": {
-      "total": 24,
-      "passed": 24
+      "total": 32,
+      "passed": 32
     },
     "results": [
       {
@@ -153,13 +153,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/hardware/buy/os-hardware-matrix/",
-            "title": "Hardware requirements by Windows version: 11 26H2, LTSC and Server",
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
             "excerpt": ""
           },
           {
-            "url": "/en/hardware/buy/used-checklist/",
-            "title": "Used Windows PC checklist: 12 checks before you pay",
+            "url": "/en/hardware/buy/os-hardware-matrix/",
+            "title": "Hardware requirements by Windows version: 11 26H2, LTSC and Server",
             "excerpt": ""
           },
           {
@@ -229,13 +229,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/windows/start/first-hour/",
-            "title": "First 10 minutes on a new Windows 11 PC: the decisions that matter",
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
             "excerpt": ""
           },
           {
-            "url": "/en/server/roles/admin-center/",
-            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
             "excerpt": ""
           }
         ]
@@ -282,13 +282,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/windows/start/first-hour/",
-            "title": "First 10 minutes on a new Windows 11 PC: the decisions that matter",
+            "url": "/en/server/roles/admin-center/",
+            "title": "Windows Admin Center: install, secure and actually use the gateway",
             "excerpt": ""
           },
           {
-            "url": "/en/server/roles/admin-center/",
-            "title": "Windows Admin Center: install, secure and actually use the gateway",
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
             "excerpt": ""
           }
         ]
@@ -405,13 +405,13 @@
             "excerpt": ""
           },
           {
-            "url": "/en/docs/",
-            "title": "All docs",
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           },
           {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
+            "url": "/en/docs/",
+            "title": "All docs",
             "excerpt": ""
           }
         ]
@@ -662,11 +662,6 @@
             "url": "/en/server/",
             "title": "Windows Server",
             "excerpt": ""
-          },
-          {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
-            "excerpt": ""
           }
         ]
       },
@@ -684,11 +679,6 @@
           {
             "url": "/en/downloads/tools/",
             "title": "Windows admin, developer & Office tools: WAC, RSAT, Sysinternals, ODT",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -712,11 +702,6 @@
           {
             "url": "/en/downloads/",
             "title": "Windows downloads: the official sources, verified",
-            "excerpt": ""
-          },
-          {
-            "url": "/en/",
-            "title": "Stop following out-of-date tutorials.",
             "excerpt": ""
           }
         ]
@@ -807,6 +792,11 @@
           {
             "url": "/zh/hardware/buy/used-checklist/",
             "title": "二手 Windows 电脑验机清单：付钱前 12 项检查",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
             "excerpt": ""
           },
           {
@@ -1281,11 +1271,6 @@
             "url": "/zh/downloads/get/",
             "title": "想装哪个 Windows 或 Office，点几下就找到",
             "excerpt": ""
-          },
-          {
-            "url": "/zh/",
-            "title": "别再照着过时的教程折腾老 Win 了。",
-            "excerpt": ""
           }
         ]
       },
@@ -1303,11 +1288,6 @@
           {
             "url": "/zh/downloads/tools/",
             "title": "Windows 管理、开发与 Office 工具：WAC、RSAT、Sysinternals、ODT",
-            "excerpt": ""
-          },
-          {
-            "url": "/zh/",
-            "title": "别再照着过时的教程折腾老 Win 了。",
             "excerpt": ""
           }
         ]
@@ -1332,10 +1312,475 @@
             "url": "/zh/downloads/",
             "title": "Windows 官方下载：Win11 ISO、Server 镜像与工具",
             "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-45",
+        "locale": "en",
+        "query": "windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/whats-new/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/whats-new/",
+            "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/refs-boot-nvme/",
+            "title": "ReFS Boot and Native NVMe in Windows Server 2028 (Build 29706)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/powershell7-smb-policy/",
+            "title": "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/lab/",
+            "title": "The lab: how a page earns its evidence badge",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-46",
+        "locale": "en",
+        "query": "hardened server core",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/hardened-server-core/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/hardened-server-core/",
+            "title": "Hardened Server Core in Server 2028: what is locked down by default",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/whats-new/",
+            "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/powershell7-smb-policy/",
+            "title": "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/refs-boot-nvme/",
+            "title": "ReFS Boot and Native NVMe in Windows Server 2028 (Build 29706)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/entra-intune/",
+            "title": "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-47",
+        "locale": "en",
+        "query": "refs boot windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/refs-boot-nvme/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/refs-boot-nvme/",
+            "title": "ReFS Boot and Native NVMe in Windows Server 2028 (Build 29706)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/whats-new/",
+            "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "en-server2028-48",
+        "locale": "en",
+        "query": "nvmedisk.sys",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/en/server/2028/refs-boot-nvme/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/en/server/2028/refs-boot-nvme/",
+            "title": "ReFS Boot and Native NVMe in Windows Server 2028 (Build 29706)",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/whats-new/",
+            "title": "Windows Server 2028 Preview (Build 29706): what actually changed from 2025",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/pve-install/",
+            "title": "Install Windows Server 2028 Preview (Build 29706) on PVE",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 deprecations, upgrade baseline and migration prep",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/en/",
+            "title": "Stop following out-of-date tutorials.",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-49",
+        "locale": "zh",
+        "query": "windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/whats-new/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/powershell7-smb-policy/",
+            "title": "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/refs-boot-nvme/",
+            "title": "Windows Server 2028 的 ReFS 启动与原生 NVMe（Build 29706）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/entra-intune/",
+            "title": "Windows Server 2028 的 Entra ID、Intune 与 Azure Arc 管理边界",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/hyperv-trusted-launch/",
+            "title": "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/hardened-server-core/",
+            "title": "Server 2028 默认加固 Server Core：首启到底锁死了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-50",
+        "locale": "zh",
+        "query": "默认加固 server core",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/2028/hardened-server-core/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/hardened-server-core/",
+            "title": "Server 2028 默认加固 Server Core：首启到底锁死了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/web/iis-install/",
+            "title": "Windows Server 2025 安装 IIS：不要把所有角色服务都装上",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/powershell7-smb-policy/",
+            "title": "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/entra-intune/",
+            "title": "Windows Server 2028 的 Entra ID、Intune 与 Azure Arc 管理边界",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-51",
+        "locale": "zh",
+        "query": "refs 启动 windows server 2028",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/refs-boot-nvme/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/refs-boot-nvme/",
+            "title": "Windows Server 2028 的 ReFS 启动与原生 NVMe（Build 29706）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
           },
           {
             "url": "/zh/",
             "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-52",
+        "locale": "zh",
+        "query": "windows server 2028 powershell 7",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/powershell7-smb-policy/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/powershell7-smb-policy/",
+            "title": "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/hyperv-trusted-launch/",
+            "title": "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/hardened-server-core/",
+            "title": "Server 2028 默认加固 Server Core：首启到底锁死了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-53",
+        "locale": "zh",
+        "query": "windows server 2028 hyper-v",
+        "category": "server",
+        "aliasCase": true,
+        "expectedUrls": [
+          "/zh/server/2028/hyperv-trusted-launch/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/hyperv-trusted-launch/",
+            "title": "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/pve-install/",
+            "title": "在 PVE 上安装 Windows Server 2028 预览版（Build 29706）",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/server/",
+            "title": "Windows Server 2025 / 2022 / 2019 / 2016 评估版下载",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/downloads/get/",
+            "title": "想装哪个 Windows 或 Office，点几下就找到",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/docs/",
+            "title": "全部文档",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/",
+            "title": "别再照着过时的教程折腾老 Win 了。",
+            "excerpt": ""
+          }
+        ]
+      },
+      {
+        "id": "zh-server2028-54",
+        "locale": "zh",
+        "query": "windows server 2028 wins",
+        "category": "server",
+        "aliasCase": false,
+        "expectedUrls": [
+          "/zh/server/2028/deprecations-upgrade/"
+        ],
+        "rank": 1,
+        "results": [
+          {
+            "url": "/zh/server/2028/deprecations-upgrade/",
+            "title": "Windows Server 2028 废弃组件、升级基线与迁移准备",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/2028/whats-new/",
+            "title": "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么",
+            "excerpt": ""
+          },
+          {
+            "url": "/zh/server/",
+            "title": "Windows Server",
             "excerpt": ""
           }
         ]

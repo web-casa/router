@@ -1,0 +1,142 @@
+---
+title: "Windows Server 2028 内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器"
+description: "实测 Windows Server 2028 Build 29706.1000 预装 PowerShell 7.6.9 MSIX（含 Session 0 PATH 坑点）、后量子 TLS 曲线、SMB 默认值，以及 SMB 策略控制器需要 Build 29707+ 的边界。"
+pageType: admin
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 362/363/364；Windows Server 2028 Datacenter Preview Build 29706.1000（桌面体验 + 默认加固 Server Core）'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 powershell 7', 'pwsh msix session 0', 'smb 策略控制器 windows server 2028', 'ml-kem windows server 2028', 'x25519_mlkem768']
+sources:
+  - label: Microsoft Learn — PowerShell 7.6 新增功能
+    url: https://learn.microsoft.com/zh-cn/powershell/scripting/whats-new/what-s-new-in-powershell-76
+  - label: Microsoft Learn — PowerShell 概述
+    url: https://learn.microsoft.com/zh-cn/powershell/scripting/overview
+  - label: Microsoft Learn — SMB 策略控制器
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-policy-controller
+  - label: Microsoft Learn — SMB 安全增强功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-security
+sourceHash: '8565d05fc4dfffed'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import cryptoSmbShot from '../../../../../assets/lab/server-2028/desktop-crypto-smb-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（PS 7.6.9 MSIX + TLS/SMB）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+在 Build **29706.1000** 实测中，有 3 项直接影响自动化脚本与网络排障的细节：
+
+1. **桌面体验预装 PowerShell 7.6.9 MSIX（`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`）**：交互式登录用户可通过 `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe` 直接调用 `pwsh`（与 Windows PowerShell `5.1.29706.1000` 并存），**但非交互式 `SYSTEM` / Session 0 任务默认 `PATH` 里找不到 `pwsh.exe`**。
+2. **后量子混合 TLS 密钥交换默认启用**：桌面体验 `Get-TlsEccCurve` 首位为 `X25519_MLKEM768`，而[默认加固 Server Core](/zh/server/2028/hardened-server-core/) 首位直接启用更高强度的 `secp384r1_mlkem1024`。
+3. **SMB 策略控制器尚未包含在 Build 29706**：在 Build `29706.1000` 上查询 `Get-Command *Smb*Intent*,*Smb*Policy*` 返回 **0 条 cmdlet**。微软官方文档明确该按需功能（FoD）需要 **Build 29707 或更高版本**。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={cryptoSmbShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={cryptoSmbShot} alt="Windows Server 2028 Build 29706 中文桌面体验终端输出，显示 WindowsApps 路径下的 PowerShell 7.6.9、PowerShell 5.1.29706.1000、X25519_MLKEM768 曲线、SMB 默认配置以及 0 条 SMB 策略控制器命令。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>，交互式 Session 1）：<code>pwsh.exe</code>（7.6.9）位于用户 <code>WindowsApps</code> 并与 Windows PowerShell <code>5.1.29706.1000</code> 并存，<code>X25519_MLKEM768</code> 默认开启，Build 29706 中尚无 SMB 策略控制器 cmdlet。</figcaption>
+  </figure>
+</div>
+
+## PowerShell 7.6.9 MSIX 与 Session 0 `SYSTEM` 路径坑点
+
+在 VM 362（`win2028-zh`）的交互式管理员会话中，两套 PowerShell 可同时工作：
+
+```powershell
+pwsh -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString(); (Get-Command pwsh).Source'
+powershell -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+Get-AppxPackage Microsoft.PowerShell | Select-Object Name, PackageFullName, Version
+```
+
+Build `29706.1000` 实测对照：
+
+| 运行上下文 | Shell / 包名 | 实测结果 |
+|---|---|---|
+| 交互式用户（桌面体验） | `pwsh.exe` | `7.6.9`，路径 `C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe` |
+| 预装 MSIX 包（桌面体验） | `Microsoft.PowerShell` | `Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe` |
+| 并存的旧版 Shell | `powershell.exe` | `5.1.29706.1000`（多套系统内置管理模块仍依赖 5.1） |
+| 非交互式 `SYSTEM` / Session 0（`qm guest exec`、系统服务） | `Get-Command pwsh` | **默认不在 `PATH` 中**（MSIX 执行别名按用户落在 `WindowsApps`） |
+| 默认加固 Server Core（VM 364，Session 0 `SYSTEM`） | `pwsh` / `AppxPackage` | `Program Files` 与 `SYSTEM` 的 Appx 列表中均未出现 |
+
+<Aside type="caution" title="不要假设 `pwsh` 在计划任务、Windows 服务或 QEMU Guest Agent 里直接可用">
+因为桌面体验内置的 PowerShell 7.6.9 通过用户级 MSIX 执行别名暴露在 `%LOCALAPPDATA%\Microsoft\WindowsApps\`，以 `SYSTEM` 身份运行的计划任务、后台服务或 `qm guest exec` 直接调用 `pwsh` 会报找不到命令。凡是跑在 Session 0 的自动化脚本，要么继续显式调用 `powershell.exe`（5.1），要么额外安装机器级 PowerShell 7 MSI 到 `C:\Program Files\PowerShell\7\`。
+</Aside>
+
+## 后量子 TLS 曲线与 Build 29706 已知缺陷
+
+在任意 Build 29706 主机上核查当前 Schannel 曲线优先级：
+
+```powershell
+Get-TlsEccCurve
+```
+
+| 安装选项 | 实测 `Get-TlsEccCurve` 顺序（Build 29706.1000） |
+|---|---|
+| **桌面体验**（VM 362 / 363） | `X25519_MLKEM768`、`curve25519`、`NistP256`、`NistP384` |
+| **默认加固 Server Core**（VM 364） | `secp384r1_mlkem1024`、`x25519_mlkem768`、`curve25519`、`mlkem1024`、`nistP384`、`nistP256`、`nistP521` |
+
+将老旧代理、负载均衡或安全审计设备对接 Server 2028 前，注意两点：
+
+1. **握手报文变大**：ML-KEM 混合密钥交换会明显增大 TLS `ClientHello` / `ServerHello` 体积，部分写死首包长度检测的旧 IDS 或中间盒可能会误拦截。
+2. **Build 29706 已知问题**：微软已记录 Build 29706 在 TLS 服务器协商后量子混合密钥交换时存在竞态缺陷，可能触发 `lsass.exe` 崩溃。在测试 IIS、LDAPS、WinRM HTTPS 或 RDP 压测前请先打快照。
+
+## 桌面体验 vs Server Core 的 SMB 默认策略
+
+在两台镜像上执行完全相同的 SMB 检查命令，差异非常直观：
+
+```powershell
+Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EncryptData, RejectUnencryptedAccess, EnableSMB1Protocol
+Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableInsecureGuestLogons
+```
+
+| 配置项 | 桌面体验（VM 362 / 363） | 默认加固 Server Core（VM 364） |
+|---|---|---|
+| 服务端 `RequireSecuritySignature` | `False` | **`True`** |
+| 服务端 `EncryptData` | `False` | **`True`** |
+| 服务端 `RejectUnencryptedAccess` | `True` | `True` |
+| 服务端 `EnableSMB1Protocol` | `False` | `False` |
+| 客户端 `RequireSecuritySignature` | `True` | `True` |
+| 客户端 `EnableInsecureGuestLogons` | `False` | `False` |
+
+桌面体验下 `RejectUnencryptedAccess` 为 `True`（单共享开启加密时拒绝降级），但全局 `EncryptData` 与服务端强制签名仍为 `False` 以兼顾兼容性；默认加固 Server Core 则是首启即全局强制签名加加密。
+
+## SMB 策略控制器：Build 29706 与 29707+ 的分界线
+
+微软推出的 SMB 策略控制器（SMB Policy Controller）用声明式意图（Intent）取代分散的注册表和 `Set-SmbServerConfiguration` 调用。但实测 **Build 29706.1000** 尚未携带该组件：
+
+```powershell
+Get-Command *Smb*Intent*,*Smb*Policy*
+# Build 29706.1000 实测输出为空（0 条 cmdlet）
+```
+
+依据 Microsoft Learn 的 SMB 策略控制器文档（E1）：
+
+- **最低版本要求**：Windows Server Insider Preview **Build 29707 或更高版本**（比本轮实测的 `29706.1000` ISO 高一个内部版本）。
+- **启用方式注意**：升级到 Build 29707+ 后，应直接使用原生 `dism.exe` 命令行启用该按需功能，不要在 PowerShell 7 环境下通过 DISM PowerShell cmdlet 启用（官方文档提示兼容性限制）。
+
+## 相关
+
+- [默认加固 Server Core：首启到底锁死了什么](/zh/server/2028/hardened-server-core/)
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [废弃组件、升级基线与迁移准备](/zh/server/2028/deprecations-upgrade/)
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE VM 362 / 363 / 364 实测验证 PowerShell `7.6.9` MSIX 包、Session 0 与 Session 1 的 `PATH` 差异、`Get-TlsEccCurve`、SMB 默认策略，以及 Build `29706.1000` 尚无 SMB 策略控制器 cmdlet（配方见 `content/labs/win2028-29706-pve.md`）。SMB 策略控制器的实际启用与意图下发需等待 Build `29707+`，归为 E1。
+
+<PageSources />

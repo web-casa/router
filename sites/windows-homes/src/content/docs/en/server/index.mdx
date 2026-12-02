@@ -1,13 +1,71 @@
 ---
 title: Windows Server
-description: "Windows Server 2025 for students and homelabs: editions, licensing, PVE installs, AD DS and rebuildable labs."
+description: "Windows Server 2025 LTSC and Windows Server 2028 Preview (Build 29706) for students and homelabs: editions, licensing, PVE installs, AD DS and rebuildable labs."
 ---
 
 <div class="wh-home wh-hub">
 
 <p class="area-lede">Build it on PVE, break it safely, rebuild it from a template. Learn the role and the licence, not just the next-next-finish.</p>
 
-<p class="wh-hub-meta"><span>51 hosting guides</span> · Windows Server 2025 · E1 docs + E2 lab</p>
+<p class="wh-hub-meta"><span>51 hosting guides + 8 Server 2028 Preview</span> · Windows Server 2025 LTSC baseline · E1 docs + E2 lab</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">Preview track · Build 29706.1000</p>
+    <h2>Windows Server 2028 Preview (E2 lab series)</h2>
+    <p>Keep stable labs on Server 2025. Use these 8 hands-on PVE guides to test upcoming Server 2028 defaults before GA — Hardened Server Core, ReFS Boot, Native NVMe, PowerShell 7.6.9, and removed legacy roles.</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/en/server/2028/whats-new/">
+      <span class="wh-type">Preview · E2</span>
+      <h3>What changed from Server 2025</h3>
+      <p>Side-by-side Build 29706.1000 diff, expiry boundary, and who should test now.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/pve-install/">
+      <span class="wh-type">Install · E2</span>
+      <h3>Install Server 2028 Preview on PVE</h3>
+      <p>q35/OVMF/vTPM, VirtIO drivers, Windows Update check, and reusable snapshots.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/hardened-server-core/">
+      <span class="wh-type">Security · E2</span>
+      <h3>Hardened Server Core defaults</h3>
+      <p>SMB sign+encrypt, Firewall Block, ML-KEM-1024, auditing, and controlled relaxation.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/refs-boot-nvme/">
+      <span class="wh-type">Storage · E2</span>
+      <h3>ReFS Boot &amp; Native NVMe</h3>
+      <p>GPT layout with separate NTFS WinRE plus NvmeDisk / nvmedisk.sys verification.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/powershell7-smb-policy/">
+      <span class="wh-type">Admin · E2</span>
+      <h3>PowerShell 7.6.9 &amp; SMB Policy</h3>
+      <p>MSIX WindowsApps Session 0 PATH trap, post-quantum TLS, and Build 29707+ boundary.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/deprecations-upgrade/">
+      <span class="wh-type">Checklist · E2</span>
+      <h3>Deprecations &amp; migration prep</h3>
+      <p>WINS/FS-SMB1 removed, WSUS &amp; VBScript FoD audit, and Build 29531 upgrade floor.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/entra-intune/">
+      <span class="wh-type">Identity · E1</span>
+      <h3>Entra ID, Intune &amp; Azure Arc</h3>
+      <p>Native Settings work/school entry vs AD DS, hybrid, and Arc governance boundaries.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/en/server/2028/hyperv-trusted-launch/">
+      <span class="wh-type">Role · E2</span>
+      <h3>Nested Hyper-V &amp; Trusted Launch</h3>
+      <p>VM config versions 12.3–12.5, Gen2 Secure Boot, vTPM, and encrypted state/migration.</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
 
 <section class="wh-section">
   <div class="wh-section-head">

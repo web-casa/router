@@ -1,0 +1,95 @@
+---
+title: "Windows Server 2028 的 Entra ID、Intune 与 Azure Arc 管理边界"
+description: "梳理 Windows Server 2028 预览版中设置原生 Entra ID 接入入口与预装 Azure Arc Setup 组件，并明确本地 AD DS、混合模式、Intune 与 Azure Arc 的适用边界。"
+pageType: concept
+tested: false
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E1
+riskLevel: R1
+track: stable
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 entra id', 'windows server 2028 intune', 'windows server azure arc', 'dsregcmd windows server 2028', '访问工作或学校账户 windows server']
+sources:
+  - label: Microsoft Learn — Microsoft Entra 设备管理概述
+    url: https://learn.microsoft.com/zh-cn/entra/identity/devices/overview
+  - label: Microsoft Learn — 什么是 Microsoft Intune？
+    url: https://learn.microsoft.com/zh-cn/intune/intune-service/fundamentals/what-is-intune
+  - label: Microsoft Learn — 已启用 Azure Arc 的服务器概述
+    url: https://learn.microsoft.com/zh-cn/azure/azure-arc/servers/overview
+sourceHash: '20f1b39b8808f29d'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import entraSettingsShot from '../../../../../assets/lab/server-2028/desktop-entra-settings-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="本地界面与组件已核对；云端纳管属 E1" verified="2026-12-02" />
+
+<EvidenceBadge level="E1" date="2026-12-02" />
+
+<Aside type="note" title="为什么本页标注为 E1">
+我们已在 PVE VM 362 / 363（Build `29706.1000`）本地核对 **设置 → 账户 → 访问工作或学校账户** 入口、`dsregcmd /status` 输出与预装的 `AzureArcSetup~~~~`。由于本实验室未把预览版虚拟机接入真实生产或测试 Microsoft Entra ID / Intune 租户，端到端云端加入与 MDM 策略下发按规则保持 **E1**（依据官方文档）。
+</Aside>
+
+## 先说结论
+
+Windows Server 2028 补齐了云原生身份与设备管理路径，但并不是要立刻替代本地 Active Directory：
+
+- **设置里原生出现 Entra ID 接入入口**：桌面体验下 **设置 → 账户 → 访问工作或学校账户 → 连接** 可直接添加工作单位或学校账户，与传统域加入并列。
+- **Azure Arc 引导组件默认预装**：Build `29706.1000` 出厂即自带 `AzureArcSetup~~~~`（同时预装 `WacSetup~~~~` 与 `OpenSSH.Server`）。
+- **按业务形态选型**：AD DS 域控、强依赖 Kerberos 的内网文件/SQL 集群仍应留在 **AD DS**；分支节点、DMZ 或无本地域控的独立服务器才更适合 **Entra ID + Intune** 或 **Azure Arc**。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={entraSettingsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={entraSettingsShot} alt="Windows Server 2028 Build 29706 中文版设置中的“访问工作或学校账户”界面，显示添加工作单位或学校账户与连接按钮。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：设置 → 账户 → 访问工作或学校账户 已原生提供工作/学校账户（Microsoft Entra ID）连接入口。</figcaption>
+  </figure>
+</div>
+
+## AD DS、混合模式、Entra + Intune 与 Azure Arc 怎么选
+
+| 管理模式 | 最适合的 Windows Server 场景 | 策略与补丁由谁负责 | 必须注意的边界 |
+|---|---|---|---|
+| **纯本地 AD DS** | 域控、内网 Kerberos/LDAP 文件或 SQL 服务器、离线实验网 | 组策略（GPO）+ 本地补丁体系 | 需要与域控保持网络可达；自身不含云侧统一合规视图 |
+| **混合模式（AD DS + Entra / Arc）** | 已有成熟企业 AD，逐步引入云侧治理与补丁编排 | 本地 GPO + Azure Arc 扩展 / Azure Update Manager | 避免 GPO 与云侧策略同时接管同一配置项造成冲突 |
+| **Microsoft Entra ID + Intune** | 无本地域控的分支机构、DMZ、独立云优先服务器 | Intune MDM 策略、合规基线与更新圈 | 放弃本地 AD 前先确认角色兼容（AD DS 自身及大量传统 Kerberos 服务仍需入域） |
+| **Azure Arc 纳管服务器** | 跨云、PVE 虚拟机或本地裸机统一走 Azure 控制面管理 | Azure Policy 来宾配置、Azure Update Manager、Defender for Cloud | 需要评估 Arc 扩展计费及出站 HTTPS 连通性 |
+
+## Build 29706.1000 本地接入前核查命令
+
+在接入测试租户或配置 Azure Arc 之前，先在本地确认当前的加入状态与预装组件：
+
+```powershell
+# 查看 Entra ID / AD DS / MDM 注册状态
+dsregcmd /status | Select-String 'AzureAdJoined|EnterpriseJoined|DomainJoined|WorkplaceJoined|TenantName'
+
+# 确认系统已内置 Azure Arc 引导能力
+Get-WindowsCapability -Online -Name AzureArcSetup~~~~ | Select-Object Name, State
+```
+
+在刚装好的 Build `29706.1000` 虚拟机（VM 362 / 363）上，四项 `dsregcmd` 标志均为 `NO`，`AzureArcSetup~~~~` 状态为 `Installed`。
+
+## 预览版云端实验的 3 条护栏
+
+1. **只用独立测试租户**：不要把带到期日（`2027-10-31 UTC`）的预览版虚拟机接入生产 Microsoft Entra ID 或 Intune 租户，以免留下过期设备对象或污染合规报表。
+2. **接入前先打 PVE 快照**：在点击“连接”或运行 Azure Arc 引导前先创建干净快照；若后续回滚快照，记得同步在云端租户删除对应设备记录，否则本地与云端信任令牌会失步。
+3. **Server Core 没有设置界面**：默认加固 Server Core 不带“设置”应用，云纳管需通过命令行或 Azure Arc 代理脚本完成。
+
+## 相关
+
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [默认加固 Server Core：首启到底锁死了什么](/zh/server/2028/hardened-server-core/)
+- [废弃组件、升级基线与迁移准备](/zh/server/2028/deprecations-upgrade/)
+
+## 实验室边界
+
+全页归类为 **E1**。本地设置界面（**设置 → 账户 → 访问工作或学校账户**）、`dsregcmd /status` 与 `AzureArcSetup~~~~` 预装状态已在 Build `29706.1000`（PVE VM 362 / 363，`content/labs/win2028-29706-pve.md`，2026-12-02）实机核对；真实云租户 Entra ID 加入、Intune 策略下发与 Azure Arc 纳管流程本轮未执行。
+
+<PageSources />

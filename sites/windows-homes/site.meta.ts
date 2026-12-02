@@ -563,6 +563,52 @@ const meta = {
           ],
         },
         {
+          label: 'Server 2028 Preview',
+          translations: zh('Server 2028 预览版'),
+          items: [
+            {
+              label: 'What changed from 2025',
+              translations: zh('相对 2025 变了什么'),
+              slug: 'server/2028/whats-new',
+            },
+            {
+              label: 'PVE install & snapshots',
+              translations: zh('PVE 安装与快照'),
+              slug: 'server/2028/pve-install',
+            },
+            {
+              label: 'Hardened Server Core',
+              translations: zh('默认加固 Server Core'),
+              slug: 'server/2028/hardened-server-core',
+            },
+            {
+              label: 'ReFS Boot & Native NVMe',
+              translations: zh('ReFS 启动与原生 NVMe'),
+              slug: 'server/2028/refs-boot-nvme',
+            },
+            {
+              label: 'PowerShell 7.6 & SMB Policy',
+              translations: zh('PowerShell 7.6 与 SMB 策略'),
+              slug: 'server/2028/powershell7-smb-policy',
+            },
+            {
+              label: 'Deprecations & upgrade prep',
+              translations: zh('废弃组件与迁移准备'),
+              slug: 'server/2028/deprecations-upgrade',
+            },
+            {
+              label: 'Entra ID, Intune & Arc',
+              translations: zh('Entra ID、Intune 与 Arc'),
+              slug: 'server/2028/entra-intune',
+            },
+            {
+              label: 'Nested Hyper-V & Trusted Launch',
+              translations: zh('嵌套 Hyper-V 与安全启动'),
+              slug: 'server/2028/hyperv-trusted-launch',
+            },
+          ],
+        },
+        {
           label: 'Web hosting',
           translations: zh('Web 托管'),
           items: [

@@ -1,0 +1,137 @@
+---
+title: "Windows Server 2028 的 ReFS 启动与原生 NVMe（Build 29706）"
+description: "在 Proxmox VE 实测 Windows Server 2028 Build 29706.1000 的 ReFS 系统卷启动（搭配独立 NTFS WinRE 分区）以及默认启用的原生 NVMe（NvmeDisk / nvmedisk.sys）驱动栈。"
+pageType: setup
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter Core（预览版）
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 364（win2028-core-refs，Build 29706.1000）；80 GiB VirtIO SCSI ReFS 启动卷 + 3.56 GiB 独立 NTFS WinRE + 16 GiB QEMU 虚拟 NVMe 控制器'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+riskLevel: R2
+track: stable
+aliases: ['refs 启动 windows server 2028', 'windows server 2028 原生 nvme', 'nvmedisk.sys', 'refs 系统盘 winre', 'nvme-of windows server 2028']
+sources:
+  - label: Microsoft Learn — 弹性文件系统（ReFS）概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/refs/refs-overview
+  - label: Microsoft Learn — 安装 Windows Server
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+  - label: Proxmox VE — Windows VirtIO 驱动
+    url: https://pve.proxmox.com/wiki/Windows_VirtIO_Drivers
+sourceHash: '9bbce07c73b89dc1'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import refsNvmeShot from '../../../../../assets/lab/server-2028/refs-boot-nvme-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter Core（预览版）" arch="x64" support="实验室（ReFS 启动 + QEMU NVMe）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+Windows Server 2028 预览版 Build **29706.1000** 的两项底层存储升级均已开箱可用：
+
+1. **ReFS 启动（ReFS Boot）**：只要在 GPT 分区表里单独留出一块 **NTFS 恢复分区给 WinRE**（`TypeID=de94bba4-06d1-4d40-a16a-bfd50179d6ac`），安装程序就能直接把 `C:` 格式化为 **ReFS** 并正常引导启动。
+2. **原生 NVMe 默认启用**：挂接标准 NVMe 控制器后，系统直接将磁盘归入 **`NvmeDisk`** 设备类并由 **`nvmedisk.inf` / `nvmedisk.sys`**（`Running` / `Boot`）接管，不再走传统 SCSI `DiskDrive` 转换层；同时镜像已内置 `stornvmeofi.sys`（Microsoft NVMeoF 发起程序驱动程序）。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={refsNvmeShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={refsNvmeShot} alt="Windows Server 2028 Build 29706 中文版实测输出：4 分区 GPT 结构（含独立 Recovery 分区）、QEMU NVMe 盘归类为 NvmeDisk 以及 nvmedisk/stornvme/stornvmeofi 驱动状态。" />
+    </a>
+    <figcaption>VM 364（<code>win2028-core-refs</code>）：4 分区 ReFS 启动布局（分区 3 为 C: ReFS 76.12 GB、分区 4 为独立 NTFS WinRE 3.56 GB），磁盘 1（<code>QEMU NVMe Ctrl</code>）直接归类为 <code>NvmeDisk</code> 并运行 <code>nvmedisk</code> 驱动。</figcaption>
+  </figure>
+</div>
+
+## 实测通过的 ReFS 启动 GPT 分区布局
+
+Build 29706 中 WinRE 仍需要独立的 NTFS 恢复分区，不能直接和系统挤在同一块 ReFS 卷上。安装期（或通过 `Autounattend.xml` 的 `<DiskConfiguration>`）按以下 4 分区准备：
+
+| 分区号 | 盘符 | 类型 | 文件系统 | 实测大小（80 GiB 盘） | 用途 |
+|---|---|---|---|---|---|
+| 1 | — | EFI 系统分区 | `FAT32` | `0.25 GiB` | UEFI 引导（`SYSTEM`） |
+| 2 | — | MSR | — | `0.02 GiB` | Microsoft 保留分区 |
+| 3 | `C:` | 基本数据分区 | **`ReFS`** | `76.12 GiB` | Windows Server 2028 系统卷 |
+| 4 | — | 恢复分区（`de94bba4-…`） | **`NTFS`** | `3.56 GiB` | WinRE（`\Recovery\WindowsRE`） |
+
+在 VM 364 上一次通过的 `<DiskConfiguration>` 片段：
+
+```xml
+<CreatePartitions>
+  <CreatePartition wcm:action="add"><Order>1</Order><Type>EFI</Type><Size>260</Size></CreatePartition>
+  <CreatePartition wcm:action="add"><Order>2</Order><Type>MSR</Type><Size>16</Size></CreatePartition>
+  <CreatePartition wcm:action="add"><Order>3</Order><Type>Primary</Type><Size>78000</Size></CreatePartition>
+  <CreatePartition wcm:action="add"><Order>4</Order><Type>Primary</Type><Extend>true</Extend></CreatePartition>
+</CreatePartitions>
+<ModifyPartitions>
+  <ModifyPartition wcm:action="add"><Order>1</Order><PartitionID>1</PartitionID><Format>FAT32</Format><Label>System</Label></ModifyPartition>
+  <ModifyPartition wcm:action="add"><Order>2</Order><PartitionID>3</PartitionID><Format>ReFS</Format><Label>Windows2028</Label><Letter>C</Letter></ModifyPartition>
+  <ModifyPartition wcm:action="add"><Order>3</Order><PartitionID>4</PartitionID><Format>NTFS</Format><Label>WinRE</Label><TypeID>de94bba4-06d1-4d40-a16a-bfd50179d6ac</TypeID></ModifyPartition>
+</ModifyPartitions>
+```
+
+首启后检查 ReFS 系统卷与 WinRE 注册状态：
+
+```powershell
+Get-Volume | Where-Object { $_.FileSystemType -in 'ReFS','NTFS','FAT32' } |
+  Select-Object DriveLetter, FileSystemLabel, FileSystemType, HealthStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,2)}}
+reagentc /info
+```
+
+VM 364 实测输出：`C:` 为 `ReFS`（76.12 GB，`Healthy`），`WinRE` 为 `NTFS`（3.56 GB，`Healthy`），`reagentc /info` 显示 `Windows RE status: Enabled`，指向 `\device\harddisk0\partition4\Recovery\WindowsRE`（版本 `10.0.29706.1000`）。
+
+## 原生 NVMe 驱动栈实测
+
+在不改动系统盘 `Disk 0` 的前提下，可以在关机态给 PVE 虚拟机挂接一块临时 16 GiB QEMU NVMe 控制器用于核验驱动栈：
+
+```bash
+mkdir -p /var/lib/vz/images/364
+truncate -s 16G /var/lib/vz/images/364/nvme-test.raw
+qm set 364 --args "-drive file=/var/lib/vz/images/364/nvme-test.raw,if=none,id=nvmedrv0,format=raw -device nvme,drive=nvmedrv0,serial=WINBOOKNVME01"
+```
+
+开机后对比 `Disk 0`（VirtIO SCSI）与 `Disk 1`（QEMU NVMe）：
+
+```powershell
+Get-Disk | Select-Object Number, FriendlyName, BusType, PartitionStyle, @{N='SizeGB';E={[math]::Round($_.Size/1GB,2)}}
+Get-PnpDevice -Class NvmeDisk,DiskDrive | Select-Object Status, Class, FriendlyName
+Get-CimInstance Win32_SystemDriver | Where-Object Name -match 'nvme' |
+  Select-Object Name, DisplayName, State, StartMode, PathName
+```
+
+Build `29706.1000` 实测驱动清单：
+
+| 驱动名 | 状态 / 启动方式 | 作用 |
+|---|---|---|
+| `nvmedisk.sys`（`nvmedisk.inf`） | `Running` / `Boot` | Microsoft NVMe 磁盘驱动程序——将 NVMe 命名空间直接绑定为 **`NvmeDisk`** 类 |
+| `stornvme.sys`（`stornvme.inf`） | `Running` / `Boot` | 标准 NVM Express PCIe 控制器驱动 |
+| `stornvmeofi.sys` | `Stopped` / `Manual` | 系统内置 Microsoft NVMeoF（TCP / RDMA）发起程序驱动 |
+
+<Aside type="caution" title="备份代理、监控脚本与 PVE 快照注意">
+原生 NVMe 将磁盘暴露为 **`NvmeDisk`** 类而不是传统 `DiskDrive`。迁移前请先核查只过滤 `Class = DiskDrive` 的第三方 SMART 监控、采集脚本与备份软件。在 PVE 上执行 `qm snapshot` 前，需先移除临时 `--args` 裸盘参数（`qm set <vmid> --delete args`）。
+</Aside>
+
+## 仍属 E1 边界的部分（本轮未测）
+
+- **吞吐量 / IOPS 性能结论**：QEMU 虚拟 NVMe 盘只验证驱动类与启动挂载逻辑，不代表物理 NVMe SSD 的延迟或 IOPS 提升幅度。
+- **NVMe-oF（TCP / RDMA）**：镜像已包含 `stornvmeofi.sys`，但本实验室无外部 NVMe-oF 目标端或 RDMA 网卡。
+- **第三方裸机备份还原工具**：用于非实验环境前，需单独验证你的备份工具是否支持还原 ReFS 启动卷。
+
+## 相关
+
+- [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)
+- [默认加固 Server Core：首启到底锁死了什么](/zh/server/2028/hardened-server-core/)
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE VM 364 实测通过 ReFS Boot 4 分区引导、WinRE 注册与原生 NVMe（`NvmeDisk` / `nvmedisk.sys` / `stornvmeofi.sys`）驱动栈验证（配方见 `content/labs/win2028-29706-pve.md`）。NVMe-oF 远程阵列与物理磁盘性能基准归为 E1。
+
+<PageSources />

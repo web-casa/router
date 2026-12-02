@@ -1,0 +1,145 @@
+---
+title: "Windows Server 2028 嵌套 Hyper-V 与 Gen2 Trusted Launch 实测"
+description: "在 PVE 虚拟机内实测 Windows Server 2028 Build 29706.1000 的嵌套 Hyper-V 安装、VM 配置版本 12.2–12.5（默认 12.3），以及 Gen2 安全启动 + vTPM + 状态/迁移加密配置。"
+pageType: role
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 362 / 363（Build 29706.1000，AMD Ryzen 7 5800 + cpu: host）；Hyper-V 角色 + Gen2 虚拟机 srv2028-trusted（版本 12.3）'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 hyper-v', 'hyper-v 虚拟机版本 12.3 12.5', 'pve 嵌套 hyper-v server 2028', 'hyper-v gen2 vtpm 安全启动', 'trusted launch hyper-v server 2028']
+sources:
+  - label: Microsoft Learn — Windows Server 上的 Hyper-V
+    url: https://learn.microsoft.com/zh-cn/windows-server/virtualization/hyper-v/hyper-v-on-windows-server
+  - label: Microsoft Learn — 在 Hyper-V 中升级虚拟机版本
+    url: https://learn.microsoft.com/zh-cn/windows-server/virtualization/hyper-v/deploy/upgrade-virtual-machine-version-in-hyper-v-on-windows-or-windows-server
+  - label: Microsoft Learn — Hyper-V 第 2 代虚拟机安全设置
+    url: https://learn.microsoft.com/zh-cn/windows-server/virtualization/hyper-v/learn-more/generation-2-virtual-machine-security-settings-for-hyper-v
+sourceHash: 'c51d976e6b656169'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import hypervShot from '../../../../../assets/lab/server-2028/desktop-hyperv-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（嵌套 Hyper-V + Gen2 vTPM）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+在 Proxmox VE 为虚拟机配置 `cpu: host` 后，Windows Server 2028 预览版 Build **29706.1000** 可顺利安装并启动嵌套 **Hyper-V** 角色：
+
+- **VM 配置版本跨越 12.0**：`Get-VMHostSupportedVersion` 实测默认版本为 **`12.3`**（`Windows 11 26H1`），最高常规版本达 **`12.5`**（`Rubidium`），并附带 `254.0`（Pre-release）与 `255.0`（Experimental）。
+- **Gen2 安全启动 + vTPM + 状态加密完整可用**：实测创建 Gen2 虚拟机 `srv2028-trusted`（版本 `12.3`），成功开启 UEFI 安全启动（`MicrosoftWindows`）、本地密钥保护程序 + vTPM（`TpmEnabled = True`）、VBS 启用（`VirtualizationBasedSecurityOptOut = False`）以及状态与实时迁移流量加密（`EncryptStateAndVmMigrationTraffic = True`）。
+- **硬件级机密虚拟机（Confidential VM）仍属 E1**：AMD SEV-SNP / Intel TDX 硬件证明依赖物理服务器 CPU，无法在嵌套 PVE 虚拟机内模拟。
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={hypervShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={hypervShot} alt="Windows Server 2028 Build 29706 中文版 Hyper-V 管理器与 PowerShell 实测画面，展示最高 12.5（默认 12.3）VM 版本以及开启安全启动、vTPM 与状态加密的 Gen2 虚拟机 srv2028-trusted。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：嵌套 Hyper-V 管理器与 PowerShell 实测结果，展示最高支持至 <code>12.5</code>（默认 <code>12.3</code>）的配置版本与 <code>srv2028-trusted</code> 的 Gen2 安全配置。</figcaption>
+  </figure>
+</div>
+
+## 第 1 步：PVE 前置条件与安装 Hyper-V 角色
+
+在 PVE 虚拟机中启用嵌套 Hyper-V 前，确保宿主机已开启硬件虚拟化（AMD `svm` / Intel `vmx`）且虚拟机 CPU 类型设为 `host`（本实验在 PVE 9.2.2 + AMD Ryzen 7 5800 上验证）：
+
+```bash
+# 在 PVE 宿主机执行（若需切换 CPU 类型请先关机）
+qm set 362 --cpu host
+```
+
+先打一份干净快照（`qm snapshot 362 updated-clean`），开机后安装 Hyper-V 及管理工具：
+
+```powershell
+Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart
+```
+
+自动重启后确认 Hyper-V 虚拟机管理服务正常运行：
+
+```powershell
+Get-Service vmms | Select-Object Name, Status, StartType
+```
+
+## 第 2 步：核查 Build 29706.1000 支持的 VM 配置版本
+
+运行 `Get-VMHostSupportedVersion` 查看 Build `29706.1000` 暴露的完整版本表：
+
+```powershell
+Get-VMHostSupportedVersion |
+  Where-Object { $_.Version.Major -ge 12 } |
+  Select-Object Name, Version, IsDefault | Format-Table -AutoSize
+```
+
+VM 362 与 VM 363 实测输出：
+
+| 配置版本 | Hyper-V 报告名称 | 默认值 | 迁移兼容注意 |
+|---|---|---|---|
+| `12.0` | Windows Server 2025 / Windows 11 24H2 | `False` | 若需迁移或导回 Server 2025 宿主机，创建时必须显式指定 `-Version 12.0` |
+| `12.2` | Selenium | `False` | vNext 过渡配置架构 |
+| **`12.3`** | **Windows 11 26H1** | **`True`** | Build `29706.1000` 执行 `New-VM` 时的默认版本 |
+| `12.4` | Krypton | `False` | 预览版配置架构 |
+| **`12.5`** | **Rubidium** | `False` | Build `29706.1000` 最高常规配置版本 |
+| `254.0` / `255.0` | Pre-release / Experimental | `False` | 非生产实验架构，升级后不可降级 |
+
+<Aside type="caution" title="VM 配置版本升级是单向不可逆的">
+按默认版本 `12.3` 创建（或升到 `12.5`）的虚拟机无法迁回 Windows Server 2025 宿主机（最高仅支持 `12.0`）。在混跑 2025 与 2028 的实验环境里，如果打算导出回 2025，创建时请显式加上 `-Version 12.0`。
+</Aside>
+
+## 第 3 步：创建带安全启动、vTPM 与状态加密的 Gen2 虚拟机
+
+在 VM 362 与 VM 363 上实测通过的完整 PowerShell 命令：
+
+```powershell
+$vmName = 'srv2028-trusted'
+
+New-VM -Name $vmName -Generation 2 -MemoryStartupBytes 2GB -NoVHD
+Set-VMProcessor -VMName $vmName -Count 2
+Set-VMFirmware -VMName $vmName -EnableSecureBoot On -SecureBootTemplate MicrosoftWindows
+Set-VMKeyProtector -VMName $vmName -NewLocalKeyProtector
+Enable-VMTPM -VMName $vmName
+Set-VMSecurity -VMName $vmName `
+  -EncryptStateAndVmMigrationTraffic $true `
+  -VirtualizationBasedSecurityOptOut $false
+```
+
+回查确认各项安全开关均已生效：
+
+```powershell
+Get-VM $vmName | Select-Object Name, Generation, Version, State
+Get-VMFirmware $vmName | Select-Object SecureBoot, SecureBootTemplate
+Get-VMSecurity $vmName | Select-Object TpmEnabled, EncryptStateAndVmMigrationTraffic, VirtualizationBasedSecurityOptOut
+```
+
+Build `29706.1000` 实测返回：
+- `Generation`: `2`，`Version`: `12.3`
+- `SecureBoot`: `On`，`SecureBootTemplate`: `MicrosoftWindows`
+- `TpmEnabled`: `True`，`EncryptStateAndVmMigrationTraffic`: `True`，`VirtualizationBasedSecurityOptOut`: `False`
+
+## 许可与机密虚拟机边界（E1）
+
+- **来宾 OSE 数量仍由宿主机版本许可决定**：启用 Hyper-V 角色本身不附带额外 Windows 授权。生产授权下 **Standard** 覆盖最多 2 个 OSE、**Datacenter** 不限 OSE 数量，详见[版本与许可边界](/zh/server/start/editions-licensing/)；预览版不含任何生产使用授权。
+- **Trusted Launch 与硬件机密虚拟机的区别**：Gen2 安全启动 + vTPM + 状态加密可在软件层保护虚拟固件与保存状态（通过本地密钥保护程序或主机保护者服务 HGS）；而完整的硬件内存加密隔离（AMD SEV-SNP / Intel TDX 机密 VM）需要受支持的物理服务器 CPU 与裸机部署。
+
+## 相关
+
+- [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)
+- [Windows Server 2025 的 Hyper-V 角色](/zh/server/roles/hyper-v/)
+- [版本与许可边界](/zh/server/start/editions-licensing/)
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE VM 362 / 363（`--cpu host`）实测通过 Build `29706.1000` 嵌套 Hyper-V 角色安装、`Get-VMHostSupportedVersion`（`12.2`–`12.5`，默认 `12.3`）以及 Gen2 虚拟机 `srv2028-trusted` 的安全启动、vTPM 与状态加密配置（配方见 `content/labs/win2028-29706-pve.md`）。第三层嵌套来宾系统启动、物理硬件级机密虚拟机（SEV-SNP / TDX）与正式版许可条款归为 E1。
+
+<PageSources />

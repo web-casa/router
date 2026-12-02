@@ -1,0 +1,117 @@
+---
+title: "Windows Server 2028 预览版（Build 29706）：相对 2025 真正变了什么"
+description: "PVE 实机测评 Windows Server 2028 Insider Preview Build 29706.1000：默认加固 Server Core、ReFS 启动、原生 NVMe、内置 PowerShell 7.6.9、后量子 TLS 与 2025 选型边界。"
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 362/363/364；Windows Server 2028 Datacenter Preview Build 29706.1000（中英原生双镜像，桌面体验 + 默认加固 Server Core）；UEFI + Secure Boot + vTPM 2.0'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028', 'windows server 2028 预览版', 'server 2028 新特性', 'server vnext 29706', 'windows server 2028 和 2025 区别']
+sources:
+  - label: Microsoft Learn — Windows Server 发布信息
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/windows-server-release-info
+  - label: Microsoft Learn — Windows Server 2025 新增功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/whats-new-windows-server-2025
+  - label: Microsoft Learn — Server Core 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/server-core/what-is-server-core
+  - label: Microsoft Learn — PowerShell 7.6 新增功能
+    url: https://learn.microsoft.com/zh-cn/powershell/scripting/whats-new/what-s-new-in-powershell-76
+sourceHash: '4efd66c65f3a4340'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import winverShot from '../../../../../assets/lab/server-2028/desktop-winver-zh.webp';
+import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-zh.webp';
+import coreHardenedShot from '../../../../../assets/lab/server-2028/core-hardened-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="Insider 预览版（2027-11-01 07:43 UTC+8 过期）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+<Aside type="caution" title="预发布预览版——生产与长期实验请继续留在 Windows Server 2025">
+Build **29706.1000**（`rs_flight.261104-1540`）是首个正式冠名 **Windows Server 2028** 的公开预览版本，属于带有效期限制的评估副本（实测到期时间 **2027/11/1 7:43 UTC+8**，即 `2027-10-31 23:43 UTC`）。请仅将其用于一次性快照实验，不要作为生产环境或长期保存的 homelab 底座。
+</Aside>
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={winverShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={winverShot} alt="Windows Server 2028 Datacenter Build 29706.1000 中文版的系统信息与 winver 窗口，显示 UEFI、安全启动已启用与过期时间 2027/11/1 7:43。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：<code>msinfo32</code> 与 <code>winver</code> 实测显示 Windows Server 2028 Datacenter、版本 Dev（OS 内部版本 29706.1000）、UEFI + 安全启动已启用，过期时间 2027/11/1 7:43。</figcaption>
+  </figure>
+</div>
+
+## 先说结论
+
+Windows Server 2028 预览版（Build 29706）不是一次界面换皮，而是**默认安全与底层存储架构的拐点**。我们在 PVE 上实测最直观的 4 个变化是：
+
+1. **Hardened Server Core 首启即加固**：与桌面体验不同，Server Core 装完首启即默认强制 SMB 签名**且**加密、全三套防火墙配置文件显式入站 `Block`、默认开启 PowerShell 脚本块日志与进程命令行审计，且 `Get-TlsEccCurve` 首位直接启用后量子混合曲线 `secp384r1_mlkem1024`。
+2. **ReFS 启动与原生 NVMe 开箱可用**：安装器支持直接把 `C:` 装到 ReFS 分区（搭配独立 NTFS WinRE 恢复分区）；PVE 挂接虚拟 NVMe 控制器后直接归入 `NvmeDisk` 类（`nvmedisk.sys` 引导加载），不再走传统 SCSI `DiskDrive` 转换层。
+3. **PowerShell 7.6.9 以 MSIX 形式预装**：桌面体验中交互式用户的 `WindowsApps` 已内置 `pwsh.exe`（与 Windows PowerShell `5.1.29706.1000` 并存），但非交互式 `SYSTEM`/Session 0 服务默认不在 `PATH` 中，运维脚本必须注意。
+4. **旧组件清理已落到镜像里**：`WINS` 与 `FS-SMB1` 已从 `Get-WindowsFeature` 彻底消失；WSUS（`UpdateServices`）仍为已弃用但可选安装状态，`VBSCRIPT` 保留为可按需移除的 FoD。
+
+## Build 29706 与 Windows Server 2025 核心对比
+
+| 维度 | Windows Server 2025（26100） | Server 2028 预览版（29706.1000，已实测） |
+|---|---|---|
+| **支持状态** | LTSC 正式版（主流支持至 2029-11-13） | Insider 预览版（`rs_flight`），`2027-11-01 07:43 UTC+8` 到期 |
+| **Server Core 安全基线** | 默认兼容优先，装后自行加固 | **默认安全加固**（SMB 签名+加密、防火墙 Block、审计、ML-KEM-1024） |
+| **TLS 后量子曲线** | 默认传统曲线 | 桌面体验：`X25519_MLKEM768` 首位 · Server Core：`secp384r1_mlkem1024` 首位 |
+| **系统启动文件系统** | NTFS | 支持 **ReFS 启动**（需独立 NTFS WinRE 分区） |
+| **NVMe 驱动栈** | 传统 `stornvme` + SCSI `DiskDrive` | **原生 NVMe**（`NvmeDisk` / `nvmedisk.sys` 运行中，另内置 `stornvmeofi.sys`） |
+| **内置 PowerShell** | Windows PowerShell 5.1 | **PowerShell 7.6.9**（MSIX `Microsoft.PowerShell`）+ Windows PowerShell 5.1 |
+| **SMB 策略控制器** | 无 | 需 **Build 29707+** FoD（`29706.1000` 内实测为 0 条 cmdlet） |
+| **Hyper-V VM 配置版本** | 最高 12.0 | 默认 **12.3**（`26H1`），最高支持 **12.5**（`Rubidium`） |
+| **云与本地管理** | Azure Arc + WAC | 设置内原生 **访问工作或学校账户**（Entra ID）+ 默认已装 `AzureArcSetup`、`WacSetup`、`OpenSSH.Server` |
+| **废弃与移除角色** | SMB1 / WINS 已弃用 | **`WINS` 与 `FS-SMB1` 已从角色列表移除**；WSUS 仍可用但已弃用；`VBSCRIPT` 为 FoD |
+
+## 实验室一手实测画面
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={coreHardenedShot.src} target="_blank" rel="noreferrer">
+      <Image src={coreHardenedShot} alt="Windows Server 2028 默认加固 Server Core 实测输出，展示 SMB 签名加密为 True、防火墙三配置均为 Block、ML-KEM-1024 曲线与脚本块日志开启。" />
+    </a>
+    <figcaption>VM 364（默认加固 Server Core）：SMB 签名与加密默认强制开启，三套防火墙入站显式 Block，<code>secp384r1_mlkem1024</code> 位于 TLS 曲线首位，脚本块与命令行审计首启即生效。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wuShot.src} target="_blank" rel="noreferrer">
+      <Image src={wuShot} alt="Windows Server 2028 Build 29706 中文版的 Windows 更新界面，显示使用的是最新版本以及 Windows 预览体验计划入口。" />
+    </a>
+    <figcaption>VM 362 安装完待装的 Defender/MSRT 更新后，Windows 更新显示 Build 29706.1000 已是当前最新状态（未额外加入 Insider 推送频道）。</figcaption>
+  </figure>
+</div>
+
+## 谁现在该测 29706，谁应该继续观望
+
+- **建议立刻用快照虚拟机测试 29706 的人**：
+  - 有自动化部署 Server Core、Ansible / WinRM / SMB 共享脚本，需要提前验证 **Hardened Server Core** 默认策略会挡掉哪些旧调用；
+  - 维护老旧业务系统，需要摸底 NTLM、未加密 SMB、WINS、VBScript 或 WSUS 依赖；
+  - 想提前跑通 **ReFS 启动**分区布局（`Autounattend.xml` + 独立 NTFS WinRE）或验证 **PowerShell 7.6.9** MSIX 路径差异。
+- **建议留在 Windows Server 2025 的人**：
+  - 需要长期稳定运行的 homelab、打算保留的 AD DS 域控，或依赖第三方备份/监控代理；
+  - 无法接受预览版已知缺陷——微软已记录 Build 29706 在部分 TLS 服务器协商后量子混合密钥交换时可能触发 LSASS 崩溃竞态问题。
+
+## Server 2028 预览版系列导航
+
+1. [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)——q35 / OVMF / VirtIO 全流程、更新核验与干净快照策略。
+2. [默认加固 Server Core：首启到底锁死了什么](/zh/server/2028/hardened-server-core/)——与桌面体验逐项实测对比及受控放宽方法。
+3. [ReFS 启动与原生 NVMe](/zh/server/2028/refs-boot-nvme/)——独立 NTFS WinRE 分区结构与 `NvmeDisk` / `nvmedisk.sys` 实测。
+4. [内置 PowerShell 7.6.9 与 SMB 策略控制器](/zh/server/2028/powershell7-smb-policy/)——MSIX `WindowsApps` 路径坑点与 Build 29706 / 29707+ 边界。
+5. [废弃组件、升级基线与迁移准备](/zh/server/2028/deprecations-upgrade/)——已移除角色核查、Build 29531 升级基线与 WSUS/VBScript 迁移清单。
+6. [Entra ID、Intune 与 Azure Arc 管理边界](/zh/server/2028/entra-intune/)——原生云纳管入口与本地 AD DS 的职责划分。
+7. [嵌套 Hyper-V 与 Gen2 Trusted Launch](/zh/server/2028/hyperv-trusted-launch/)——VM 配置版本 `12.3`–`12.5`、vTPM、安全启动与状态加密实测。
+
+## 实验室边界
+
+本文所有 Build `29706.1000` 实机结论均为 **E2**（2026-12-02 于 PVE VM 362 / 363 / 364 实测，完整配方见 `content/labs/win2028-29706-pve.md`）。云侧 Entra ID / Intune 实际租户纳管、NVMe-oF 网络存储阵列与正式版许可条款尚未定稿，均归为 **E1** 文档边界。
+
+<PageSources />

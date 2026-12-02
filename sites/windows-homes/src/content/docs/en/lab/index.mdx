@@ -3,11 +3,11 @@ title: "The lab: how a page earns its evidence badge"
 description: "Every page on this site carries an evidence level. This is what E1, E2 and E3 mean, which machines produce them, and what a badge does not claim."
 pageType: lab
 tested: false
-testedBuilds: ['26300.9457', '26100.33650']
+testedBuilds: ['26300.9457', '26100.33650', '29706.1000']
 edition: Pro (26H2) / Server
 arch: x64
 evidenceLevel: E1
-lastVerifiedAt: '2026-10-29'
+lastVerifiedAt: '2026-12-02'
 aliases: ['lab', 'evidence level', 'how pages are tested']
 sources:
   - label: Proxmox Wiki — Windows 11 guest best practices
@@ -23,9 +23,9 @@ import EvidenceBadge from '@components/EvidenceBadge.astro';
 import { Aside } from '@astrojs/starlight/components';
 import PageSources from '@components/PageSources.astro';
 
-<BuildCard build="26300.9457 / 26100.33650" edition="Pro (26H2) / Server" arch="x64" support="Lab methodology (E1)" verified="2026-10-29" />
+<BuildCard build="26300.9457 / 26100.33650 / 29706.1000" edition="Pro (26H2) / Server 2025 & 2028 Preview" arch="x64" support="Lab methodology (E1)" verified="2026-12-02" />
 
-<EvidenceBadge level="E1" date="2026-10-29" />
+<EvidenceBadge level="E1" date="2026-12-02" />
 
 ## The short answer
 
@@ -45,11 +45,12 @@ A badge is a **claim about method, not about your machine**. E2 means "this work
 |---|---|
 | Host | Proxmox VE, 16 cores, 31 GB |
 | Client VM | Windows 11 Pro 26H2, `26300.9457` |
-| Server VM | Windows Server (LTSC), `26100.33650` |
+| Server VM (LTSC) | Windows Server 2025, `26100.33650` |
+| Server VMs (Preview) | Windows Server 2028 Preview, `29706.1000` (VMs 362/363 Desktop `zh-CN`/`en-US`; VM 364 Hardened Core + ReFS Boot) |
 | Media | official ISO, SHA-256 recorded before install |
 | Snapshots | taken before each destructive step |
 
-The VMs are stopped when they are not in use. A page that says "verified 2026-10-29" records the date the run happened, not the date the page was edited.
+The VMs are stopped when they are not in use. A page that says "verified 2026-12-02" records the date the run happened, not the date the page was edited.
 
 ## What a badge does not claim
 
@@ -69,6 +70,7 @@ Some pages are E1 only — they explain documented behaviour without a run behin
 
 - [Windows downloads: official sources](/en/downloads/)
 - [Which Windows 11? 26H2, 25H2, LTSC and ARM64](/en/windows/start/versions/)
+- [Windows Server 2028 Preview (Build 29706): what actually changed from 2025](/en/server/2028/whats-new/)
 
 ## Lab boundary
 

@@ -1,14 +1,72 @@
 ---
 title: Windows Server
-description: 面向学生与 homelab 的 Windows Server 2025：版本、许可、PVE 安装、AD DS 与可重建实验室。
-sourceHash: 'bbe83c4dc5a9737d'
+description: 面向学生与 homelab 的 Windows Server 2025 正式版与 Windows Server 2028 预览版（Build 29706）：版本、许可、PVE 安装、AD DS 与可重建实验室。
+sourceHash: 'f60285b3c5f42b5c'
 ---
 
 <div class="wh-home wh-hub">
 
 <p class="area-lede">先在 PVE 上跑起来、安全地弄坏、再从模板重建。学角色，也学许可。</p>
 
-<p class="wh-hub-meta"><span>51 篇托管指南</span> · Windows Server 2025 · E1 文档 + E2 实验室</p>
+<p class="wh-hub-meta"><span>51 篇托管指南 + 8 篇 Server 2028 预览版</span> · Windows Server 2025 LTSC 基线 · E1 文档 + E2 实验室</p>
+
+<section class="wh-section">
+  <div class="wh-section-head">
+    <p class="wh-kicker">预览版专题 · Build 29706.1000</p>
+    <h2>Windows Server 2028 预览版（E2 实测系列）</h2>
+    <p>稳定实验继续放在 Server 2025；这 8 篇 PVE 实机指南带你提前摸清 Server 2028 的默认拐点——默认加固 Server Core、ReFS 启动、原生 NVMe、PowerShell 7.6.9 与已移除的旧角色。</p>
+  </div>
+  <div class="wh-use-grid wh-hub-grid">
+    <a class="wh-use" href="/zh/server/2028/whats-new/">
+      <span class="wh-type">预览 · E2</span>
+      <h3>相对 Server 2025 真正变了什么</h3>
+      <p>Build 29706.1000 逐项实测对比、到期边界与现阶段测试建议。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/pve-install/">
+      <span class="wh-type">安装 · E2</span>
+      <h3>在 PVE 上安装 Server 2028 预览版</h3>
+      <p>q35 / OVMF / vTPM、VirtIO 驱动、Windows 更新核验与可复用快照。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/hardened-server-core/">
+      <span class="wh-type">安全 · E2</span>
+      <h3>默认加固 Server Core 详解</h3>
+      <p>SMB 签名+加密、防火墙 Block、ML-KEM-1024、审计与受控放宽。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/refs-boot-nvme/">
+      <span class="wh-type">存储 · E2</span>
+      <h3>ReFS 启动与原生 NVMe</h3>
+      <p>独立 NTFS WinRE 的 GPT 布局与 NvmeDisk / nvmedisk.sys 实测。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/powershell7-smb-policy/">
+      <span class="wh-type">运维 · E2</span>
+      <h3>PowerShell 7.6.9 与 SMB 策略</h3>
+      <p>MSIX WindowsApps Session 0 路径坑点、后量子 TLS 与 Build 29707+ 边界。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/deprecations-upgrade/">
+      <span class="wh-type">清单 · E2</span>
+      <h3>废弃组件与迁移准备</h3>
+      <p>WINS / FS-SMB1 已移除、WSUS 与 VBScript 核查及 Build 29531 升级基线。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/entra-intune/">
+      <span class="wh-type">身份 · E1</span>
+      <h3>Entra ID、Intune 与 Azure Arc</h3>
+      <p>设置原生工作/学校入口与本地 AD DS、混合模式、Arc 治理边界。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+    <a class="wh-use" href="/zh/server/2028/hyperv-trusted-launch/">
+      <span class="wh-type">角色 · E2</span>
+      <h3>嵌套 Hyper-V 与 Trusted Launch</h3>
+      <p>VM 配置版本 12.3–12.5、Gen2 安全启动、vTPM 与状态/迁移加密。</p>
+      <span class="wh-arrow">→</span>
+    </a>
+  </div>
+</section>
 
 <section class="wh-section">
   <div class="wh-section-head">

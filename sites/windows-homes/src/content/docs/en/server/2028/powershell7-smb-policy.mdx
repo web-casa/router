@@ -1,0 +1,141 @@
+---
+title: "PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller in Server 2028"
+description: "Hands-on inspection of pre-installed PowerShell 7.6.9 MSIX (and the Session 0 PATH trap), post-quantum TLS curves, SMB defaults, and why SMB Policy Controller requires Build 29707+."
+pageType: admin
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+riskLevel: R1
+track: stable
+testEnvironment: 'PVE 9.2.2 VMs 362/363/364; Windows Server 2028 Datacenter Preview Build 29706.1000 (Desktop Experience & Hardened Server Core)'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 powershell 7', 'pwsh msix session 0', 'smb policy controller windows server 2028', 'ml-kem windows server 2028', 'x25519_mlkem768']
+sources:
+  - label: Microsoft Learn — What's new in PowerShell 7.6
+    url: https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-76
+  - label: Microsoft Learn — PowerShell overview
+    url: https://learn.microsoft.com/en-us/powershell/scripting/overview
+  - label: Microsoft Learn — SMB Policy Controller
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-policy-controller
+  - label: Microsoft Learn — SMB security enhancements
+    url: https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import cryptoSmbShot from '../../../../../assets/lab/server-2028/desktop-crypto-smb-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="Lab (PS 7.6.9 MSIX + TLS/SMB)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+Three runtime and protocol findings from Build **29706.1000** matter immediately for automation scripts:
+
+1. **PowerShell 7.6.9 ships in-box as MSIX (`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`):** interactive desktop users get `pwsh.exe` via `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe` alongside Windows PowerShell `5.1.29706.1000`, **but non-interactive `SYSTEM` / Session 0 tasks do not have `pwsh.exe` on `PATH` by default**.
+2. **Post-quantum TLS key exchange is active out of the box:** Desktop Experience leads `Get-TlsEccCurve` with `X25519_MLKEM768`, whereas [Hardened Server Core](/en/server/2028/hardened-server-core/) leads with `secp384r1_mlkem1024`.
+3. **SMB Policy Controller is not in Build 29706:** `Get-Command *Smb*Intent*,*Smb*Policy*` returns **0 cmdlets** on Build `29706.1000`. Microsoft's documentation specifies **Build 29707 or later** for the SMB Policy Controller Feature-on-Demand.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={cryptoSmbShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={cryptoSmbShot} alt="Windows Server 2028 Build 29706 Desktop Experience terminal showing PowerShell 7.6.9 MSIX via WindowsApps, PowerShell 5.1.29706.1000, Get-TlsEccCurve starting with X25519_MLKEM768, SMB configuration, and 0 SMB Policy Controller cmdlets." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>, interactive Session 1): PowerShell <code>7.6.9</code> resolves via <code>%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe</code> alongside Windows PowerShell <code>5.1.29706.1000</code>, <code>X25519_MLKEM768</code> is active, and SMB Policy Controller cmdlets are absent in Build 29706.</figcaption>
+  </figure>
+</div>
+
+## PowerShell 7.6.9 MSIX vs the Session 0 `SYSTEM` trap
+
+Inside an interactive Administrator session on VM 363 (`win2028-en`), both shells coexist cleanly:
+
+```powershell
+pwsh -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString(); (Get-Command pwsh).Source'
+powershell -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+Get-AppxPackage Microsoft.PowerShell | Select-Object Name, PackageFullName, Version
+```
+
+Observed output on Build `29706.1000`:
+
+| Context | Shell / package | Verified result |
+|---|---|---|
+| Interactive user (Desktop Experience) | `pwsh.exe` | `7.6.9` at `C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe` |
+| MSIX package (Desktop Experience) | `Microsoft.PowerShell` | `Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe` |
+| Side-by-side legacy shell | `powershell.exe` | `5.1.29706.1000` (still required by several inbox Windows modules) |
+| Non-interactive `SYSTEM` / Session 0 (`qm guest exec`, services) | `Get-Command pwsh` | **Not found on `PATH`** (MSIX execution alias is per-user under `WindowsApps`) |
+| Hardened Server Core (VM 364, Session 0 `SYSTEM`) | `pwsh` / `AppxPackage` | Not present under `Program Files` or `SYSTEM` Appx list |
+
+<Aside type="caution" title="Do not assume `pwsh` works in Scheduled Tasks, services, or QEMU Guest Agent scripts">
+Because the pre-installed PowerShell 7.6.9 on Desktop Experience is packaged as an MSIX app execution alias under `%LOCALAPPDATA%\Microsoft\WindowsApps\`, a script triggered by Task Scheduler as `SYSTEM`, a Windows service, or `qm guest exec` will fail if it calls bare `pwsh`. Keep `SYSTEM`-context automation on `powershell.exe` (5.1) unless you install the machine-wide PowerShell 7 MSI into `C:\Program Files\PowerShell\7\`.
+</Aside>
+
+## Post-quantum TLS curves and Build 29706 known issue
+
+Inspect active Schannel elliptic / post-quantum hybrid curves on any Build 29706 host:
+
+```powershell
+Get-TlsEccCurve
+```
+
+| Edition option | Observed `Get-TlsEccCurve` order (Build 29706.1000) |
+|---|---|
+| **Desktop Experience** (VM 362 / 363) | `X25519_MLKEM768`, `curve25519`, `NistP256`, `NistP384` |
+| **Hardened Server Core** (VM 364) | `secp384r1_mlkem1024`, `x25519_mlkem768`, `curve25519`, `mlkem1024`, `nistP384`, `nistP256`, `nistP521` |
+
+Note two operational details before pointing legacy TLS proxies or monitoring appliances at Server 2028:
+
+1. **Larger ClientHello / ServerHello payloads:** ML-KEM hybrid key shares increase TLS handshake packet sizes; middleboxes or strict IDS rules that inspect fixed handshake lengths can drop connections.
+2. **Build 29706 known issue:** Microsoft documented a race condition in Build 29706 where TLS hybrid post-quantum key exchange can cause `lsass.exe` to crash on a TLS server. Snapshot before stress-testing TLS services (IIS, LDAPS, WinRM over HTTPS, RDP).
+
+## Desktop vs Server Core SMB posture
+
+Run the same SMB inspection on both images to see the real difference in defaults:
+
+```powershell
+Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EncryptData, RejectUnencryptedAccess, EnableSMB1Protocol
+Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableInsecureGuestLogons
+```
+
+| Setting | Desktop Experience (VM 362 / 363) | Hardened Server Core (VM 364) |
+|---|---|---|
+| Server `RequireSecuritySignature` | `False` | **`True`** |
+| Server `EncryptData` | `False` | **`True`** |
+| Server `RejectUnencryptedAccess` | `True` | `True` |
+| Server `EnableSMB1Protocol` | `False` | `False` |
+| Client `RequireSecuritySignature` | `True` | `True` |
+| Client `EnableInsecureGuestLogons` | `False` | `False` |
+
+On Desktop Experience, `RejectUnencryptedAccess` is `True` (so any share explicitly marked encrypted rejects downgrade), while global `EncryptData` and server-side `RequireSecuritySignature` stay `False` for broader compatibility. On Hardened Server Core, both are forced `True` from first boot.
+
+## SMB Policy Controller: Build 29706 vs 29707+ boundary
+
+Microsoft's SMB Policy Controller introduces intent-based SMB configuration (declarative intents rather than scattered registry keys and `Set-SmbServerConfiguration` calls). However, checking Build **29706.1000** directly shows it is **not present yet**:
+
+```powershell
+Get-Command *Smb*Intent*,*Smb*Policy*
+# Output on Build 29706.1000: (empty — 0 cmdlets)
+```
+
+Per Microsoft Learn's SMB Policy Controller documentation (E1):
+
+- **Minimum build:** Windows Server Insider Preview **Build 29707 or later** (one build newer than the `29706.1000` ISO tested here).
+- **Installation caveat:** when you move to Build 29707+, enable the Feature-on-Demand using native `dism.exe` rather than DISM PowerShell cmdlets inside PowerShell 7, because DISM PowerShell cmdlet wrappers can fail under PowerShell 7 contexts.
+
+## Related
+
+- [Hardened Server Core: what is locked down by default](/en/server/2028/hardened-server-core/)
+- [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/)
+- [Deprecations, upgrade baseline and migration prep](/en/server/2028/deprecations-upgrade/)
+
+## Lab boundary
+
+E2 for PowerShell `7.6.9` MSIX (`Microsoft.PowerShell_7.6.9.0_x64__8wekyb3d8bbwe`), Session 0 vs Session 1 `PATH` behaviour, `Get-TlsEccCurve`, SMB defaults, and the absence of SMB Policy Controller cmdlets on Build `29706.1000` (`content/labs/win2028-29706-pve.md`, 2026-12-02). E1 for enabling and running SMB Policy Controller intents, which requires Build `29707` or later.
+
+<PageSources />

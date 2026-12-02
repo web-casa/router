@@ -1,0 +1,122 @@
+---
+title: "Windows Server 2028 deprecations, upgrade baseline and migration prep"
+description: "What is already removed in Build 29706 (WINS, FS-SMB1), what stays deprecated (WSUS, VBScript FoD), the Build 29531 clean-install baseline, and a pre-migration audit script."
+pageType: checklist
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VMs 362/363 (Build 29706.1000, en-US & zh-CN, Desktop Experience); Windows Update verified 2026-12-02'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 removed features', 'windows server 2028 wins removed', 'windows server 2028 wsus deprecated', 'windows server 2028 vbscript', 'server 2028 upgrade baseline 29531']
+sources:
+  - label: Microsoft Learn — Features removed or no longer developed starting with Windows Server 2025
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/removed-deprecated-features-windows-server-2025
+  - label: Microsoft Learn — Windows Server release information
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/windows-server-release-info
+  - label: Microsoft Learn — Install Windows Server
+    url: https://learn.microsoft.com/en-us/windows-server/get-started/install-windows-server
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import deprecationsShot from '../../../../../assets/lab/server-2028/desktop-deprecations-en.webp';
+import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="Lab (Feature & Capability audit)" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## The short answer
+
+Checking roles and Features-on-Demand directly inside Build **29706.1000** separates what is **already gone** from what is merely **deprecated**:
+
+- **Removed from `Get-WindowsFeature`:** the **`WINS`** Server role and **`FS-SMB1`** no longer exist as installable server features. (RSAT `WINS-Server-Tools` remains `Available` solely to administer older hosts.)
+- **Deprecated but still installable:** **WSUS (`UpdateServices*`)** remains `Available` in Build 29706, and **`VBSCRIPT~~~~`** is still `Installed` as a removable Feature-on-Demand so you can test removing it before Microsoft removes it completely.
+- **Pre-installed management capabilities:** `OpenSSH.Client`, `OpenSSH.Server`, `AzureArcSetup`, and `WacSetup` all ship `Installed` out of the box.
+- **Preview upgrade baseline:** Microsoft notes that Insider Preview builds older than **Build 29531** cannot in-place upgrade to Build `29706` — clean install is required.
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={deprecationsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={deprecationsShot} alt="Windows Server 2028 Build 29706 PowerShell audit showing UpdateServices Available, WINS and FS-SMB1 absent, and AzureArcSetup, OpenSSH, VBSCRIPT, and WacSetup Installed." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>): <code>UpdateServices*</code> remains Available, <code>WINS</code> and <code>FS-SMB1</code> are absent from <code>Get-WindowsFeature</code>, and five management/legacy capabilities are pre-installed.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wuShot.src} target="_blank" rel="noreferrer">
+      <Image src={wuShot} alt="Windows Update settings on Windows Server 2028 Build 29706 showing up to date after installing MSRT and Defender updates." />
+    </a>
+    <figcaption>VM 363 Windows Update (2026-12-02): MSRT (<code>KB890830</code>) and Defender updates (<code>KB2267602</code>, <code>KB4052623</code>) install cleanly; moving to a newer Server vNext build requires Insider flight enrollment or a newer ISO.</figcaption>
+  </figure>
+</div>
+
+## Verified role and capability matrix (Build 29706.1000)
+
+Run this single audit block on your test VM:
+
+```powershell
+Get-WindowsFeature *UpdateServices*,*WINS*,*SMB1* | Select-Object Name, InstallState
+Get-WindowsCapability -Online |
+  Where-Object Name -match 'VBSCRIPT|OpenSSH|AzureArc|WacSetup' |
+  Select-Object Name, State
+```
+
+| Feature / capability | Observed state in Build 29706.1000 | Migration implication |
+|---|---|---|
+| `WINS` (Server role) | **Absent** | Finish migrating NetBIOS name resolution to DNS before planning Server 2028. |
+| `WINS-Server-Tools` (RSAT) | `Available` (not installed) | Remote administration only for legacy WINS hosts during transition. |
+| `FS-SMB1` | **Absent** | Legacy scanners, NAS boxes, or industrial gear locked to SMBv1 must be isolated or upgraded. |
+| `UpdateServices*` (WSUS) | `Available` (deprecated) | Still installs in 29706, but receives no new features; plan move to Azure Update Manager, Intune, or Windows Update for Business. |
+| `VBSCRIPT~~~~` | `Installed` (FoD, deprecated) | Test uninstalling it now (`Remove-WindowsCapability`) to expose hidden GPO logon scripts or legacy installers. |
+| `OpenSSH.Server~~~~0.0.1.0` | `Installed` | Available without external downloads; enable `sshd` explicitly when needed. |
+| `AzureArcSetup~~~~` / `WacSetup~~~~` | `Installed` | Built-in onboarding hooks for Azure Arc and Windows Admin Center. |
+
+## Test removing VBScript before Microsoft drops it
+
+Because `VBSCRIPT~~~~` is already isolated as a Feature-on-Demand, you can run a safe dry-run on a snapshot VM:
+
+```powershell
+# Take a PVE snapshot first
+Remove-WindowsCapability -Online -Name VBSCRIPT~~~~
+# Reboot, then test logon scripts, scheduled tasks, and LOB installers
+```
+
+If an internal tool silently breaks (for example `cscript.exe` `.vbs` wrapper scripts, legacy MSI custom actions, or old Office/IIS scripts), migrate that script to PowerShell before Server 2028 GA rather than discovering it during a production cutover.
+
+## Upgrade, firmware, and Windows Update rules
+
+| Topic | Verified / documented boundary |
+|---|---|
+| **From older Server vNext Insider builds** | Builds earlier than **29531** cannot in-place upgrade to **29706** — perform a clean install (E1, Microsoft announcement). |
+| **From Windows Server 2025 / 2022** | Do **not** in-place upgrade a production Server 2025/2022 host into an Insider Preview. Test clean installs or cloned VMs; GA upgrade paths are only finalised at release. |
+| **Firmware (BIOS vs UEFI)** | Legacy BIOS is on the deprecation path; build all new VMs and hardware on **UEFI + GPT + Secure Boot + TPM 2.0** (verified on PVE `q35` + `ovmf` + `tpmstate0`). |
+| **Windows Update on 29706.1000** | On 2026-12-02, WU installed `KB890830` (MSRT), `KB2267602` (Defender intelligence), and `KB4052623` (Defender platform `4.18.26100.4`) with 0 remaining updates. No newer OS flight is pushed unless you enrol in Windows Insider. |
+| **Build 29706 known issue** | TLS hybrid post-quantum key exchange race condition can crash `lsass.exe` on TLS servers; keep TLS-heavy experiments on disposable snapshots. |
+
+<Aside type="tip" title="Run a pre-migration audit on your current Server 2022 / 2025 hosts">
+Before building a Server 2028 target environment, run a quick read-only inventory on existing servers:
+- Check firmware mode: `Confirm-SecureBootUEFI` / `$env:firmware_type` (must be `UEFI`).
+- Check legacy roles: `Get-WindowsFeature WINS, FS-SMB1, UpdateServices` (plan replacements for anything `Installed`).
+- Check unsigned SMB clients: audit Event ID `31017` / `31018` in `Microsoft-Windows-SMBServer/Audit` before adopting [Hardened Server Core](/en/server/2028/hardened-server-core/).
+- Check backup & monitoring agents: confirm vendor support for `NvmeDisk` device class and ReFS Boot if you plan to adopt [ReFS Boot & Native NVMe](/en/server/2028/refs-boot-nvme/).
+</Aside>
+
+## Related
+
+- [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/)
+- [Install Windows Server 2028 Preview on PVE](/en/server/2028/pve-install/)
+- [PowerShell 7.6.9, post-quantum TLS and SMB Policy Controller](/en/server/2028/powershell7-smb-policy/)
+
+## Lab boundary
+
+E2 for `Get-WindowsFeature`, `Get-WindowsCapability -Online`, and Windows Update results on Build `29706.1000` (PVE VMs 362 & 363, `content/labs/win2028-29706-pve.md`, 2026-12-02). E1 for the Build 29531 in-place upgrade floor, legacy BIOS deprecation timeline, and future GA upgrade paths from Windows Server 2025/2022.
+
+<PageSources />

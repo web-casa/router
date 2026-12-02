@@ -1,0 +1,94 @@
+---
+title: "Microsoft Entra ID, Intune and Azure Arc in Windows Server 2028"
+description: "How Windows Server 2028 Preview exposes native Settings Entra ID join alongside pre-installed Azure Arc Setup, and when to use AD DS, Hybrid, Intune, or Azure Arc."
+pageType: concept
+tested: false
+testedBuilds: ['29706.1000']
+edition: Datacenter (Preview)
+arch: x64
+evidenceLevel: E1
+riskLevel: R1
+track: stable
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 entra id', 'windows server 2028 intune', 'windows server azure arc', 'dsregcmd windows server 2028', 'access work or school windows server']
+sources:
+  - label: Microsoft Learn — Microsoft Entra device management overview
+    url: https://learn.microsoft.com/en-us/entra/identity/devices/overview
+  - label: Microsoft Learn — What is Microsoft Intune?
+    url: https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/what-is-intune
+  - label: Microsoft Learn — Azure Arc-enabled servers overview
+    url: https://learn.microsoft.com/en-us/azure/azure-arc/servers/overview
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import entraSettingsShot from '../../../../../assets/lab/server-2028/desktop-entra-settings-en.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter (Preview)" arch="x64" support="UI & local capability verified; cloud join E1" verified="2026-12-02" />
+
+<EvidenceBadge level="E1" date="2026-12-02" />
+
+<Aside type="note" title="Why this page is marked E1">
+We verified the native **Settings → Accounts → Access work or school** entry, `dsregcmd /status`, and pre-installed `AzureArcSetup~~~~` locally on PVE VMs 362 and 363 (Build `29706.1000`). Because this lab does not enrol preview VMs into a live Microsoft Entra ID or Intune tenant, end-to-end cloud join and MDM policy delivery remain **E1** (vendor-documented behaviour).
+</Aside>
+
+## The short answer
+
+Windows Server 2028 expands cloud-native server management without forcing every server off on-premises Active Directory:
+
+- **Native Entra ID join entry in Settings:** Desktop Experience exposes **Settings → Accounts → Access work or school → Connect**, making cloud identity onboarding visible alongside traditional domain join.
+- **Azure Arc onboarding pre-staged:** `AzureArcSetup~~~~` is `Installed` out of the box in Build `29706.1000` (alongside `WacSetup~~~~` and `OpenSSH.Server`).
+- **Choose by workload, not hype:** core infrastructure roles (AD DS domain controllers, Kerberos-dependent file clusters, legacy internal apps) still belong on **AD DS**; edge, branch, DMZ, or standalone servers are the main candidates for **Entra ID + Intune** or **Azure Arc**.
+
+<div class="shot-grid wh-lead-shot">
+  <figure>
+    <a class="shot-link" href={entraSettingsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={entraSettingsShot} alt="Windows Server 2028 Build 29706 Settings Accounts Access work or school page showing Add a work or school account Connect button." />
+    </a>
+    <figcaption>VM 363 (<code>win2028-en</code>): Settings → Accounts → Access work or school natively exposes the work/school (Microsoft Entra ID) connection entry on Windows Server 2028 Preview.</figcaption>
+  </figure>
+</div>
+
+## Choosing between AD DS, Hybrid, Entra + Intune, and Azure Arc
+
+| Management model | Best fit on Windows Server | What handles policy & patching | Watch out |
+|---|---|---|---|
+| **On-prem AD DS** | Domain controllers, internal Kerberos/LDAP file & SQL servers, isolated labs | Group Policy (GPO) + local update tooling | Requires line-of-sight to DCs; no cloud posture view on its own |
+| **Hybrid (AD DS + Entra / Arc)** | Existing enterprise AD environments adopting cloud governance gradually | GPO on-prem + Azure Arc extensions / Azure Update Manager | Avoid conflicting GPO and cloud policy definitions on the same setting |
+| **Microsoft Entra ID + Intune** | Standalone branch, DMZ, or cloud-first servers without local AD DS | Intune MDM policies, compliance baselines, cloud update rings | Verify workload support before dropping AD DS (roles like AD DS itself and many legacy Kerberos apps still require domain join) |
+| **Azure Arc-enabled servers** | Multi-cloud, PVE, or bare-metal servers managed from Azure control plane | Azure Policy guest configuration, Azure Update Manager, Defender for Cloud | Ongoing Azure Arc / extension licensing and outbound HTTPS connectivity |
+
+## Local pre-flight checks on Build 29706.1000
+
+Before joining a test tenant or onboarding to Azure Arc, check the server's current join state and pre-installed onboarding capability locally:
+
+```powershell
+# Inspect Entra ID / AD DS / MDM registration state
+dsregcmd /status | Select-String 'AzureAdJoined|EnterpriseJoined|DomainJoined|WorkplaceJoined|TenantName'
+
+# Confirm Azure Arc Setup capability is present
+Get-WindowsCapability -Online -Name AzureArcSetup~~~~ | Select-Object Name, State
+```
+
+On a freshly installed Build `29706.1000` VM (VM 362 / 363), all four `dsregcmd` flags start at `NO` and `AzureArcSetup~~~~` reports `State : Installed`.
+
+## Practical guardrails for preview testing
+
+1. **Use a dedicated test tenant only:** never join a time-limited Insider Preview VM (`expires 2027-10-31 UTC`) to a production Microsoft Entra ID or Intune tenant, where stale device objects and preview compliance states create cleanup overhead.
+2. **Snapshot before enrolling:** take a clean PVE snapshot before running `Connect` or Azure Arc onboarding so you can cleanly revert the OS state (and remember to delete the device record on the cloud tenant side if you roll back a snapshot, otherwise trust tokens desynchronise).
+3. **Expect Server Core differences:** Server Core does not include the Settings GUI; cloud onboarding on Server Core uses CLI / Azure Arc agent scripts rather than the Settings app.
+
+## Related
+
+- [Windows Server 2028 Preview: what actually changed from 2025](/en/server/2028/whats-new/)
+- [Hardened Server Core: what is locked down by default](/en/server/2028/hardened-server-core/)
+- [Deprecations, upgrade baseline and migration prep](/en/server/2028/deprecations-upgrade/)
+
+## Lab boundary
+
+E1 overall. Local UI inspection (**Settings → Accounts → Access work or school**), `dsregcmd /status`, and `AzureArcSetup~~~~` presence were observed on Build `29706.1000` (PVE VMs 362 & 363, `content/labs/win2028-29706-pve.md`, 2026-12-02). Live Microsoft Entra ID join, Intune policy assignment, and Azure Arc onboarding were not executed against a cloud tenant in this lab.
+
+<PageSources />

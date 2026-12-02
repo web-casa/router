@@ -1,0 +1,123 @@
+---
+title: "Windows Server 2028 废弃组件、升级基线与迁移准备"
+description: "实测 Build 29706.1000 中已彻底移除的角色（WINS、FS-SMB1）、仍处于弃用态的组件（WSUS、VBScript FoD）、Build 29531 升级基线，以及面向 Server 2022/2025 的迁移前摸底清单。"
+pageType: checklist
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter（预览版）
+arch: x64
+evidenceLevel: E2
+riskLevel: R2
+track: stable
+testEnvironment: 'PVE 9.2.2 VM 362/363（Build 29706.1000，中英双镜像，桌面体验）；2026-12-02 Windows 更新实测'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+aliases: ['windows server 2028 移除功能', 'windows server 2028 wins 移除', 'windows server 2028 wsus 弃用', 'windows server 2028 vbscript', 'server 2028 升级基线 29531']
+sources:
+  - label: Microsoft Learn — 从 Windows Server 2025 开始删除或不再开发的功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/removed-deprecated-features-windows-server-2025
+  - label: Microsoft Learn — Windows Server 发布信息
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/windows-server-release-info
+  - label: Microsoft Learn — 安装 Windows Server
+    url: https://learn.microsoft.com/zh-cn/windows-server/get-started/install-windows-server
+sourceHash: '177e703f5e5a31c6'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import deprecationsShot from '../../../../../assets/lab/server-2028/desktop-deprecations-zh.webp';
+import wuShot from '../../../../../assets/lab/server-2028/desktop-wu-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter（预览版）" arch="x64" support="实验室（角色与 FoD 核查）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+直接在 Build **29706.1000** 内部核查角色与按需功能（FoD），可以把“**已经彻底删除**”和“**仅标记弃用**”区分清楚：
+
+- **已从 `Get-WindowsFeature` 移除**：**`WINS`** 服务器角色与 **`FS-SMB1`** 在 29706 镜像中均已不存在（仅保留 `WINS-Server-Tools` 远程管理工具处于 `Available`，用于过渡期管理老服务器）。
+- **已弃用但仍可安装 / 仍预装**：**WSUS（`UpdateServices*`）** 仍为 `Available`，**`VBSCRIPT~~~~`** 仍以可卸载 FoD 形式处于 `Installed`，方便团队在微软彻底删除前先做卸载验证。
+- **默认预装的管理能力**：`OpenSSH.Client`、`OpenSSH.Server`、`AzureArcSetup` 与 `WacSetup` 均已处于 `Installed`。
+- **预览版升级基线**：微软在发布说明中明确早于 **Build 29531** 的 vNext 预览版无法就地升级到 Build `29706`，必须全新安装。
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={deprecationsShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={deprecationsShot} alt="Windows Server 2028 Build 29706 中文版核查结果，显示 UpdateServices 为 Available、WINS 与 FS-SMB1 缺失，以及 AzureArcSetup、OpenSSH、VBSCRIPT、WacSetup 为 Installed。" />
+    </a>
+    <figcaption>VM 362（<code>win2028-zh</code>）：<code>UpdateServices*</code> 仍为 Available，<code>WINS</code> 与 <code>FS-SMB1</code> 已从角色列表消失，5 项管理/旧版 FoD 默认已安装。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={wuShot.src} target="_blank" rel="noreferrer">
+      <Image src={wuShot} alt="Windows Server 2028 Build 29706 中文版 Windows 更新界面，安装完 MSRT 与 Defender 更新后显示使用的是最新版本。" />
+    </a>
+    <figcaption>VM 362 Windows 更新（2026-12-02）：MSRT（<code>KB890830</code>）与 Defender 更新（<code>KB2267602</code>、<code>KB4052623</code>）可正常打齐；跨 Build 推送需另行加入 Windows 预览体验计划或下载新版 ISO。</figcaption>
+  </figure>
+</div>
+
+## Build 29706.1000 实测角色与 FoD 清单
+
+在实验机上运行以下命令即可复现本页核查结果：
+
+```powershell
+Get-WindowsFeature *UpdateServices*,*WINS*,*SMB1* | Select-Object Name, InstallState
+Get-WindowsCapability -Online |
+  Where-Object Name -match 'VBSCRIPT|OpenSSH|AzureArc|WacSetup' |
+  Select-Object Name, State
+```
+
+| 角色 / 按需功能 | Build 29706.1000 实测状态 | 迁移应对 |
+|---|---|---|
+| `WINS`（服务器角色） | **已移除（不存在）** | 规划 Server 2028 前必须将 NetBIOS 名称解析彻底迁到 DNS。 |
+| `WINS-Server-Tools`（RSAT） | `Available`（未装） | 仅用于在过渡期远程管理尚未下线的旧 WINS 服务器。 |
+| `FS-SMB1` | **已移除（不存在）** | 仅支持 SMBv1 的老扫描仪、旧 NAS 或工控设备必须隔离或升级固件。 |
+| `UpdateServices*`（WSUS） | `Available`（已弃用） | 29706 仍可安装，但不再演进；规划迁往 Azure Update Manager、Intune 或 Windows Update for Business。 |
+| `VBSCRIPT~~~~` | `Installed`（已弃用 FoD） | 现在就可以在快照机上用 `Remove-WindowsCapability` 卸载，提前暴露隐藏的 `.vbs` 登录脚本或旧安装包。 |
+| `OpenSSH.Server~~~~0.0.1.0` | `Installed` | 无需外网下载即自带；按需启用 `sshd` 服务即可。 |
+| `AzureArcSetup~~~~` / `WacSetup~~~~` | `Installed` | 系统内置 Azure Arc 与 Windows Admin Center 引导组件。 |
+
+## 在微软彻底删掉 VBScript 前，先做一次卸载演练
+
+`VBSCRIPT~~~~` 已经独立成按需功能（FoD），在打好快照的实验机上就能直接验证业务是否暗中依赖它：
+
+```powershell
+# 先在 PVE 打快照
+Remove-WindowsCapability -Online -Name VBSCRIPT~~~~
+# 重启后回归测试 GPO 登录脚本、计划任务与旧业务安装包
+```
+
+如果发现旧 MSI 自定义动作、`cscript.exe` 包装脚本或老 IIS / 运维脚本静默失败，趁早改写成 PowerShell，避免等到正式版割接时才踩雷。
+
+## 升级基线、固件要求与 Windows 更新实测
+
+| 主题 | 实测 / 官方边界 |
+|---|---|
+| **从更早的 Server vNext 预览版升级** | 早于 **Build 29531** 的预览版不能就地升级到 **29706**，必须全新安装（E1，微软发布公告）。 |
+| **从 Windows Server 2025 / 2022 升级** | **不要**把生产 Server 2025 / 2022 直接就地升级到预览版；实验用全新安装或克隆 VM，正式版跨代升级路径以 GA 文档为准。 |
+| **固件（传统 BIOS vs UEFI）** | 传统 BIOS 已进入弃用通道；所有新虚拟机和物理机统一按 **UEFI + GPT + Secure Boot + TPM 2.0** 建设（已在 PVE `q35` + `ovmf` + `tpmstate0` 实测通过）。 |
+| **Build 29706.1000 更新情况** | 2026-12-02 实测 Windows Update 正常安装了 `KB890830`（MSRT）、`KB2267602`（Defender 安全智能）和 `KB4052623`（Defender 平台 `4.18.26100.4`），待装更新归零；未加入 Insider 频道不会推送更高 OS Build。 |
+| **Build 29706 已知缺陷** | TLS 服务器协商后量子混合密钥交换时可能触发竞态导致 `lsass.exe` 崩溃，重度 TLS 服务实验务必保留快照。 |
+
+<Aside type="tip" title="现在就可以在现有 Server 2022 / 2025 上跑一次迁移前摸底">
+在搭建 Server 2028 目标环境之前，先在现有服务器上做四项只读盘点：
+- 查固件模式：`Confirm-SecureBootUEFI` / `$env:firmware_type`（确认已是 `UEFI`）。
+- 查遗留角色：`Get-WindowsFeature WINS, FS-SMB1, UpdateServices`（凡是 `Installed` 的先制定替代方案）。
+- 查未签名 SMB 客户端：在 `Microsoft-Windows-SMBServer/Audit` 日志里审计事件 ID `31017` / `31018`，提前摸底切换到[默认加固 Server Core](/zh/server/2028/hardened-server-core/) 后的影响。
+- 查备份与监控代理：如果计划采用 [ReFS 启动与原生 NVMe](/zh/server/2028/refs-boot-nvme/)，先向厂商确认是否支持 `NvmeDisk` 设备类及 ReFS 系统盘还原。
+</Aside>
+
+## 相关
+
+- [Windows Server 2028 预览版：相对 2025 真正变了什么](/zh/server/2028/whats-new/)
+- [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)
+- [内置 PowerShell 7.6.9、后量子 TLS 与 SMB 策略控制器](/zh/server/2028/powershell7-smb-policy/)
+
+## 实验室边界
+
+E2。2026-12-02 于 PVE VM 362 / 363 实测确认 Build `29706.1000` 的角色移除状态、FoD 预装清单与 Windows 更新结果（配方见 `content/labs/win2028-29706-pve.md`）。Build 29531 就地升级下限、传统 BIOS 淘汰节奏以及未来从 Server 2025/2022 到 2028 正式版的升级矩阵归为 E1。
+
+<PageSources />

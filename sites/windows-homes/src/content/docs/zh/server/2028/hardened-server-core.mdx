@@ -1,0 +1,128 @@
+---
+title: "Server 2028 默认加固 Server Core：首启到底锁死了什么"
+description: "对 Windows Server 2028 Build 29706.1000 默认加固 Server Core 与桌面体验做首启逐项 E2 对比：SMB 签名加密、防火墙全 Block、ML-KEM-1024 后量子 TLS 与脚本块审计。"
+pageType: concept
+tested: true
+testedBuilds: ['29706.1000']
+edition: Datacenter Core（预览版）
+arch: x64
+evidenceLevel: E2
+testEnvironment: 'PVE 9.2.2 VM 364（win2028-core-refs，Datacenter Server Core 中英原生双测，Build 29706.1000，未改任何安全默认值），对照 VM 362/363 桌面体验'
+testRecipe: 'content/labs/win2028-29706-pve.md'
+lastVerifiedAt: '2026-12-02'
+riskLevel: R2
+track: stable
+aliases: ['hardened server core', 'server 2028 默认加固', 'windows server 2028 server core', 'server 2028 smb 加密默认开启', 'ml-kem-1024 windows server']
+sources:
+  - label: Microsoft Learn — Server Core 概述
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/server-core/what-is-server-core
+  - label: Microsoft Learn — 使用 SConfig 配置 Server Core
+    url: https://learn.microsoft.com/zh-cn/windows-server/administration/server-core/server-core-sconfig
+  - label: Microsoft Learn — SMB 安全增强功能
+    url: https://learn.microsoft.com/zh-cn/windows-server/storage/file-server/smb-security
+  - label: Microsoft Learn — TLS 注册表设置
+    url: https://learn.microsoft.com/zh-cn/windows-server/security/tls/tls-registry-settings
+sourceHash: '8bf96832d6528e84'
+---
+
+import BuildCard from '@components/BuildCard.astro';
+import EvidenceBadge from '@components/EvidenceBadge.astro';
+import { Aside } from '@astrojs/starlight/components';
+import PageSources from '@components/PageSources.astro';
+import { Image } from 'astro:assets';
+import sconfigShot from '../../../../../assets/lab/server-2028/core-sconfig-zh.webp';
+import hardenedShot from '../../../../../assets/lab/server-2028/core-hardened-zh.webp';
+
+<BuildCard build="29706.1000" edition="Datacenter Server Core（预览版）" arch="x64" support="实验室（未改动首启审计）" verified="2026-12-02" />
+
+<EvidenceBadge level="E2" date="2026-12-02" />
+
+## 先说结论
+
+在 Build **29706.1000** 里，**Server Core** 不再只是“去掉桌面外壳的 Windows Server”。它首次启动就处于对齐 CIS / DISA STIG 基线的 **Hardened Server Core（默认安全加固）** 状态；而同一张 ISO 里的 **Desktop Experience（桌面体验）** 依然沿用传统兼容优先的默认参数。
+
+如果你部署 Server Core 2028 后，发现老监控代理、未加密 SMB 客户端或未签名脚本连不上，这正是新默认基线生效的结果。
+
+<div class="shot-grid">
+  <figure>
+    <a class="shot-link" href={sconfigShot.src} target="_blank" rel="noreferrer">
+      <Image loading="eager" src={sconfigShot} alt="Windows Server 2028 Datacenter Server Core 中文版首启 SConfig 菜单，显示远程管理已启用、远程桌面已禁用。" />
+    </a>
+    <figcaption>VM 364 首启自动进入 <code>SConfig</code>：远程管理默认已启用、远程桌面已禁用，工作组干净基线。</figcaption>
+  </figure>
+  <figure>
+    <a class="shot-link" href={hardenedShot.src} target="_blank" rel="noreferrer">
+      <Image src={hardenedShot} alt="默认加固 Server Core 的 PowerShell 基线核查输出，显示 SMB 签名与加密为 True、三套防火墙入站 Block、secp384r1_mlkem1024 首位与审计开启。" />
+    </a>
+    <figcaption>VM 364 未做任何策略修改的首启审计：SMB 签名与加密均为 True、防火墙三配置显式 Block、<code>secp384r1_mlkem1024</code> 居首位，脚本块与命令行审计已开启。</figcaption>
+  </figure>
+</div>
+
+## 实测对照：桌面体验 vs 默认加固 Server Core
+
+下表每一行均直接采自 Build `29706.1000` 全新虚拟机（VM 362/363 桌面体验 对照 VM 364 Server Core，未修改任何安全策略）：
+
+| 配置项 | 桌面体验（29706.1000） | 默认加固 Server Core（29706.1000） | 实际运维影响 |
+|---|---|---|---|
+| `SmbServer.RequireSecuritySignature` | `False` | **`True`** | 不支持 SMB 2/3 签名的旧客户端会被拒绝 |
+| `SmbServer.EncryptData` | `False` | **`True`** | 未加密 SMB 共享访问默认被拒，除非主动放宽 |
+| `SmbServer.RejectUnencryptedAccess` | `True` | **`True`** | 与 `EncryptData=True` 联动阻止降级明文传输 |
+| `SmbServer.EnableSMB1Protocol` | `False` | **`False`** | `FS-SMB1` 角色也已从镜像中移除 |
+| `SmbClient.RequireSecuritySignature` | `True` | **`True`** | 挂载不支持签名的老 NAS 共享会失败 |
+| `Firewall DefaultInboundAction` | `NotConfigured` | **`Block`（域 / 专用 / 公用全显式阻断）** | 任何入站端口都必须有明确放行规则 |
+| `PowerShell ScriptBlockLogging` | 未配置 | **`EnableScriptBlockLogging = 1`** | 首启即在事件 ID 4104 记录脚本块内容 |
+| `ProcessCreationIncludeCmdLine` | 未配置 | **`1`** | 进程创建审计日志默认附带完整命令行参数 |
+| `LocalMachine ExecutionPolicy` | 默认 | **`RemoteSigned`** | 远程或下载的 `.ps1` 脚本必须有签名 |
+| `Lsa.restrictanonymous` / `NoLmHash` | 默认 | **`1` / `1`** | 禁止匿名枚举与存储 LM 哈希 |
+| `fDenyTSConnections`（RDP） | 初始关闭 | **`1`（禁用）** | 改用 WinRM / OpenSSH / WAC 远程管理 |
+| `Get-TlsEccCurve`（优先级顺序） | `X25519_MLKEM768`, `curve25519`, `NistP256`, `NistP384` | **`secp384r1_mlkem1024`, `x25519_mlkem768`, `curve25519`, `mlkem1024`, `nistP384`, `nistP256`, `nistP521`** | Server Core 连后量子曲线都升级到 **ML-KEM-1024** 优先 |
+
+## 自己动手做首启核查
+
+在 `SConfig` 输入 `15` 退到 PowerShell，执行这条只读审计脚本：
+
+```powershell
+Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EncryptData, RejectUnencryptedAccess, EnableSMB1Protocol
+Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableInsecureGuestLogons, BlockNTLM
+Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction
+Get-TlsEccCurve
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit'
+Get-ExecutionPolicy -List
+```
+
+## 哪些旧习惯最先报错，以及怎么窄范围放宽（附回滚）
+
+千万不要为了迁就一个老客户端就全局关防火墙或退回桌面体验。先定位具体拦在哪个开关，再只放宽该作用域：
+
+1. **老旧 SMB 客户端不支持加密（如老扫描仪或工业设备）**：
+   - 先核实客户端能否升级支持 SMB 3.1.1 加密；若确无升级路径，保留签名，仅在隔离环境按需放宽加密：
+   ```powershell
+   # 查看单个共享加密状态
+   Get-SmbShare -Name 'LegacyDrop' | Select-Object Name, EncryptData
+   # 仅限隔离实验确需关闭服务器级强制加密时：
+   Set-SmbServerConfiguration -EncryptData $false -Confirm:$false
+   # 回滚恢复默认加固：
+   Set-SmbServerConfiguration -EncryptData $true -Confirm:$false
+   ```
+2. **老旧 TLS 客户端在后量子混合握手失败**：
+   - Build 29706 另有微软已记录的已知问题：部分 TLS 服务器协商后量子混合密钥交换时可能触发 LSASS 崩溃竞态。对外暴露 TLS 监听前务必先用 `Get-TlsEccCurve` 检查并做回归测试。
+3. **未签名运维脚本被拦**：
+   - 为内部脚本签名，或单次运维时用 `-ExecutionPolicy Bypass`，不要把 `LocalMachine` 设为 `Unrestricted`。
+
+<Aside type="caution" title="默认加固不等于“没法远程管理”">
+Server 2028 内置 WinRM 远程管理与 `OpenSSH.Server`；请从管理机通过 PowerShell 远程会话、SSH、RSAT 或 Windows Admin Center 运维，不要为了省事直接开公网 RDP 或关防火墙。
+</Aside>
+
+## 相关
+
+- [Server Core vs 桌面体验（Server 2025 基线）](/zh/server/start/core-vs-desktop/)
+- [在 PVE 上安装 Windows Server 2028 预览版](/zh/server/2028/pve-install/)
+- [内置 PowerShell 7.6.9 与 SMB 策略控制器](/zh/server/2028/powershell7-smb-policy/)
+- [TLS 加固（Schannel）](/zh/server/tls/schannel/)
+
+## 实验室边界
+
+E2。2026-12-02 在 VM 364（`win2028-core-refs`）上分别使用中文与英文 Build `29706.1000` ISO 全新安装（仅注入 VirtIO 驱动与 `qemu-ga`，未改动任何安全策略）并核验上述数值。域环境下 GPO 覆盖顺序及与旧 AD 林的 Kerberos/NTLM 互操作未在此实验。
+
+<PageSources />
